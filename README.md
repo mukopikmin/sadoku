@@ -6,6 +6,15 @@ source document. Comments are saved locally.
 
 ## Install
 
+**mise (Linux x64 / macOS arm64 / Windows x64)**
+
+```sh
+mise use -g github:mukopikmin/sadoku
+mise exec -- sadoku --version
+```
+
+Update with `mise upgrade github:mukopikmin/sadoku`.
+
 **Linux x64 / macOS arm64:**
 
 ```sh
@@ -18,8 +27,9 @@ curl -fsSL https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/inst
 irm https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/install.ps1 | iex
 ```
 
-On Linux and macOS, make sure `$HOME/.local/bin` is on `PATH`.
-Update with `sadoku update`.
+The Linux and macOS install script places `sadoku` in `$HOME/.local/bin`.
+Make sure that directory is on `PATH`. For script installations, update with
+`sadoku update`.
 
 ## Usage
 
