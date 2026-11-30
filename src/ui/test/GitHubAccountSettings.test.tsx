@@ -17,6 +17,8 @@ const settings = {
   showHighlightBoundaries: false,
   showHtmlComments: true,
   theme: "light" as const,
+  wideLayout: false,
+  wideTables: false,
 };
 
 it("shows the GitHub CLI authenticated account in settings", async () => {
@@ -44,12 +46,14 @@ it("shows the GitHub CLI authenticated account in settings", async () => {
       onFontScaleChange={vi.fn()}
       onMarkdownExtensionsChange={vi.fn()}
       onOpenChange={onOpenChange}
+      onRetry={vi.fn()}
+      onShowHighlightBoundariesChange={vi.fn()}
       onShowHtmlCommentsChange={vi.fn()}
       onThemeModeChange={vi.fn()}
+      onWideLayoutChange={vi.fn()}
+      onWideTablesChange={vi.fn()}
       open
-      state={{ status: "ready", settings }}
-      onReloadSettings={vi.fn()}
-      onShowHighlightBoundariesChange={vi.fn()}
+      settingsState={{ status: "ready", settings }}
     />,
   );
 

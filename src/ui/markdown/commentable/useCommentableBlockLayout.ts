@@ -1,15 +1,21 @@
-import { type RefObject, useCallback, useLayoutEffect, useState } from "react";
+import {
+  type RefObject,
+  type ReactNode,
+  useRef,
+  useCallback,
+  useLayoutEffect,
+  useState,
+} from "react";
 import type { CommentRange, RangeHighlight } from "./commentRanges";
 import { getCommentAnchorLine } from "./commentRanges";
 import {
   measureHighlightGroups,
   useHighlightLayouts,
+  type HighlightLayout,
 } from "../useHighlightLayouts";
 
-export type RangeHighlightLayout = RangeHighlight & {
-  bottom: number;
-  top: number;
-};
+export type RangeHighlightLayout = RangeHighlight &
+  Pick<HighlightLayout, "top" | "bottom" | "outsetLeft" | "outsetRight">;
 
 export const commentableBlockSelector = [
   ":scope > .commentable-block",
@@ -18,6 +24,8 @@ export const commentableBlockSelector = [
   ":scope > .document-diff-addition > .comment-markdown-list .commentable-block",
   ":scope > .document-diff-addition > dl .commentable-block",
   ":scope > dl .commentable-block",
+  ":scope > blockquote .commentable-block",
+  ":scope > .document-diff-addition > blockquote .commentable-block",
   ":scope > .commentable-table .commentable-block",
   ":scope > .document-diff-addition > .commentable-table .commentable-block",
 ].join(", ");
@@ -31,7 +39,9 @@ export const getCommentableLines = (preview: Element): number[] =>
 export const measureRangeHighlightLayouts = (
   preview: HTMLElement,
   rangeHighlights: readonly RangeHighlight[],
+  claimed = new Set<HTMLElement>(),
 ): RangeHighlightLayout[] => {
+  if (rangeHighlights.length === 0) return [];
   const blocks = [
     ...preview.querySelectorAll<HTMLElement>(
       `${commentableBlockSelector}, :scope > .document-diff-deletion`,
@@ -41,15 +51,15 @@ export const measureRangeHighlightLayouts = (
   // Claim content in priority order so a block receives exactly one highlight,
   // even when different source ranges overlap the same rendered paragraph.
   const priority = { selection: 0, comment: 1, hover: 2 };
-  const claimed = new Set<HTMLElement>();
 
   return measureHighlightGroups(
     preview,
     [...rangeHighlights]
       .sort((a, b) => priority[a.kind] - priority[b.kind])
       .flatMap((range) => {
-        const groups: HTMLElement[][] = [];
+        const groups: { elements: HTMLElement[]; table?: HTMLElement }[] = [];
         let contents: HTMLElement[] = [];
+        let table: HTMLElement | undefined;
         const overlaps = (block: HTMLElement) => {
           const startLine = Number(block.dataset.sourceLine);
           const endLine = Number(block.dataset.sourceEndLine ?? startLine);
@@ -69,17 +79,26 @@ export const measureRangeHighlightLayouts = (
                     ":scope > .commentable-content",
                   )
               : null;
-          if (content && !claimed.has(content)) {
-            contents.push(content);
-          } else if (contents.length > 0 && (isDiff || content)) {
-            // A deletion or unselected block separates visible parts of the range.
-            groups.push(contents);
+          const contentTable =
+            content?.closest<HTMLElement>(".commentable-table") ?? undefined;
+          if (
+            contents.length > 0 &&
+            (content ? contentTable !== table || claimed.has(content) : isDiff)
+          ) {
+            // Keep wide table highlights separate from text and preserve gaps in diff mode.
+            groups.push({ elements: contents, table });
             contents = [];
           }
+          if (content && !claimed.has(content)) {
+            contents.push(content);
+            table = contentTable;
+          }
         }
-        if (contents.length > 0) groups.push(contents);
-        for (const content of groups.flat()) claimed.add(content);
-        return groups.map((elements) => ({ range, elements }));
+        if (contents.length > 0) groups.push({ elements: contents, table });
+        for (const { elements } of groups) {
+          for (const element of elements) claimed.add(element);
+        }
+        return groups.map((group) => ({ range, ...group }));
       }),
   );
 };
@@ -92,25 +111,64 @@ const arraysEqual = <Value>(
   left.length === right.length &&
   left.every((value, index) => isEqual(value, right[index]));
 
-export const useCommentableBlockLayout = (
+export const useRangeHighlightLayouts = (
   previewRef: RefObject<HTMLElement | null>,
   rangeHighlights: readonly RangeHighlight[],
   interactionRange?: CommentRange,
+  content?: ReactNode,
+) => {
+  const fixed = useRef<
+    | {
+        ranges: readonly RangeHighlight[];
+        content: ReactNode;
+        layouts: RangeHighlightLayout[];
+        claimed: Set<HTMLElement>;
+      }
+    | undefined
+  >(undefined);
+  const measure = useCallback(
+    (preview: HTMLElement, layoutChanged: boolean) => {
+      let cached = fixed.current;
+      if (
+        !cached ||
+        layoutChanged ||
+        cached.content !== content ||
+        cached.ranges !== rangeHighlights
+      ) {
+        const claimed = new Set<HTMLElement>();
+        const layouts = measureRangeHighlightLayouts(
+          preview,
+          rangeHighlights,
+          claimed,
+        );
+        cached = { ranges: rangeHighlights, content, layouts, claimed };
+        fixed.current = cached;
+      }
+      if (!interactionRange) return cached.layouts;
+      return [
+        ...cached.layouts,
+        ...measureRangeHighlightLayouts(
+          preview,
+          [{ ...interactionRange, kind: "hover" }],
+          new Set(cached.claimed),
+        ),
+      ];
+    },
+    [rangeHighlights, interactionRange, content],
+  );
+  return useHighlightLayouts(
+    previewRef,
+    measure,
+    ".commentable-table",
+    content,
+  );
+};
+
+export const useCommentableBlockLayout = (
+  previewRef: RefObject<HTMLElement | null>,
 ) => {
   const [commentableLines, setCommentableLines] = useState<number[]>([]);
   const [deletedRanges, setDeletedRanges] = useState<CommentRange[]>([]);
-  const measure = useCallback(
-    (preview: HTMLElement) => {
-      return measureRangeHighlightLayouts(preview, [
-        ...rangeHighlights,
-        ...(interactionRange
-          ? [{ ...interactionRange, kind: "hover" as const }]
-          : []),
-      ]);
-    },
-    [rangeHighlights, interactionRange],
-  );
-  const rangeHighlightLayouts = useHighlightLayouts(previewRef, measure);
 
   // Measure after every commit: Markdown DOM can change without changing the ref.
   // State updates below preserve identity when the measured values are unchanged.
@@ -145,5 +203,5 @@ export const useCommentableBlockLayout = (
     );
   });
 
-  return { commentableLines, deletedRanges, rangeHighlightLayouts };
+  return { commentableLines, deletedRanges };
 };

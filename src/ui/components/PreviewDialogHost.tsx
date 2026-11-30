@@ -17,11 +17,10 @@ type PreviewDialogHostProps = {
   documentTagsDialog: Disclosure;
   globalInstructions: Disclosure;
   globalInstructionsTriggerRef: RefObject<HTMLButtonElement | null>;
-  settingsState: SettingsDialogProps["state"];
-  onReloadSettings: SettingsDialogProps["onReloadSettings"];
+  settingsState: SettingsDialogProps["settingsState"];
   settingsActions: Omit<
     SettingsDialogProps,
-    "open" | "onOpenChange" | "state" | "onReloadSettings"
+    "open" | "onOpenChange" | "settingsState"
   >;
   settingsDialog: Disclosure;
   tagsDialog: Disclosure;
@@ -37,7 +36,6 @@ export const PreviewDialogHost = ({
   globalInstructions,
   globalInstructionsTriggerRef,
   settingsState,
-  onReloadSettings,
   settingsActions,
   settingsDialog,
   tagsDialog,
@@ -82,8 +80,7 @@ export const PreviewDialogHost = ({
       {...settingsActions}
       onOpenChange={settingsDialog.setOpen}
       open={settingsDialog.open}
-      state={settingsState}
-      onReloadSettings={onReloadSettings}
+      settingsState={settingsState}
     />
   </>
 );

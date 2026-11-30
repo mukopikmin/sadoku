@@ -5,7 +5,6 @@ import {
   Dialog,
   Flex,
   Portal,
-  Text,
 } from "@chakra-ui/react";
 import { useRef } from "react";
 import type { CodeWrapMode, ThemeMode } from "../models/theme";
@@ -23,26 +22,27 @@ export type SettingsDialogProps = {
   onFontScaleChange: (value: number) => void;
   onMarkdownExtensionsChange: (value: string[]) => void;
   onOpenChange: (open: boolean) => void;
+  onRetry: () => void;
   onShowHighlightBoundariesChange: (value: boolean) => void;
   onShowHtmlCommentsChange: (value: boolean) => void;
   onThemeModeChange: (value: ThemeMode) => void;
+  onWideLayoutChange: (value: boolean) => void;
+  onWideTablesChange: (value: boolean) => void;
   open: boolean;
-  state: PreviewSettingsState;
-  onReloadSettings: () => void;
+  settingsState: PreviewSettingsState;
 };
 
 export const SettingsDialog = ({
   open,
   onOpenChange,
-  state,
-  onReloadSettings,
+  onRetry,
+  settingsState,
   ...actions
 }: SettingsDialogProps) => {
+  const { settings } = settingsState;
   const contentRef = useRef<HTMLDivElement>(null);
   const statisticsTriggerRef = useRef<HTMLButtonElement>(null);
   const statistics = useNestedDialog(open);
-  const { settings } = state;
-  const loadFailed = state.status === "error" && state.operation === "load";
   return (
     <Dialog.Root
       finalFocusEl={() =>
@@ -65,62 +65,56 @@ export const SettingsDialog = ({
             </Dialog.Header>
             <Dialog.Body>
               <Flex direction="column" gap="4">
-                <GitHubAccountSettings enabled={open} />
-                {state.status === "loading" && (
-                  <Text role="status">Loading settings…</Text>
-                )}
-                {state.status === "saving" && (
-                  <Text role="status">Saving settings…</Text>
-                )}
-                {state.status === "error" && (
+                {settingsState.status === "error" && (
                   <Alert.Root status="error">
                     <Alert.Indicator />
                     <Alert.Content>
                       <Alert.Title>
-                        {loadFailed
-                          ? "Could not load settings"
-                          : "Could not save settings"}
+                        {settingsState.operation === "save"
+                          ? "Could not save settings"
+                          : "Could not load settings"}
                       </Alert.Title>
-                      <Alert.Description>{state.message}</Alert.Description>
+                      <Alert.Description>
+                        {settingsState.message}
+                      </Alert.Description>
                     </Alert.Content>
-                    {loadFailed && (
-                      <Button onClick={onReloadSettings}>Retry</Button>
-                    )}
+                    <Button size="sm" variant="outline" onClick={onRetry}>
+                      Retry
+                    </Button>
                   </Alert.Root>
                 )}
-                {state.status !== "loading" && !loadFailed && (
-                  <>
-                    <AppearanceSettings
-                      codeWrapMode={settings.codeWrap}
-                      fontScale={settings.fontScale}
-                      onCodeWrapModeChange={actions.onCodeWrapModeChange}
-                      onFontScaleChange={actions.onFontScaleChange}
-                      onThemeModeChange={actions.onThemeModeChange}
-                      onShowHtmlCommentsChange={
-                        actions.onShowHtmlCommentsChange
-                      }
-                      onShowHighlightBoundariesChange={
-                        actions.onShowHighlightBoundariesChange
-                      }
-                      showHighlightBoundaries={settings.showHighlightBoundaries}
-                      showHtmlComments={settings.showHtmlComments}
-                      themeMode={settings.theme}
-                    />
-                    <DirectoryDiscoverySettings
-                      excludedDirectories={settings.excludedDirectories}
-                      markdownExtensions={settings.markdownExtensions}
-                      maxDepth={settings.maxDepth}
-                      maxFiles={settings.maxFiles}
-                      onDirectoryLimitsChange={actions.onDirectoryLimitsChange}
-                      onExcludedDirectoriesChange={
-                        actions.onExcludedDirectoriesChange
-                      }
-                      onMarkdownExtensionsChange={
-                        actions.onMarkdownExtensionsChange
-                      }
-                    />
-                  </>
-                )}
+                <GitHubAccountSettings enabled={open} />
+                <AppearanceSettings
+                  codeWrapMode={settings.codeWrap}
+                  fontScale={settings.fontScale}
+                  onCodeWrapModeChange={actions.onCodeWrapModeChange}
+                  onFontScaleChange={actions.onFontScaleChange}
+                  onThemeModeChange={actions.onThemeModeChange}
+                  onWideLayoutChange={actions.onWideLayoutChange}
+                  onWideTablesChange={actions.onWideTablesChange}
+                  onShowHtmlCommentsChange={actions.onShowHtmlCommentsChange}
+                  onShowHighlightBoundariesChange={
+                    actions.onShowHighlightBoundariesChange
+                  }
+                  showHighlightBoundaries={settings.showHighlightBoundaries}
+                  showHtmlComments={settings.showHtmlComments}
+                  themeMode={settings.theme}
+                  wideLayout={settings.wideLayout}
+                  wideTables={settings.wideTables}
+                />
+                <DirectoryDiscoverySettings
+                  excludedDirectories={settings.excludedDirectories}
+                  markdownExtensions={settings.markdownExtensions}
+                  maxDepth={settings.maxDepth}
+                  maxFiles={settings.maxFiles}
+                  onDirectoryLimitsChange={actions.onDirectoryLimitsChange}
+                  onExcludedDirectoriesChange={
+                    actions.onExcludedDirectoriesChange
+                  }
+                  onMarkdownExtensionsChange={
+                    actions.onMarkdownExtensionsChange
+                  }
+                />
                 <Button
                   alignSelf="start"
                   onClick={() => statistics.setOpen(true)}
