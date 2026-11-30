@@ -108,12 +108,13 @@ fun main() {
     expect(code.textContent).toContain('println("Hello")');
   });
 
-  it("shows and copies the selected raw Markdown, with a retry on failure", async () => {
+  it("highlights and copies the selected raw Markdown, with a retry on failure", async () => {
     const writeText = vi.fn(async () => {});
     writeText.mockRejectedValueOnce(new Error("Clipboard unavailable."));
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
 
-    const source = "Paragraph with **formatting**.  \r\n`Second line`.";
+    const source =
+      "  Paragraph with **formatting** and `<mark> &amp;`.  \r\ncontinued.  ";
     const { container } = renderMarkdown(
       `# Title\r\n\r\n${source}\r\n\r\n## Next section`,
     );
@@ -131,7 +132,15 @@ fun main() {
     const sourceBlock = within(dialog).getByRole("group", {
       name: "Markdown source",
     });
-    expect(sourceBlock.querySelector("pre code")?.textContent).toBe(source);
+    const code = sourceBlock.querySelector("pre code")!;
+    await waitFor(() => {
+      const tokens = Array.from(code.querySelectorAll("span[style]"));
+      expect(tokens.map((token) => token.textContent)).toContain(
+        "**formatting**",
+      );
+    });
+    expect(code.textContent).toBe(source);
+    expect(code.querySelector("mark")).toBeNull();
 
     const copyButton = within(sourceBlock).getByRole("button", {
       name: "Copy Markdown",
