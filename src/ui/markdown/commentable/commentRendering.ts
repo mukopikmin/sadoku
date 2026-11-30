@@ -85,14 +85,13 @@ export const formatRangeLabel = (range: CommentRange): string =>
     ? `line ${range.startLine}`
     : `lines ${range.startLine}-${range.endLine}`;
 
-export const hasTextSelectionWithin = (element: Element): boolean => {
+export const getTextSelectionWithin = (element: Element): Selection | null => {
   const selection = element.ownerDocument.getSelection();
-  if (!selection || selection.isCollapsed) return false;
-
-  return (
-    element.contains(selection.anchorNode) ||
+  if (!selection || selection.isCollapsed) return null;
+  return element.contains(selection.anchorNode) ||
     element.contains(selection.focusNode)
-  );
+    ? selection
+    : null;
 };
 
 export const getCommentableBlockProps = (
