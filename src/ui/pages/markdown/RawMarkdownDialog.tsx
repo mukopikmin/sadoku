@@ -1,4 +1,7 @@
-import { Box, CloseButton, Dialog, Portal } from "@chakra-ui/react";
+import { Box, Button, CloseButton, Dialog, Portal } from "@chakra-ui/react";
+import { Copy } from "lucide-react";
+import { toaster } from "../../components/ui/toaster";
+import { useClipboard } from "../../hooks/useClipboard";
 import type { CommentRange } from "../../markdown/commentable/commentRanges";
 import { formatRangeLabel } from "../../markdown/commentable/commentRendering";
 
@@ -13,12 +16,25 @@ export const RawMarkdownDialog = ({
   open: boolean;
   range?: CommentRange;
 }) => {
+  // The capture group puts line text and its original separator in alternating entries.
   const source = range
     ? markdown
-        .split(/\r?\n/)
-        .slice(range.startLine - 1, range.endLine)
-        .join("\n")
+        .split(/(\r\n|\n|\r)/)
+        .slice(2 * (range.startLine - 1), 2 * range.endLine - 1)
+        .join("")
     : "";
+  const clipboard = useClipboard(source, {
+    title: "Raw Markdown copied",
+    description: "The selected source was copied to the clipboard.",
+    onError: () =>
+      toaster.create({
+        closable: true,
+        description:
+          "Check your browser's clipboard permissions and try again.",
+        title: "Could not copy raw Markdown",
+        type: "error",
+      }),
+  });
 
   return (
     <Dialog.Root
@@ -52,6 +68,19 @@ export const RawMarkdownDialog = ({
                 <code>{source}</code>
               </Box>
             </Dialog.Body>
+            <Dialog.Footer>
+              <Button
+                loading={clipboard.state.status === "pending"}
+                loadingText="Copy Markdown"
+                onClick={clipboard.copy}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <Copy aria-hidden="true" />
+                Copy Markdown
+              </Button>
+            </Dialog.Footer>
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>
