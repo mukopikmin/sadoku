@@ -64,10 +64,31 @@ func parsePullURL(parsed *whatwg.Url) *Pull {
 func (p *Pull) endpoint() string {
 	return fmt.Sprintf("repos/%s/%s/pulls/%d", encodeComponent(p.Owner), encodeComponent(p.Repo), p.Number)
 }
+
+func (p *Pull) contentsEndpoint(filename string) string {
+	return fmt.Sprintf("repos/%s/%s/contents/%s?ref=%s", encodeComponent(p.Owner), encodeComponent(p.Repo), encodeRepoPath(filename), encodeComponent(p.HeadSHA))
+}
+
+func encodeRepoPath(filename string) string {
+	parts := strings.Split(filename, "/")
+	for i := range parts {
+		parts[i] = encodeComponent(parts[i])
+	}
+	return strings.Join(parts, "/")
+}
+
 func gh(ctx context.Context, endpoint string, payload any, raw bool) ([]byte, error) {
-	args := []string{"api", "--hostname", "github.com"}
+	accept := ""
 	if raw {
-		args = append(args, "-H", "Accept: application/vnd.github.raw+json")
+		accept = "application/vnd.github.raw+json"
+	}
+	return runGitHubCommand(ctx, endpoint, payload, accept, 0)
+}
+
+func runGitHubCommand(ctx context.Context, endpoint string, payload any, accept string, maxBytes int) ([]byte, error) {
+	args := []string{"api", "--hostname", "github.com"}
+	if accept != "" {
+		args = append(args, "-H", "Accept: "+accept)
 	}
 	var stdin []byte
 	if payload != nil {
@@ -83,16 +104,31 @@ func gh(ctx context.Context, endpoint string, payload any, raw bool) ([]byte, er
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
 	}
-	var stderr bytes.Buffer
+	var stdout, stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
+	cmd.Stdout = &stdout
+	if maxBytes > 0 {
+		cmd.Stdout = &limitedGitHubOutput{buffer: &stdout, maxBytes: maxBytes}
+	}
+	if err := cmd.Run(); err != nil {
 		if errors.Is(err, exec.ErrNotFound) {
 			return nil, fmt.Errorf("GitHub pull request previews require the GitHub CLI. Install gh, then run `gh auth login --hostname github.com`.")
 		}
 		return nil, &githubCommandError{model.TrimSpace(decodeText(stderr.Bytes(), true))}
 	}
-	return out, nil
+	return stdout.Bytes(), nil
+}
+
+type limitedGitHubOutput struct {
+	buffer   *bytes.Buffer
+	maxBytes int
+}
+
+func (w *limitedGitHubOutput) Write(data []byte) (int, error) {
+	if len(data) > w.maxBytes-w.buffer.Len() {
+		return 0, errors.New("GitHub response exceeds the byte limit")
+	}
+	return w.buffer.Write(data)
 }
 
 type githubCommandError struct{ stderr string }
@@ -168,11 +204,7 @@ func (s *Session) preparePullSnapshot(ctx context.Context, p *Pull, settings con
 		return decodeText(b, true), err
 	}
 	for _, file := range files {
-		parts := strings.Split(file.Filename, "/")
-		for i := range parts {
-			parts[i] = encodeComponent(parts[i])
-		}
-		encoded := strings.Join(parts, "/")
+		encoded := encodeRepoPath(file.Filename)
 		doc, err := s.Repository.Ensure(ctx, p.URL+"/files/"+encoded)
 		if err != nil {
 			return err
@@ -181,7 +213,7 @@ func (s *Session) preparePullSnapshot(ctx context.Context, p *Pull, settings con
 		doc.Title = filepath.Base(file.Filename)
 		doc.Tags = []model.Tag{}
 		s.Documents = append(s.Documents, doc)
-		s.Sources[doc.ID] = fmt.Sprintf("https://api.github.com/repos/%s/%s/contents/%s?ref=%s", encodeComponent(p.Owner), encodeComponent(p.Repo), encoded, encodeComponent(p.HeadSHA))
+		s.Sources[doc.ID] = "https://api.github.com/" + p.contentsEndpoint(file.Filename)
 		identity, _, _ := Source(s.Sources[doc.ID])
 		commentDoc, found, err := s.Repository.FindDocument(ctx, identity)
 		if err != nil {
