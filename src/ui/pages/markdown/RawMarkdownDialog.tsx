@@ -93,7 +93,7 @@ export const RawMarkdownDialog = ({
                     onClick={clipboard.copy}
                     size="xs"
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                   >
                     <Copy aria-hidden="true" />
                   </IconButton>
