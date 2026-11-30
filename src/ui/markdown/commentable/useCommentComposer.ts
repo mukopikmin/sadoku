@@ -34,6 +34,12 @@ const suggestionBody = (replacement: string) => {
   return `${fence}suggest\n${replacement}\n${fence}`;
 };
 
+const isCommentRangeTarget = (target: EventTarget): target is Element =>
+  target instanceof Element &&
+  !target.closest(
+    "button, input, label, select, textarea, a:not(.heading-anchor)",
+  );
+
 export const useCommentComposer = ({
   actions,
   sourceRange,
@@ -98,23 +104,24 @@ export const useCommentComposer = ({
       );
       textareaRef.current?.focus();
     },
-    contentClick: (event: MouseEvent<HTMLElement>) => {
-      const target = event.target;
-      if (
-        !(target instanceof Element) ||
-        target.closest("button, input, label, select, textarea")
-      )
-        return;
-      const link = target.closest("a");
-      if (!event.shiftKey && hasTextSelectionWithin(event.currentTarget)) {
-        if (link?.classList.contains("heading-anchor")) event.preventDefault();
+    contentProps: {
+      onMouseDown: (event: MouseEvent<HTMLElement>) => {
+        if (
+          event.shiftKey &&
+          event.button === 0 &&
+          isCommentRangeTarget(event.target)
+        ) {
+          event.preventDefault();
+        }
+      },
+      onClick: (event: MouseEvent<HTMLElement>) => {
+        if (!isCommentRangeTarget(event.target)) return;
+        if (event.target.closest("a.heading-anchor")) event.preventDefault();
         event.stopPropagation();
-        return;
-      }
-      if (link && !link.classList.contains("heading-anchor")) return;
-      if (link) event.preventDefault();
-      onSelectCommentRange(sourceRange, { extend: event.shiftKey });
-      event.stopPropagation();
+        if (!event.shiftKey && hasTextSelectionWithin(event.currentTarget))
+          return;
+        onSelectCommentRange(sourceRange, { extend: event.shiftKey });
+      },
     },
     setHeadingLink: (event: MouseEvent<HTMLButtonElement>) => {
       event.preventDefault();

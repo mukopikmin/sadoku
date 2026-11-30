@@ -442,6 +442,7 @@ describe("MarkdownPreview comments", () => {
     const text = body?.firstChild;
     expect(body).not.toBeNull();
     expect(text).not.toBeNull();
+    expect(fireEvent.mouseDown(body!)).toBe(true);
     const range = document.createRange();
     range.setStart(text!, 0);
     range.setEnd(text!, 4);
@@ -556,6 +557,22 @@ describe("MarkdownPreview comments", () => {
     await waitFor(() =>
       expect(onCreateComment).toHaveBeenCalledWith(1, body, 3),
     );
+  });
+
+  it("prevents native text selection when Shift+click extends a comment range", () => {
+    renderMarkdown("# Title\n\nBody [Link](https://example.org)\n");
+    const title = screen.getByRole("link", { name: "Title" });
+    const link = screen.getByRole("link", { name: "Link" });
+    fireEvent.click(screen.getByText("Body"));
+
+    expect(fireEvent.mouseDown(link, { shiftKey: true })).toBe(true);
+    expect(fireEvent.mouseDown(title, { shiftKey: true, button: 2 })).toBe(
+      true,
+    );
+    expect(fireEvent.mouseDown(title, { shiftKey: true })).toBe(false);
+    fireEvent.click(title, { shiftKey: true });
+
+    expect(screen.getByLabelText("Add comment on lines 1-3")).not.toBeNull();
   });
 
   it("extends a comment range when Shift+click creates a native text selection", () => {
