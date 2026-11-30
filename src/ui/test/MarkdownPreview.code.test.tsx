@@ -1,14 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toaster } from "../components/ui/toaster";
 import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
 import { initializeMermaid } from "../markdown/mermaid";
-import { createCommentActions, fireEvent, screen, waitFor } from "./testUtils";
+import {
+  createCommentActions,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "./testUtils";
 import { renderMarkdown } from "./markdownPreviewTestUtils";
 
 vi.mock("../markdown/mermaid", () => ({
   initializeMermaid: vi.fn(async () => {}),
 }));
 
-afterEach(() => vi.mocked(initializeMermaid).mockReset());
+afterEach(() => {
+  vi.mocked(initializeMermaid).mockReset();
+  toaster.remove();
+  vi.unstubAllGlobals();
+});
 
 describe("MarkdownPreview code and Mermaid", () => {
   it.each([
@@ -97,13 +108,18 @@ fun main() {
     expect(code.textContent).toContain('println("Hello")');
   });
 
-  it("highlights the selected raw Markdown and preserves its source text", async () => {
+  it("highlights and copies the selected raw Markdown, with a retry on failure", async () => {
+    const writeText = vi.fn(async () => {});
+    writeText.mockRejectedValueOnce(new Error("Clipboard unavailable."));
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+
     const source =
-      "  Paragraph with **formatting** and `<mark> &amp;`.  \ncontinued.  ";
-    const { container } = renderMarkdown(`# Title\n\n${source}\n`);
+      "  Paragraph with **formatting** and `<mark> &amp;`.  \r\ncontinued.  ";
+    const { container } = renderMarkdown(
+      `# Title\r\n\r\n${source}\r\n\r\n## Next section`,
+    );
 
     fireEvent.click(container.querySelector(".commentable-content p")!);
-    expect(screen.getByLabelText("Add comment on lines 3-4")).not.toBeNull();
     const rawMarkdownButton = screen.getByLabelText(
       "View raw Markdown for lines 3-4",
     );
@@ -113,7 +129,10 @@ fun main() {
     const dialog = await screen.findByRole("dialog", {
       name: "Raw Markdown — lines 3-4",
     });
-    const code = dialog.querySelector("pre code")!;
+    const sourceBlock = within(dialog).getByRole("group", {
+      name: "Markdown source",
+    });
+    const code = sourceBlock.querySelector("pre code")!;
     await waitFor(() => {
       const tokens = Array.from(code.querySelectorAll("span[style]"));
       expect(tokens.map((token) => token.textContent)).toContain(
@@ -122,6 +141,17 @@ fun main() {
     });
     expect(code.textContent).toBe(source);
     expect(code.querySelector("mark")).toBeNull();
+
+    const copyButton = within(sourceBlock).getByRole("button", {
+      name: "Copy Markdown",
+    });
+    fireEvent.click(copyButton);
+    expect(
+      await screen.findByText("Could not copy raw Markdown"),
+    ).not.toBeNull();
+    fireEvent.click(copyButton);
+    expect(await screen.findByText("Raw Markdown copied")).not.toBeNull();
+    expect(writeText.mock.calls).toEqual([[source], [source]]);
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() =>
