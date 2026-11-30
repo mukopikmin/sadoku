@@ -1,6 +1,14 @@
-import { Box, Button, CloseButton, Dialog, Portal } from "@chakra-ui/react";
+import {
+  Box,
+  CloseButton,
+  Dialog,
+  Flex,
+  IconButton,
+  Portal,
+} from "@chakra-ui/react";
 import { Copy } from "lucide-react";
 import { toaster } from "../../components/ui/toaster";
+import { Tooltip } from "../../components/ui/tooltip";
 import { useClipboard } from "../../hooks/useClipboard";
 import type { CommentRange } from "../../markdown/commentable/commentRanges";
 import { formatRangeLabel } from "../../markdown/commentable/commentRendering";
@@ -55,32 +63,43 @@ export const RawMarkdownDialog = ({
               <CloseButton aria-label="Close" size="sm" />
             </Dialog.CloseTrigger>
             <Dialog.Body>
-              <Box
-                as="pre"
+              <Flex
+                align="start"
+                aria-label="Markdown source"
                 bg="code.bg"
                 borderRadius="md"
-                className="markdown-code-block"
-                color="code.fg"
-                maxH="60vh"
-                overflow="auto"
-                p="4"
+                gap="2"
+                p="2"
+                role="group"
               >
-                <code>{source}</code>
-              </Box>
+                <Box
+                  as="pre"
+                  className="markdown-code-block"
+                  color="code.fg"
+                  flex="1"
+                  maxH="60vh"
+                  minW="0"
+                  overflow="auto"
+                  p="2"
+                  pe="0"
+                >
+                  <code>{source}</code>
+                </Box>
+                <Tooltip content="Copy Markdown">
+                  <IconButton
+                    aria-label="Copy Markdown"
+                    flexShrink="0"
+                    loading={clipboard.state.status === "pending"}
+                    onClick={clipboard.copy}
+                    size="xs"
+                    type="button"
+                    variant="outline"
+                  >
+                    <Copy aria-hidden="true" />
+                  </IconButton>
+                </Tooltip>
+              </Flex>
             </Dialog.Body>
-            <Dialog.Footer>
-              <Button
-                loading={clipboard.state.status === "pending"}
-                loadingText="Copy Markdown"
-                onClick={clipboard.copy}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                <Copy aria-hidden="true" />
-                Copy Markdown
-              </Button>
-            </Dialog.Footer>
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>

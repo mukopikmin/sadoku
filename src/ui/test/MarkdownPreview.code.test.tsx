@@ -128,9 +128,12 @@ fun main() {
     const dialog = await screen.findByRole("dialog", {
       name: "Raw Markdown — lines 3-4",
     });
-    expect(dialog.querySelector("pre code")?.textContent).toBe(source);
+    const sourceBlock = within(dialog).getByRole("group", {
+      name: "Markdown source",
+    });
+    expect(sourceBlock.querySelector("pre code")?.textContent).toBe(source);
 
-    const copyButton = within(dialog).getByRole("button", {
+    const copyButton = within(sourceBlock).getByRole("button", {
       name: "Copy Markdown",
     });
     fireEvent.click(copyButton);
