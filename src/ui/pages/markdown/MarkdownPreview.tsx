@@ -1,5 +1,6 @@
 import { Box, DataList } from "@chakra-ui/react";
 import { type ReactNode, type RefObject } from "react";
+import type { UrlTransform } from "react-markdown";
 import type { CommentActions } from "../../api/commentActions";
 import type { UnresolvedComment } from "../../models/comment";
 import { CommentableBlock } from "../../markdown/commentable/CommentableBlock";
@@ -26,6 +27,7 @@ export type MarkdownPreviewProps = {
   previousMarkdown?: string;
   showHtmlComments: boolean;
   theme: "dark" | "default";
+  urlTransform?: UrlTransform;
 };
 
 export const MarkdownPreview = ({
@@ -36,6 +38,7 @@ export const MarkdownPreview = ({
   previousMarkdown,
   showHtmlComments,
   theme,
+  urlTransform,
 }: MarkdownPreviewProps) => {
   const preview = useMarkdownPreview({
     actions,
@@ -130,6 +133,7 @@ export const MarkdownPreview = ({
             }
             showHtmlComments={showHtmlComments}
             theme={theme}
+            urlTransform={urlTransform}
           >
             {renderedMarkdown}
           </CommentableMarkdown>

@@ -5,7 +5,10 @@ import { cleanup, fireEvent, screen, waitFor, within } from "./testUtils";
 import { createComment } from "./commentFixtures";
 import { App } from "../App";
 import { clearScrollPositions } from "../hooks/useScrollPosition";
-import { CommentProgressSchema } from "../gen/sadoku/preview/v1/preview_pb";
+import {
+  CommentProgressSchema,
+  GetDocumentResponseSchema,
+} from "../gen/sadoku/preview/v1/preview_pb";
 
 class DirectoryEventSource extends EventTarget {
   static instances: DirectoryEventSource[] = [];
@@ -360,6 +363,51 @@ describe("directory preview", () => {
       screen.getByRole("link", { name: "a link" }).getAttribute("href"),
     ).toBe("https://example.com");
     expect(screen.getByRole("treeitem", { name: "alpha.md" })).not.toBeNull();
+  });
+  it("renders pull request images using the displayed document revision", async () => {
+    vi.stubGlobal("EventSource", DirectoryEventSource);
+    const githubHeadSha = "a".repeat(40);
+    const markdown = [
+      "![Flow][diagram]",
+      "![External](https://example.com/image.png)",
+      "[Relative link](../guide.md)",
+      "",
+      "[diagram]: ../images/flow%20chart.svg#step",
+    ].join("\n");
+    const document = create(GetDocumentResponseSchema, {
+      githubHeadSha,
+      title: "Pull request Markdown",
+      markdown,
+    });
+    installFetch(
+      undefined,
+      Promise.resolve(
+        Response.json(toJson(GetDocumentResponseSchema, document)),
+      ),
+    );
+    render(<App />);
+    fireEvent.click(await screen.findByRole("treeitem", { name: "alpha.md" }));
+
+    const flow = await screen.findByRole("img", { name: "Flow" });
+    const source = new URL(flow.getAttribute("src") ?? "", location.origin);
+    expect(source.pathname).toBe("/__sadoku/documents/1/github-image");
+    expect(source.searchParams.get("src")).toBe("../images/flow%20chart.svg");
+    expect(source.searchParams.get("ref")).toBe(githubHeadSha);
+    expect(source.hash).toBe("#step");
+    expect(
+      screen.getByRole("img", { name: "External" }).getAttribute("src"),
+    ).toBe("https://example.com/image.png");
+    expect(
+      screen.getByRole("link", { name: "Relative link" }).getAttribute("href"),
+    ).toBe("../guide.md");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Revisions" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Document revisions" }),
+    );
+    expect(
+      (await dialog.findByRole("img", { name: "Flow" })).getAttribute("src"),
+    ).toBe(flow.getAttribute("src"));
   });
   it("shows preparation progress and switches to the list when ready", async () => {
     vi.stubGlobal("EventSource", DirectoryEventSource);

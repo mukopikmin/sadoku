@@ -46,10 +46,11 @@ Run `sadoku --help` for all commands and options.
   remain for each document. The **Comments** tab shows the remaining count.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. Remote documents are read-only.
-- Directory previews let you browse and create Markdown files. Use **Reload
-  document list** next to **Documents** to detect files added, removed, or
-  restored on disk. Discovery limits can be changed in **Settings → Directory
-  discovery**.
+- Directory previews let you browse and create Markdown files. Use **Search
+  documents** to filter by a title or a path relative to the preview root.
+  Search works alongside tag filters. Use **Reload document list** next to
+  **Documents** to detect files added, removed, or restored on disk. Discovery
+  limits can be changed in **Settings → Directory discovery**.
 - For GitHub PRs, install the [GitHub CLI](https://cli.github.com/) and run
   `gh auth login`. **Save to GitHub review** adds a comment to your pending review;
   finish or discard it on GitHub. Nothing is submitted automatically.
@@ -67,18 +68,26 @@ and `CAUTION`) and Mermaid diagrams rendered offline. You can comment on
 individual lines of quoted text, table headers, and table rows. Shift-click to
 select a range. Raw HTML is escaped; footnotes, definition lists, and math/LaTeX
 are not supported.
+
+In GitHub PR previews, Markdown images can reference files in the PR's head commit
+using paths relative to the document or the repository root.
+
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
 Table columns can be resized by dragging or using the arrow keys on a focused
 header boundary. Widths are saved; use **Reset column widths** for automatic sizing.
-Standalone tables can extend past the text column and scroll horizontally when
-they exceed the available screen width.
+Tables fit the document column by default and scroll horizontally when they
+exceed the available width.
 Japanese fonts are bundled; see [font licenses](src/ui/public/fonts/noto-sans-jp/README.md).
 
 ### Settings and storage
 
-Appearance and review settings are available under **Settings**. Comments,
-instructions, memories, and table widths are saved in `sadoku.sqlite3` under:
+Appearance and review settings are available under **Settings**. Turn on
+**Wide layout** to use the available width throughout the preview. With
+**Wide layout** off, turn on **Wide tables** to let standalone tables extend
+past the text column.
+Comments, instructions, memories, and table widths are saved in
+`sadoku.sqlite3` under:
 
 - macOS: `~/Library/Application Support/sadoku/comments`
 - Linux: `$XDG_DATA_HOME/sadoku/comments` or `~/.local/share/sadoku/comments`

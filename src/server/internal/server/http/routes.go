@@ -17,6 +17,7 @@ func (r *router) registerREST(m chi.Router) {
 	m.Get("/documents/{documentID}/events", func(w http.ResponseWriter, req *http.Request) {
 		r.events(w, req, int64(restParameters(req).DocumentID))
 	})
+	m.Get("/documents/{documentID}/github-image", r.githubImage)
 
 	bind := func(method, path, operation string, status int) {
 		m.MethodFunc(method, path, func(w http.ResponseWriter, req *http.Request) {
