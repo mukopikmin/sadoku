@@ -3,7 +3,7 @@ import type { CommentActions } from "../../api/commentActions";
 import { errorMessage } from "../../models/uiState";
 import type { CommentRange } from "./commentRanges";
 import {
-  hasTextSelectionWithin,
+  getTextSelectionWithin,
   useCommentRenderingContext,
   type CommentRangeSelectionOptions,
 } from "./commentRendering";
@@ -118,8 +118,10 @@ export const useCommentComposer = ({
         if (!isCommentRangeTarget(event.target)) return;
         if (event.target.closest("a.heading-anchor")) event.preventDefault();
         event.stopPropagation();
-        if (!event.shiftKey && hasTextSelectionWithin(event.currentTarget))
-          return;
+        if (event.shiftKey) {
+          const preview = event.currentTarget.closest(".markdown-preview");
+          if (preview) getTextSelectionWithin(preview)?.removeAllRanges();
+        } else if (getTextSelectionWithin(event.currentTarget)) return;
         onSelectCommentRange(sourceRange, { extend: event.shiftKey });
       },
     },

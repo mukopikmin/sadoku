@@ -575,23 +575,24 @@ describe("MarkdownPreview comments", () => {
     expect(screen.getByLabelText("Add comment on lines 1-3")).not.toBeNull();
   });
 
-  it("extends a comment range when Shift+click creates a native text selection", () => {
-    const { container } = renderMarkdown("# Title\n\nBody\n");
-    const title = container.querySelector('[data-source-line="1"] h1')!;
-    const body = container.querySelector('[data-source-line="3"] p')!;
-
+  it("clears an existing text selection in another block when extending a comment range", () => {
+    renderMarkdown("# Title\n\nSelected text\n\nBody\n");
+    const title = screen.getByRole("heading", { name: "Title" });
+    const body = screen.getByText("Body");
     fireEvent.click(title);
 
-    const text = body.firstChild!;
     const nativeRange = document.createRange();
-    nativeRange.selectNodeContents(text);
+    nativeRange.selectNodeContents(screen.getByText("Selected text"));
     const nativeSelection = globalThis.getSelection();
     nativeSelection?.removeAllRanges();
     nativeSelection?.addRange(nativeRange);
+    expect(nativeSelection?.toString()).toBe("Selected text");
 
+    fireEvent.mouseDown(body, { shiftKey: true });
     fireEvent.click(body, { shiftKey: true });
 
-    expect(screen.getByLabelText("Add comment on lines 1-3")).not.toBeNull();
+    expect(nativeSelection?.toString()).toBe("");
+    expect(screen.getByLabelText("Add comment on lines 1-5")).not.toBeNull();
   });
 
   it("selects only the clicked line without the shift key", () => {
