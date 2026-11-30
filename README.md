@@ -66,6 +66,7 @@ and `CAUTION`) and Mermaid diagrams rendered offline. You can comment on
 individual lines of quoted text, table headers, and table rows. Shift-click to
 select a range. Raw HTML is escaped; footnotes, definition lists, and math/LaTeX
 are not supported.
+The Raw Markdown dialog highlights the selected source.
 
 In GitHub PR previews, Markdown images can reference files in the PR's head commit
 using paths relative to the document or the repository root.

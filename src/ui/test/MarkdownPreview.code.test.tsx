@@ -97,32 +97,37 @@ fun main() {
     expect(code.textContent).toContain('println("Hello")');
   });
 
-  it("shows the selected source as raw Markdown in a dialog", async () => {
-    const { container } = renderMarkdown(`# Title
-
-Paragraph with **formatting**.
-`);
+  it("highlights the selected raw Markdown and preserves its source text", async () => {
+    const source =
+      "  Paragraph with **formatting** and `<mark> &amp;`.  \ncontinued.  ";
+    const { container } = renderMarkdown(`# Title\n\n${source}\n`);
 
     fireEvent.click(container.querySelector(".commentable-content p")!);
-    expect(screen.getByLabelText("Add comment on line 3")).not.toBeNull();
+    expect(screen.getByLabelText("Add comment on lines 3-4")).not.toBeNull();
     const rawMarkdownButton = screen.getByLabelText(
-      "View raw Markdown for line 3",
+      "View raw Markdown for lines 3-4",
     );
 
     fireEvent.click(rawMarkdownButton);
 
     const dialog = await screen.findByRole("dialog", {
-      name: "Raw Markdown — line 3",
+      name: "Raw Markdown — lines 3-4",
     });
-    expect(dialog.querySelector("pre code")?.textContent).toBe(
-      "Paragraph with **formatting**.",
-    );
+    const code = dialog.querySelector("pre code")!;
+    await waitFor(() => {
+      const tokens = Array.from(code.querySelectorAll("span[style]"));
+      expect(tokens.map((token) => token.textContent)).toContain(
+        "**formatting**",
+      );
+    });
+    expect(code.textContent).toBe(source);
+    expect(code.querySelector("mark")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() =>
       expect(
         screen.queryByRole("dialog", {
-          name: "Raw Markdown — line 3",
+          name: "Raw Markdown — lines 3-4",
         }),
       ).toBeNull(),
     );

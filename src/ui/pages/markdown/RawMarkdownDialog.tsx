@@ -1,24 +1,61 @@
 import { Box, CloseButton, Dialog, Portal } from "@chakra-ui/react";
+import { useEffect, useMemo, useState } from "react";
 import type { CommentRange } from "../../markdown/commentable/commentRanges";
 import { formatRangeLabel } from "../../markdown/commentable/commentRendering";
+import { shikiAdapter } from "../../markdown/shikiAdapter";
 
 export const RawMarkdownDialog = ({
   markdown,
   onOpenChange,
   open,
   range,
+  theme,
 }: {
   markdown: string;
   onOpenChange: (open: boolean) => void;
   open: boolean;
   range?: CommentRange;
+  theme: "dark" | "default";
 }) => {
-  const source = range
-    ? markdown
-        .split(/\r?\n/)
-        .slice(range.startLine - 1, range.endLine)
-        .join("\n")
-    : "";
+  const [highlight, setHighlight] =
+    useState<ReturnType<typeof shikiAdapter.getHighlighter>>();
+
+  useEffect(() => {
+    if (!open || highlight) return;
+
+    let active = true;
+    void shikiAdapter
+      .loadContext?.()
+      .then((context) => {
+        if (active) setHighlight(() => shikiAdapter.getHighlighter(context));
+      })
+      .catch(() => {
+        // Keep the source visible as plain text if Shiki is unavailable.
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, highlight]);
+
+  const source = useMemo(
+    () =>
+      range
+        ? markdown
+            .split(/\r?\n/)
+            .slice(range.startLine - 1, range.endLine)
+            .join("\n")
+        : "",
+    [markdown, range],
+  );
+  // Chakra's CodeBlock.Root trims its input, including Markdown indentation.
+  const highlighted = useMemo(() => {
+    if (!source) return;
+    return highlight?.({
+      code: source,
+      language: "markdown",
+      meta: { colorScheme: theme === "dark" ? "dark" : "light" },
+    });
+  }, [highlight, source, theme]);
 
   return (
     <Dialog.Root
@@ -49,7 +86,13 @@ export const RawMarkdownDialog = ({
                 overflow="auto"
                 p="4"
               >
-                <code>{source}</code>
+                {highlighted?.highlighted ? (
+                  <code
+                    dangerouslySetInnerHTML={{ __html: highlighted.code }}
+                  />
+                ) : (
+                  <code>{source}</code>
+                )}
               </Box>
             </Dialog.Body>
           </Dialog.Content>
