@@ -95,7 +95,9 @@ describe("MarkdownPreview table comments", () => {
     const onCreateComment = vi.fn(async () => {});
     renderMarkdown(markdown, [], { onCreateComment });
     fireEvent.click(screen.getByText(first));
-    fireEvent.click(screen.getByText(last), { shiftKey: true });
+    const lastCell = screen.getByText(last);
+    expect(fireEvent.mouseDown(lastCell, { shiftKey: true })).toBe(false);
+    fireEvent.click(lastCell, { shiftKey: true });
     const button = screen.getByLabelText(
       `Add comment on lines ${start}-${end}`,
     );

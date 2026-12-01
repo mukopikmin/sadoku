@@ -71,6 +71,7 @@ export const MarkdownPreview = ({
           }}
           open={raw.status === "open"}
           range={raw.status === "open" ? raw.range : undefined}
+          theme={theme}
         />
         <InteractivePreview
           diff={previousMarkdown !== undefined}
