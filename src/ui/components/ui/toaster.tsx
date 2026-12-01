@@ -13,7 +13,7 @@ export const toaster = createToaster({
 
 export const Toaster = () => (
   <Portal>
-    <ChakraToaster toaster={toaster} insetInline={{ md: "4" }}>
+    <ChakraToaster toaster={toaster} insetInline="4">
       {(toast) => (
         <Toast.Root width={{ md: "sm" }}>
           <Toast.Indicator />
