@@ -68,7 +68,7 @@ them when making changes.
 - The production server and CLI are implemented in Go. `src/server/cmd/sadoku/main.go` is
   the executable entry point and delegates to `src/server/internal/server/app.go`.
 - Keep native code under the corresponding `src/server/internal/server/` boundaries: `cli/`,
-  `http/` and `http/api/`, `session/`, `repository/`, `db/`, `usecase/`, and `model/`.
+  `http/` and `http/api/`, `session/`, `repository/sqlite/`, `db/`, `usecase/`, and `model/`.
 - Use Go's standard library for runtime facilities and chi for HTTP routing.
   Keep domain operations as functions and plain data with explicit persistence ports.
 - Run `make build-client` before Go builds or tests; `src/server/internal/ui/assets.go`
@@ -111,7 +111,8 @@ them when making changes.
 - Generate Go and TypeScript RPC bindings together using
   `make proto-generate`.
 - Keep routing and API adaptation under `http/`, session preparation and state
-  under `session/`, and persistence implementations under `repository/` and `db/`.
+  under `session/`. Keep SQLite repository implementations under `repository/sqlite/`
+  and database connection setup and migrations under `db/`.
   Keep operation workflows and persistence ports under `usecase/`. Keep shared
   model types and rules under `model/`, which depends only on the Go standard
   library.

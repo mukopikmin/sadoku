@@ -13,7 +13,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
 )
 
 func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T) {
@@ -32,7 +32,7 @@ func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T
 		t.Fatal(err)
 	}
 	defer func() { _ = database.Close() }()
-	repo := &repository.Repository{DB: database, Path: path}
+	repo := &sqlite.Repository{DB: database, Path: path}
 	// Previous versions stored PR comments at the Contents API's canonical URL,
 	// separately from the PR document registration and its archival revisions.
 	canonical := "https://api.github.com/repos/owner/repo/contents/readme.md"

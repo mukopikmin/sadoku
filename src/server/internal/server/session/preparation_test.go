@@ -10,7 +10,7 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
@@ -25,7 +25,7 @@ func (r snapshotRepository) InitializeSnapshot(ctx context.Context, id int64, ma
 	}
 	return r.Repository.InitializeSnapshot(ctx, id, markdown)
 }
-func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository) {
+func snapshotSession(t *testing.T, count int) (*Session, *sqlite.Repository) {
 	t.Helper()
 	root := t.TempDir()
 	path := filepath.Join(root, "sadoku.sqlite3")
@@ -34,7 +34,7 @@ func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository)
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	repo := &repository.Repository{DB: database, Path: path}
+	repo := &sqlite.Repository{DB: database, Path: path}
 	s := &Session{Repository: repo, Sources: map[int64]string{}}
 	for i := 1; i <= count; i++ {
 		source := filepath.Join(root, fmt.Sprintf("%d.md", i))

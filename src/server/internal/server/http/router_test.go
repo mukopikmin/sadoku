@@ -18,7 +18,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
 	"github.com/mukopikmin/sadoku/internal/server/session"
 )
 
@@ -42,7 +42,7 @@ func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	repo := &repository.Repository{DB: database, Path: path}
+	repo := &sqlite.Repository{DB: database, Path: path}
 	s, err := session.New(context.Background(), docs, repo, config.Defaults())
 	if err != nil {
 		t.Fatal(err)

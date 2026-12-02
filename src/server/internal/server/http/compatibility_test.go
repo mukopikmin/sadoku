@@ -18,7 +18,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
 	"github.com/mukopikmin/sadoku/internal/server/session"
 )
 
@@ -118,7 +118,7 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = database.Close() }()
-			repo := &repository.Repository{DB: database, Path: filepath.Join(directory, "comments", "sadoku.sqlite3")}
+			repo := &sqlite.Repository{DB: database, Path: filepath.Join(directory, "comments", "sadoku.sqlite3")}
 			s, err := session.New(context.Background(), source, repo, config.Defaults())
 			if err != nil {
 				t.Fatal(err)

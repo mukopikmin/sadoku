@@ -13,7 +13,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
@@ -81,7 +81,7 @@ func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = database.Close() }()
-			s, err := New(context.Background(), root, &repository.Repository{DB: database}, config.Defaults())
+			s, err := New(context.Background(), root, &sqlite.Repository{DB: database}, config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}

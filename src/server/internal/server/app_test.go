@@ -16,7 +16,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
 	"github.com/mukopikmin/sadoku/internal/server/session"
 )
 
@@ -34,7 +34,7 @@ func TestGitHubPreviewLogsCanonicalTargetAndImmutableSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = database.Close() }()
-	repo := &repository.Repository{DB: database, Path: path}
+	repo := &sqlite.Repository{DB: database, Path: path}
 	const target = "https://github.com/owner/repo/pull/1"
 	const contentURL = "https://api.github.com/repos/owner/repo/contents/readme.md?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	doc, err := repo.Ensure(t.Context(), target+"/files/readme.md")
