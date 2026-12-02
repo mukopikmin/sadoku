@@ -20,7 +20,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
@@ -169,7 +169,7 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = database.Close() })
-			repo := &gatedDirectoryRepository{Repository: &sqlite.Repository{DB: database, Path: path}, registrationStarted: make(chan struct{}), register: make(chan struct{}), listed: make(chan struct{}), publish: make(chan struct{})}
+			repo := &gatedDirectoryRepository{Repository: &repository.Repository{DB: database, Path: path}, registrationStarted: make(chan struct{}), register: make(chan struct{}), listed: make(chan struct{}), publish: make(chan struct{})}
 			if outcome == "error" {
 				repo.fail = errors.New("registration failed")
 			}

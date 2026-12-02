@@ -1,4 +1,4 @@
-package sqlite
+package repository
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
-// Repository persists Sadoku's review data in SQLite.
 type Repository struct {
 	DB   *sql.DB
 	Path string

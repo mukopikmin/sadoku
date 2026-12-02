@@ -18,7 +18,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
-	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
 )
 
@@ -54,7 +54,7 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 		return err
 	}
 	defer func() { _ = database.Close() }()
-	repo := &sqlite.Repository{DB: database, Path: path}
+	repo := &repository.Repository{DB: database, Path: path}
 	s, err := session.New(ctx, options.Source, repo, settings)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {

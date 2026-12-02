@@ -18,7 +18,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 )
 
 // Run the real gh subprocess boundary with deterministic, local responses.
@@ -215,7 +215,7 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	repo := &sqlite.Repository{DB: database, Path: path}
+	repo := &repository.Repository{DB: database, Path: path}
 	f := &githubFixture{directory: root, endpoint: "repos/owner/repo/pulls/1"}
 	sha := strings.Repeat("a", 40)
 	pullURL := "https://github.com/owner/repo/pull/1"

@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
 )
 
@@ -49,7 +49,7 @@ func documentAttributes(o Options) (**string, *[]int64, error) {
 	return title, tags, nil
 }
 
-func addDocument(ctx context.Context, repo *sqlite.Repository, source string, o Options, out io.Writer) error {
+func addDocument(ctx context.Context, repo *repository.Repository, source string, o Options, out io.Writer) error {
 	title, tags, err := documentAttributes(o)
 	if err != nil {
 		return err

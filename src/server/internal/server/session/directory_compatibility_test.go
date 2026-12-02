@@ -12,10 +12,10 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/repository/sqlite"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 )
 
-func directoryRepository(t *testing.T) *sqlite.Repository {
+func directoryRepository(t *testing.T) *repository.Repository {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "db.sqlite3")
 	database, err := db.Open(path)
@@ -23,7 +23,7 @@ func directoryRepository(t *testing.T) *sqlite.Repository {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	return &sqlite.Repository{DB: database, Path: path}
+	return &repository.Repository{DB: database, Path: path}
 }
 
 func TestLegacyDirectoryOrderAndRegistration(t *testing.T) {
