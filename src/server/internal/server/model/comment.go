@@ -7,6 +7,50 @@ import (
 	"unicode/utf16"
 )
 
+type Author struct {
+	Type string `json:"type"`
+}
+
+type Reply struct {
+	ID              int64  `json:"id"`
+	Author          Author `json:"author"`
+	Body            string `json:"body"`
+	CreatedAt       string `json:"createdAt"`
+	UpdatedAt       string `json:"updatedAt"`
+	ReviewRequested bool   `json:"reviewRequested,omitempty"`
+}
+
+type Comment struct {
+	ID                int64   `json:"id"`
+	Author            Author  `json:"author"`
+	Body              string  `json:"body"`
+	StartLine         int     `json:"startLine"`
+	EndLine           int     `json:"endLine"`
+	OriginalStartLine int     `json:"originalStartLine"`
+	OriginalEndLine   int     `json:"originalEndLine"`
+	CreatedAt         string  `json:"createdAt"`
+	UpdatedAt         string  `json:"updatedAt"`
+	Resolved          bool    `json:"resolved"`
+	Stale             bool    `json:"stale"`
+	ResolvedAt        *string `json:"resolvedAt,omitempty"`
+	ResolvedBy        *Author `json:"resolvedBy,omitempty"`
+	SourceHash        *string `json:"sourceHash,omitempty"`
+	SourceText        *string `json:"sourceText,omitempty"`
+	Replies           []Reply `json:"replies"`
+	DisplayLine       int     `json:"displayLine,omitempty"`
+	CurrentSourceText *string `json:"currentSourceText,omitempty"`
+	SourceDeleted     bool    `json:"sourceDeleted,omitempty"`
+}
+
+type Comments struct {
+	Version                int64     `json:"-"` // Storage version used to reject stale writes.
+	FilePath               string    `json:"filePath"`
+	Comments               []Comment `json:"comments"`
+	SourceSnapshot         *string   `json:"-"`
+	PreviousSourceSnapshot *string   `json:"-"`
+	GitHubHeadSHA          string    `json:"githubHeadSha,omitempty"`
+}
+
 // HashSource matches JavaScript's FNV-1a over UTF-16 code units, including emoji.
 func HashSource(text string) string {
 	hash := uint32(0x811c9dc5)
@@ -360,12 +404,4 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 		c.CurrentSourceText = RangeText(*doc.SourceSnapshot, c.StartLine, c.EndLine)
 	}
 	return doc, c, nil
-}
-
-// TrimSpace follows ECMAScript String.trim, including BOM and excluding NEL.
-// Persisted CLI bodies must match the text produced by the original runtime.
-func TrimSpace(value string) string {
-	return strings.TrimFunc(value, func(r rune) bool {
-		return r == '\uFEFF' || r == '\u0009' || r == '\u000B' || r == '\u000C' || r == '\u0020' || r == '\u00A0' || r == '\u1680' || (r >= '\u2000' && r <= '\u200A') || r == '\u202F' || r == '\u205F' || r == '\u3000' || r == '\n' || r == '\r' || r == '\u2028' || r == '\u2029'
-	})
 }
