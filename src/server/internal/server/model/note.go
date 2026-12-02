@@ -7,3 +7,10 @@ type Note struct {
 	CreatedAt  string `json:"createdAt"`
 	UpdatedAt  string `json:"updatedAt"`
 }
+
+func ValidateNoteContent(content string) error {
+	if TrimSpace(content) == "" {
+		return &RuleError{InvalidInput, "Content must not be empty."}
+	}
+	return nil
+}

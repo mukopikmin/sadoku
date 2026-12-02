@@ -1,5 +1,7 @@
 package model
 
+import "strings"
+
 type Document struct {
 	ID           int64   `json:"id"`
 	FilePath     string  `json:"filePath,omitempty"`
@@ -20,4 +22,23 @@ type Revision struct {
 	RecordedAt       string  `json:"recordedAt"`
 	Markdown         string  `json:"markdown"`
 	PreviousMarkdown *string `json:"previousMarkdown,omitempty"`
+}
+
+// NormalizeDisplayTitle returns nil for a title that clears the display override.
+func NormalizeDisplayTitle(value string) (*string, error) {
+	if strings.ContainsAny(value, "\r\n\x00") {
+		return nil, &RuleError{InvalidInput, "Enter a single-line title."}
+	}
+	title := TrimSpace(value)
+	if title == "" {
+		return nil, nil
+	}
+	return &title, nil
+}
+
+func ValidateDocumentTagCount(count int) error {
+	if count > 20 {
+		return &RuleError{InvalidInput, "A document can have at most 20 tags."}
+	}
+	return nil
 }

@@ -16,12 +16,9 @@ import (
 func documentAttributes(o Options) (**string, *[]int64, error) {
 	var title **string
 	if text, ok := o.Values["title"]; ok {
-		if strings.ContainsAny(text, "\r\n\x00") {
+		value, err := model.NormalizeDisplayTitle(text)
+		if err != nil {
 			return nil, nil, usageError("--title must be a single line without null characters.")
-		}
-		var value *string
-		if text = model.TrimSpace(text); text != "" {
-			value = &text
 		}
 		title = &value
 	}
@@ -41,8 +38,8 @@ func documentAttributes(o Options) (**string, *[]int64, error) {
 				}
 			}
 		}
-		if len(ids) > 20 {
-			return nil, nil, usageError("A document can have at most 20 tags.")
+		if err := model.ValidateDocumentTagCount(len(ids)); err != nil {
+			return nil, nil, usageError("%s", err)
 		}
 		tags = &ids
 	}

@@ -189,7 +189,7 @@ func validate(o Options) error {
 				if !content {
 					return usageError("--content is required.")
 				}
-				if o.Values["content"] != "" && model.TrimSpace(o.Values["content"]) == "" {
+				if value := o.Values["content"]; value != "" && model.ValidateNoteContent(value) != nil {
 					return usageError("Instruction content must not contain only whitespace. Use --content \"\" to clear it.")
 				}
 				return nil
