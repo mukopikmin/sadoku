@@ -37,5 +37,5 @@ type Repository interface {
 	GlobalInstructions(context.Context) ([]model.Note, error)
 	SaveGlobalInstruction(context.Context, model.Note) (model.Note, error)
 	DeleteGlobalInstruction(context.Context, int64) error
-	Statistics(context.Context) (any, error)
+	Statistics(context.Context, bool) (model.DatabaseStatistics, error)
 }
