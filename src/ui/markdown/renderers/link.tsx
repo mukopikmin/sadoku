@@ -18,6 +18,7 @@ export const MarkdownLink = ({
       rel={isHeadingAnchor ? undefined : "noopener noreferrer"}
       target={isHeadingAnchor ? undefined : "_blank"}
       textDecoration="none"
+      userSelect={isHeadingAnchor ? "text" : undefined}
       _hover={isHeadingAnchor ? undefined : { textDecoration: "underline" }}
       {...props}
     >

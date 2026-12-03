@@ -21,17 +21,35 @@ type Props = {
   containerClassName?: string;
 };
 
-export const ResizableMarkdownTable = ({ startLine, ...props }: Props) => {
+const scrollAreaProps = {
+  "aria-label": "Scrollable table",
+  role: "group",
+  tabIndex: 0,
+  maxW: "100%",
+  overflowX: "auto",
+} as const;
+
+export const ResizableMarkdownTable = ({
+  startLine,
+  containerClassName,
+  ...props
+}: Props) => {
   const context = useContext(TableLayoutContext);
   const layout =
     context?.state.status === "ready"
       ? context.state.tables.find((table) => table.startLine === startLine)
       : undefined;
-  if (!layout || !context) return <StaticMarkdownTable {...props} />;
+  const className = containerClassName
+    ? `markdown-table ${containerClassName}`
+    : "markdown-table";
+  if (!layout || !context) {
+    return <StaticMarkdownTable {...props} containerClassName={className} />;
+  }
   return (
     <ManagedMarkdownTable
       key={layout.id}
       {...props}
+      containerClassName={className}
       layout={layout}
       save={context.save}
     />
@@ -44,9 +62,8 @@ export const StaticMarkdownTable = ({
   containerClassName,
 }: Props) => (
   <Box
+    {...scrollAreaProps}
     className={containerClassName}
-    maxW="100%"
-    overflowX="auto"
     py="2"
     w="fit-content"
   >
@@ -103,12 +120,7 @@ const ManagedMarkdownTable = ({
           minW="0"
           maxW="100%"
         >
-          <Box
-            maxW="100%"
-            overflowX="auto"
-            tabIndex={0}
-            aria-label="Scrollable table"
-          >
+          <Box {...scrollAreaProps}>
             <Table.Root
               fontSize="inherit"
               m="0"

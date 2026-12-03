@@ -41,6 +41,7 @@ service PreviewService {
   rpc UpdateReply(UpdateReplyRequest) returns (Comment);
   rpc DeleteReply(DeleteReplyRequest) returns (DeleteReplyResponse);
   rpc ExportCommentToGitHub(ExportCommentToGitHubRequest) returns (ExportCommentToGitHubResponse);
+  rpc ReloadDocuments(ReloadDocumentsRequest) returns (ReloadDocumentsResponse);
 }
 
 message GetSessionRequest {}
@@ -179,6 +180,8 @@ message Settings {
   repeated string markdown_extensions = 7;
   optional bool show_html_comments = 8;
   optional bool show_highlight_boundaries = 9;
+  optional bool wide_layout = 10;
+  optional bool wide_tables = 11;
 }
 message UpdateSettingsRequest {
   string theme = 1;
@@ -190,6 +193,8 @@ message UpdateSettingsRequest {
   repeated string markdown_extensions = 7;
   optional bool show_html_comments = 8;
   optional bool show_highlight_boundaries = 9;
+  optional bool wide_layout = 10;
+  optional bool wide_tables = 11;
 }
 
 message GetGitHubAccountRequest {}
@@ -301,3 +306,6 @@ message ExportCommentToGitHubRequest {
   uint32 end_line = 8;
 }
 message ExportCommentToGitHubResponse { string url = 1; string state = 2; }
+
+message ReloadDocumentsRequest {}
+message ReloadDocumentsResponse {}
