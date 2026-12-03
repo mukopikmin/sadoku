@@ -44,10 +44,11 @@ Run `sadoku --help` for all commands and options.
   arrows in the bottom toolbar to move between visible comment locations.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. Remote documents are read-only.
-- Directory previews let you browse and create Markdown files. Use **Reload
-  document list** next to **Documents** to detect files added, removed, or
-  restored on disk. Discovery limits can be changed in **Settings → Directory
-  discovery**.
+- Directory previews let you browse and create Markdown files. Use **Search
+  documents** to filter by a title or a path relative to the preview root.
+  Search works alongside tag filters. Use **Reload document list** next to
+  **Documents** to detect files added, removed, or restored on disk. Discovery
+  limits can be changed in **Settings → Directory discovery**.
 - For GitHub PRs, install the [GitHub CLI](https://cli.github.com/) and run
   `gh auth login`. **Save to GitHub review** adds a comment to your pending review;
   finish or discard it on GitHub. Nothing is submitted automatically.
@@ -65,6 +66,11 @@ and `CAUTION`) and Mermaid diagrams rendered offline. You can comment on
 individual lines of quoted text, table headers, and table rows. Shift-click to
 select a range. Raw HTML is escaped; footnotes, definition lists, and math/LaTeX
 are not supported.
+The Raw Markdown dialog highlights the selected source.
+
+In GitHub PR previews, Markdown images can reference files in the PR's head commit
+using paths relative to the document or the repository root.
+
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
 Table columns can be resized by dragging or using the arrow keys on a focused

@@ -7,7 +7,7 @@ import (
 	pb "github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1"
 	"github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1/previewv1connect"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
 func TestStatisticsCountsDistinctReviewedDocumentsAcrossTheDatabase(t *testing.T) {
@@ -23,18 +23,18 @@ func TestStatisticsCountsDistinctReviewedDocumentsAcrossTheDatabase(t *testing.T
 		t.Fatal(err)
 	}
 	stamp := db.Now()
-	human, bot := u.Author{Type: "human"}, u.Author{Type: "bot"}
+	human, bot := model.Author{Type: "human"}, model.Author{Type: "bot"}
 	hash, source := "hash", "# Heading"
-	resolved := u.Comment{
+	resolved := model.Comment{
 		ID: 1, Author: human, Body: "Resolved", CreatedAt: stamp, UpdatedAt: stamp,
 		SourceHash: &hash, SourceText: &source, Resolved: true, ResolvedAt: &stamp, ResolvedBy: &human,
 	}
-	if err := repo.SaveComments(ctx, mixed.ID, u.Comments{Comments: []u.Comment{
+	if err := repo.SaveComments(ctx, mixed.ID, model.Comments{Comments: []model.Comment{
 		resolved,
 		{
 			ID: 2, Author: bot, Body: "Unresolved", CreatedAt: stamp, UpdatedAt: stamp,
 			SourceHash: &hash, SourceText: &source,
-			Replies: []u.Reply{
+			Replies: []model.Reply{
 				{ID: 1, Author: human, Body: "Human reply", CreatedAt: stamp, UpdatedAt: stamp},
 				{ID: 2, Author: human, Body: "Second human reply", CreatedAt: stamp, UpdatedAt: stamp},
 				{ID: 3, Author: bot, Body: "Bot reply", CreatedAt: stamp, UpdatedAt: stamp},
@@ -47,7 +47,7 @@ func TestStatisticsCountsDistinctReviewedDocumentsAcrossTheDatabase(t *testing.T
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SaveComments(ctx, resolvedOnly.ID, u.Comments{Comments: []u.Comment{resolved}}); err != nil {
+	if err := repo.SaveComments(ctx, resolvedOnly.ID, model.Comments{Comments: []model.Comment{resolved}}); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.RecordRevision(ctx, mixed.ID, "# Saved"); err != nil {

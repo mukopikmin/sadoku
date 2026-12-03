@@ -1,6 +1,6 @@
 import { DocumentHeader } from "../components/DocumentHeader";
 import { Alert, Box, Container, Text } from "@chakra-ui/react";
-import { type RefObject, useState } from "react";
+import { type RefObject, useMemo, useState } from "react";
 import { useDocumentDiff } from "../hooks/useDocumentDiff";
 import { CommentListPage } from "./comments/CommentList";
 import { MarkdownPreviewPage } from "./markdown/MarkdownPreviewPage";
@@ -12,6 +12,7 @@ import type { DocumentSummary, PreviewDocument } from "../models/document";
 import type { ResolvedPreviewSettings } from "../models/theme";
 import type { PreviewView } from "../models/previewView";
 import { useCommentNavigation } from "../hooks/useCommentNavigation";
+import { createGitHubMarkdownUrlTransform } from "../markdown/githubImageUrls";
 
 type Props = {
   document: PreviewDocument;
@@ -56,6 +57,14 @@ export const DocumentPreviewPage = ({
   const { showHtmlComments } = settings;
   const { previewRef, navigation: commentNavigation } = useCommentNavigation();
   const [revisionsOpen, setRevisionsOpen] = useState(false);
+  const { githubHeadSha } = document;
+  const urlTransform = useMemo(
+    () =>
+      githubHeadSha
+        ? createGitHubMarkdownUrlTransform(documentId, githubHeadSha)
+        : undefined,
+    [documentId, githubHeadSha],
+  );
   const diff = useDocumentDiff(
     documentId,
     document.markdown,
@@ -114,6 +123,7 @@ export const DocumentPreviewPage = ({
         open={revisionsOpen}
         showHtmlComments={showHtmlComments}
         theme={settings.theme === "dark" ? "dark" : "default"}
+        urlTransform={urlTransform}
       />
       {document.deleted && (
         <Alert.Root status="warning" mb="6">
@@ -154,6 +164,7 @@ export const DocumentPreviewPage = ({
               }
               showHtmlComments={showHtmlComments}
               theme={settings.theme === "dark" ? "dark" : "default"}
+              urlTransform={urlTransform}
             />
           </Box>
           <DocumentActionBar

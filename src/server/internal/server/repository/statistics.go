@@ -1,17 +1,17 @@
-package storage
+package repository
 
 import (
 	"context"
 	"os"
 
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
-func (r *Repository) Statistics(ctx context.Context, includeDetails bool) (u.DatabaseStatistics, error) {
-	var statistics u.DatabaseStatistics
+func (r *Repository) Statistics(ctx context.Context, includeDetails bool) (model.DatabaseStatistics, error) {
+	var statistics model.DatabaseStatistics
 	var databasePath string
 	if includeDetails {
-		var details u.DatabaseStatisticsDetails
+		var details model.DatabaseStatisticsDetails
 		// Read all counts from the same SQLite snapshot, even during writes by
 		// another Sadoku process.
 		err := r.DB.QueryRowContext(ctx, `
@@ -44,7 +44,7 @@ func (r *Repository) Statistics(ctx context.Context, includeDetails bool) (u.Dat
 			&details.RevisionCount, &databasePath,
 		)
 		if err != nil {
-			return u.DatabaseStatistics{}, err
+			return model.DatabaseStatistics{}, err
 		}
 		statistics.Details = &details
 	} else {
@@ -55,7 +55,7 @@ func (r *Repository) Statistics(ctx context.Context, includeDetails bool) (u.Dat
 				COALESCE((SELECT file FROM pragma_database_list WHERE name = 'main'), '')
 			FROM comment`).Scan(&statistics.DocumentCount, &statistics.CommentCount.Human, &statistics.CommentCount.Bot, &databasePath)
 		if err != nil {
-			return u.DatabaseStatistics{}, err
+			return model.DatabaseStatistics{}, err
 		}
 	}
 	if info, err := os.Stat(databasePath); err == nil && info.Mode().IsRegular() {
