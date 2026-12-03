@@ -12,12 +12,13 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 type failedRegistration struct {
-	u.Repository
+	usecase.Repository
 	stage string
 }
 
@@ -46,9 +47,9 @@ func TestInvokeCancelsWhileWaitingForDatabaseConnection(t *testing.T) {
 	}
 }
 
-func (r failedRegistration) Ensure(ctx context.Context, path string) (u.Document, error) {
+func (r failedRegistration) Ensure(ctx context.Context, path string) (model.Document, error) {
 	if r.stage == "ensure" {
-		return u.Document{}, errors.New("registration failed")
+		return model.Document{}, errors.New("registration failed")
 	}
 	return r.Repository.Ensure(ctx, path)
 }
@@ -86,9 +87,9 @@ func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
 			}
 			s.Prepare(context.Background(), config.Defaults())
 			s.Repository = failedRegistration{s.Repository, stage}
-			_, err = s.Invoke(context.Background(), "CreateDocument", Input{Filename: "saved", Title: "Title"})
-			var failure *u.Failure
-			if !errors.As(err, &failure) || failure.Kind != "internal" || failure.Message != "The file was created, but could not be added to the preview. Reopen this directory to load it." {
+			_, err = s.CreateDocument(context.Background(), "", "saved", "Title")
+			var failure *usecase.Failure
+			if !errors.As(err, &failure) || failure.Kind != "internal" || failure.Message != "The file was created, but could not be added to the preview. Reload the document list to load it." {
 				t.Fatalf("registration failure: %v", err)
 			}
 			contents, err := os.ReadFile(filepath.Join(root, "saved.md"))
@@ -103,11 +104,11 @@ func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
 }
 
 type blockedRevision struct {
-	u.Repository
+	usecase.Repository
 	entered, release chan struct{}
 }
 
-func (r blockedRevision) Revision(ctx context.Context, documentID, revisionID int64) (u.Revision, error) {
+func (r blockedRevision) Revision(ctx context.Context, documentID, revisionID int64) (model.Revision, error) {
 	close(r.entered)
 	<-r.release
 	return r.Repository.Revision(ctx, documentID, revisionID)
@@ -135,19 +136,22 @@ func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
 	t.Cleanup(unblock)
 	s.Repository = blockedRevision{repo, entered, release}
 	expected := "Current"
-	in := Input{DocumentID: ID(s.Documents[0].ID), RevisionID: ID(revisions[0].ID), ExpectedMarkdown: &expected}
+	id, revisionID := s.Documents[0].ID, revisions[0].ID
 	done := make(chan error, 1)
-	go func() { _, err := s.Invoke(context.Background(), "RestoreDocumentRevision", in); done <- err }()
+	go func() { err := s.RestoreDocumentRevision(context.Background(), id, revisionID, &expected); done <- err }()
 	select {
 	case <-entered:
 	case <-time.After(5 * time.Second):
 		t.Fatal("restore did not start")
 	}
 	second := make(chan error, 1)
-	go func() { _, err := s.Invoke(context.Background(), "RestoreDocumentRevision", in); second <- err }()
+	go func() {
+		err := s.RestoreDocumentRevision(context.Background(), id, revisionID, &expected)
+		second <- err
+	}()
 	select {
 	case err := <-second:
-		var failure *u.Failure
+		var failure *usecase.Failure
 		if !errors.As(err, &failure) || failure.Kind != "aborted" || failure.Message != "A restore is already in progress." {
 			t.Fatalf("second restore: %v", err)
 		}
@@ -161,7 +165,7 @@ func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Repository = repo
-	if _, err := s.Invoke(context.Background(), "RestoreDocumentRevision", in); err != nil {
+	if err := s.RestoreDocumentRevision(context.Background(), id, revisionID, &expected); err != nil {
 		t.Fatal("restore remained busy:", err)
 	}
 }
@@ -169,7 +173,17 @@ func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
 func TestSlowMarkdownReadsAllowOtherRequests(t *testing.T) {
 	for _, operation := range []string{"GetDocument", "ListComments", "CreateComment"} {
 		t.Run(operation, func(t *testing.T) {
-			s, _ := snapshotSession(t, 2)
+			s, repo := snapshotSession(t, 2)
+			const markdown = "# Title\n"
+			if operation == "CreateComment" {
+				comments, _, err := model.ChangeComment("CreateComment", model.Comments{}, model.CommentInput{StartLine: 1, EndLine: 1, Body: "Original"}, markdown, db.Now())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := repo.SaveComments(t.Context(), 1, comments); err != nil {
+					t.Fatal(err)
+				}
+			}
 			entered, release := make(chan struct{}), make(chan struct{})
 			var once sync.Once
 			unblock := func() { once.Do(func() { close(release) }) }
@@ -179,14 +193,19 @@ func TestSlowMarkdownReadsAllowOtherRequests(t *testing.T) {
 					close(entered)
 					<-release
 				}
-				return "# Title\n", nil
+				return markdown, nil
 			}
 			first := make(chan error, 1)
 			go func() {
-				result, err := s.Invoke(context.Background(), operation, Input{DocumentID: 1, StartLine: 1, EndLine: 1, Body: "Review"})
-				if err == nil && operation == "GetDocument" && result.(map[string]any)["displayTitle"] != "Updated while reading" {
-					err = fmt.Errorf("read returned an outdated title: %v", result)
+				if operation == "GetDocument" {
+					result, err := s.GetDocument(context.Background(), 1)
+					if err == nil && (result.DisplayTitle == nil || *result.DisplayTitle != "Updated while reading") {
+						err = fmt.Errorf("read returned an outdated title: %v", result.DisplayTitle)
+					}
+					first <- err
+					return
 				}
+				_, err := s.Invoke(context.Background(), operation, Input{DocumentID: 1, StartLine: 1, EndLine: 1, Body: "Review"})
 				first <- err
 			}()
 			select {
@@ -195,7 +214,7 @@ func TestSlowMarkdownReadsAllowOtherRequests(t *testing.T) {
 				t.Fatal("Markdown read did not start")
 			}
 			second := make(chan error, 1)
-			go func() { _, err := s.Invoke(context.Background(), "GetDocument", Input{DocumentID: 2}); second <- err }()
+			go func() { _, err := s.GetDocument(context.Background(), 2); second <- err }()
 			select {
 			case err := <-second:
 				if err != nil {
@@ -206,13 +225,59 @@ func TestSlowMarkdownReadsAllowOtherRequests(t *testing.T) {
 				_ = <-first
 				t.Fatal("slow Markdown read blocked another document")
 			}
-			if _, err := s.Invoke(context.Background(), "UpdateDocumentTitle", Input{DocumentID: 1, Title: "Updated while reading"}); err != nil {
+			if _, err := s.UpdateDocumentTitle(context.Background(), 1, "Updated while reading"); err != nil {
 				t.Fatal(err)
+			}
+			if operation == "CreateComment" {
+				if _, err := s.Invoke(t.Context(), "UpdateComment", Input{DocumentID: 1, CommentID: 1, Body: "Updated while reading"}); err != nil {
+					t.Fatal(err)
+				}
 			}
 			unblock()
 			if err := <-first; err != nil {
 				t.Fatal(err)
 			}
+			if operation == "CreateComment" {
+				comments, err := repo.ReadComments(t.Context(), 1)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(comments.Comments) != 2 || comments.Comments[0].Body != "Updated while reading" || comments.Comments[1].Body != "Review" {
+					t.Fatalf("comments after concurrent update: %+v", comments.Comments)
+				}
+			}
 		})
+	}
+}
+
+func TestCreateCommentRebasesExistingAnchors(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "review.md")
+	if err := os.WriteFile(file, []byte("Heading\nOld body\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(t.Context(), file, directoryRepository(t), config.Defaults())
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := Input{DocumentID: ID(s.Documents[0].ID), StartLine: 2, EndLine: 2, Body: "First"}
+	if _, err := s.Invoke(t.Context(), "CreateComment", input); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte("Heading\nInserted\nOld body\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	input.Body = "Second"
+	if _, err := s.Invoke(t.Context(), "CreateComment", input); err != nil {
+		t.Fatal(err)
+	}
+	result, err := s.Invoke(t.Context(), "ListComments", input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	comments := result.(model.Comments).Comments
+	if len(comments) != 2 || comments[0].StartLine != 3 || comments[0].OriginalStartLine != 2 ||
+		comments[0].CurrentSourceText == nil || *comments[0].CurrentSourceText != "Old body" ||
+		comments[1].StartLine != 2 {
+		t.Fatalf("unexpected anchors after adding the second comment: %+v", comments)
 	}
 }

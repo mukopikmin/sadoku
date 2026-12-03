@@ -4,6 +4,7 @@ import {
   getCommentableLines,
   measureRangeHighlightLayouts,
   useCommentableBlockLayout,
+  useRangeHighlightLayouts,
 } from "../markdown/commentable/useCommentableBlockLayout";
 import type { RangeHighlight } from "../markdown/commentable/commentRanges";
 import { act, cleanup, render, screen, waitFor } from "./domTestUtils";
@@ -33,11 +34,19 @@ class RecordingResizeObserver {
   }
 }
 
-const LayoutHarness = ({ ranges }: { ranges: RangeHighlight[] }) => {
+const LayoutHarness = ({
+  ranges,
+  hover,
+}: {
+  ranges: RangeHighlight[];
+  hover?: { startLine: number; endLine: number };
+}) => {
   const previewRef = useRef<HTMLDivElement>(null);
-  const { commentableLines, rangeHighlightLayouts } = useCommentableBlockLayout(
+  const { commentableLines } = useCommentableBlockLayout(previewRef);
+  const rangeHighlightLayouts = useRangeHighlightLayouts(
     previewRef,
     ranges,
+    hover,
   );
 
   return (
@@ -56,6 +65,19 @@ const LayoutHarness = ({ ranges }: { ranges: RangeHighlight[] }) => {
       </div>
       <div className="commentable-block" data-source-line="4">
         <div className="commentable-content" data-testid="second" />
+      </div>
+      <div className="commentable-table" data-testid="table">
+        <table>
+          <tbody>
+            <tr
+              className="commentable-block commentable-content"
+              data-source-line="5"
+              data-testid="row"
+            >
+              <td>Cell</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -240,7 +262,7 @@ describe("commentable block layout", () => {
     const preview = screen.getByTestId("preview");
     const first = screen.getByTestId("first");
     const second = screen.getByTestId("second");
-    expect(preview.dataset.lines).toBe("1,4");
+    expect(preview.dataset.lines).toBe("1,4,5");
     expect(resizeObservers).toHaveLength(1);
     expect(resizeObservers[0].observe).toHaveBeenCalledWith(preview);
 
@@ -269,4 +291,88 @@ describe("commentable block layout", () => {
     unmount();
     expect(resizeObservers[0].disconnect).toHaveBeenCalledOnce();
   });
+
+  it("extends only the table's highlight when the table grows past the text", () => {
+    render(
+      <LayoutHarness
+        ranges={[{ startLine: 4, endLine: 5, kind: "selection" }]}
+      />,
+    );
+    const preview = screen.getByTestId("preview");
+    const table = screen.getByTestId("table");
+    preview.getBoundingClientRect = () => new DOMRect(200, 100, 800, 400);
+    screen.getByTestId("second").getBoundingClientRect = () =>
+      new DOMRect(200, 120, 800, 30);
+    screen.getByTestId("row").getBoundingClientRect = () =>
+      new DOMRect(80, 160, 1200, 40);
+    table.getBoundingClientRect = () => new DOMRect(80, 155, 1040, 50);
+
+    expect(resizeObservers[0].observe).toHaveBeenCalledWith(table);
+    act(() => {
+      resizeObservers[0].callback(
+        [],
+        resizeObservers[0] as unknown as ResizeObserver,
+      );
+    });
+
+    expect(JSON.parse(preview.dataset.layouts ?? "[]")).toEqual([
+      { startLine: 4, endLine: 5, kind: "selection", top: 20, bottom: 50 },
+      {
+        startLine: 4,
+        endLine: 5,
+        kind: "selection",
+        top: 60,
+        bottom: 100,
+        outsetLeft: 120,
+        outsetRight: 120,
+      },
+    ]);
+  });
+});
+
+it("reuses comment geometry across hover changes and preserves comment priority", () => {
+  const ranges: RangeHighlight[] = [
+    { startLine: 1, endLine: 2, kind: "comment" },
+  ];
+  const { rerender } = render(<LayoutHarness ranges={ranges} />);
+  const measure = vi.spyOn(
+    screen.getByTestId("first"),
+    "getBoundingClientRect",
+  );
+  rerender(
+    <LayoutHarness ranges={ranges} hover={{ startLine: 4, endLine: 4 }} />,
+  );
+  const kinds = () =>
+    JSON.parse(screen.getByTestId("preview").dataset.layouts!).map(
+      (layout: RangeHighlight) => layout.kind,
+    );
+  expect(kinds()).toEqual(["comment", "hover"]);
+  rerender(
+    <LayoutHarness ranges={ranges} hover={{ startLine: 1, endLine: 2 }} />,
+  );
+  expect(kinds()).toEqual(["comment"]);
+  expect(measure).not.toHaveBeenCalled();
+});
+
+it("tracks a replacement table even when the preview size is unchanged", async () => {
+  const ranges: RangeHighlight[] = [
+    { startLine: 5, endLine: 5, kind: "comment" },
+  ];
+  render(
+    <LayoutHarness ranges={ranges} hover={{ startLine: 5, endLine: 5 }} />,
+  );
+  const table = screen.getByTestId("table");
+  const replacement = document.createElement("div");
+  replacement.className = table.className;
+  replacement.innerHTML = table.innerHTML;
+  replacement.querySelector("tr")!.getBoundingClientRect = () =>
+    mockRect(70, 99);
+  act(() => table.replaceWith(replacement));
+  await waitFor(() =>
+    expect(JSON.parse(screen.getByTestId("preview").dataset.layouts!)).toEqual([
+      { startLine: 5, endLine: 5, kind: "comment", top: 70, bottom: 99 },
+    ]),
+  );
+  expect(resizeObservers[0].observe).toHaveBeenCalledWith(replacement);
+  expect(resizeObservers[0].unobserve).toHaveBeenCalledWith(table);
 });

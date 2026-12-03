@@ -6,7 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/config"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
 // Validate in the original CLI's order so ambiguous mistakes retain their
@@ -49,7 +50,7 @@ func validate(o Options) error {
 			return err
 		}
 	}
-	port := int64(3334)
+	port := int64(config.DefaultStartPort)
 	if has("port") {
 		n, err := positive(o.Values["port"], "Port")
 		if err != nil {
@@ -65,7 +66,7 @@ func validate(o Options) error {
 	if has("name") && word(0) != "tag" {
 		return usageError("--name is only accepted by tag add.")
 	}
-	preview := (has("host") && o.Values["host"] != "127.0.0.1") || port != 3334 || o.Flags["no-open"] || o.Flags["keep-alive"] || o.Flags["no-sync"] || o.Flags["trust-forwarded-prefix"] || has("max-depth") || has("max-files")
+	preview := (has("host") && o.Values["host"] != config.DefaultStartHost) || port != config.DefaultStartPort || o.Flags["no-open"] || o.Flags["keep-alive"] || o.Flags["no-sync"] || o.Flags["trust-forwarded-prefix"] || has("max-depth") || has("max-files")
 	if word(0) == "start" || len(o.Words) == 0 {
 		if commentOptions || content || has("channel") {
 			return usageError("Preview commands do not accept document, comment, or update options.")
@@ -188,7 +189,7 @@ func validate(o Options) error {
 				if !content {
 					return usageError("--content is required.")
 				}
-				if o.Values["content"] != "" && u.TrimSpace(o.Values["content"]) == "" {
+				if o.Values["content"] != "" && model.TrimSpace(o.Values["content"]) == "" {
 					return usageError("Instruction content must not contain only whitespace. Use --content \"\" to clear it.")
 				}
 				return nil

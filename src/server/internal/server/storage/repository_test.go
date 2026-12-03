@@ -11,7 +11,8 @@ import (
 
 	"github.com/mattn/go-sqlite3"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func TestCanceledSaveRollsBackCommentsAndRevisionsWithoutNotification(t *testing.T) {
@@ -23,7 +24,7 @@ func TestCanceledSaveRollsBackCommentsAndRevisionsWithoutNotification(t *testing
 	if err := r.InitializeSnapshot(t.Context(), doc.ID, "original"); err != nil {
 		t.Fatal(err)
 	}
-	comments, _, err := u.ChangeComment("CreateComment", u.Comments{FilePath: doc.FilePath}, u.CommentInput{StartLine: 1, EndLine: 1, Body: "original review"}, "original", db.Now())
+	comments, _, err := model.ChangeComment("CreateComment", model.Comments{FilePath: doc.FilePath}, model.CommentInput{StartLine: 1, EndLine: 1, Body: "original review"}, "original", db.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,6 +58,10 @@ func TestCanceledSaveRollsBackCommentsAndRevisionsWithoutNotification(t *testing
 	// Cancel after a replacement row was inserted, after deleting the original
 	// comments and recording a new revision inside the same transaction.
 	if _, err := r.DB.ExecContext(t.Context(), `CREATE TRIGGER cancel_comment_save AFTER INSERT ON comment BEGIN SELECT cancel_save(); END`); err != nil {
+		t.Fatal(err)
+	}
+	comments, err = r.ReadComments(t.Context(), doc.ID)
+	if err != nil {
 		t.Fatal(err)
 	}
 	changed := "changed"
@@ -100,7 +105,7 @@ func TestCommittedSavePublishesNotificationAfterCancellation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	comments, _, err := u.ChangeComment("CreateComment", u.Comments{FilePath: doc.FilePath}, u.CommentInput{StartLine: 1, EndLine: 1, Body: "review"}, "original", db.Now())
+	comments, _, err := model.ChangeComment("CreateComment", model.Comments{FilePath: doc.FilePath}, model.CommentInput{StartLine: 1, EndLine: 1, Body: "review"}, "original", db.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +157,7 @@ func TestCommentsAndRevisionsRollbackTogether(t *testing.T) {
 	if err = r.InitializeSnapshot(t.Context(), doc.ID, "ignored"); err != nil {
 		t.Fatal(err)
 	}
-	comments, _, err := u.ChangeComment("CreateComment", u.Comments{FilePath: doc.FilePath}, u.CommentInput{StartLine: 1, EndLine: 1, Body: "review"}, "original", db.Now())
+	comments, _, err := model.ChangeComment("CreateComment", model.Comments{FilePath: doc.FilePath}, model.CommentInput{StartLine: 1, EndLine: 1, Body: "review"}, "original", db.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,6 +171,10 @@ func TestCommentsAndRevisionsRollbackTogether(t *testing.T) {
 	before, err := os.ReadFile(notification)
 	if err != nil || len(before) == 0 {
 		t.Fatalf("missing committed-change notification: %q %v", before, err)
+	}
+	comments, err = r.ReadComments(t.Context(), doc.ID)
+	if err != nil {
+		t.Fatal(err)
 	}
 	changed := "changed"
 	comments.SourceSnapshot = &changed
@@ -208,17 +217,17 @@ func TestScopedNotesAndAtomicTagReplacement(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, kind := range []string{"instruction", "memory"} {
-		note, err := r.SaveNote(t.Context(), kind, u.Note{DocumentID: one.ID, Content: "first"})
+		note, err := r.SaveNote(t.Context(), kind, model.Note{DocumentID: one.ID, Content: "first"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err = r.SaveNote(t.Context(), kind, u.Note{ID: note.ID, DocumentID: two.ID, Content: "wrong document"}); err == nil {
+		if _, err = r.SaveNote(t.Context(), kind, model.Note{ID: note.ID, DocumentID: two.ID, Content: "wrong document"}); err == nil {
 			t.Fatal("updated another document's note")
 		}
 		if err = r.DeleteNote(t.Context(), kind, two.ID, note.ID); err == nil {
 			t.Fatal("deleted another document's note")
 		}
-		updated, err := r.SaveNote(t.Context(), kind, u.Note{ID: note.ID, DocumentID: one.ID, Content: "second"})
+		updated, err := r.SaveNote(t.Context(), kind, model.Note{ID: note.ID, DocumentID: one.ID, Content: "second"})
 		if err != nil || updated.CreatedAt != note.CreatedAt || updated.Content != "second" {
 			t.Fatalf("updated note: %+v %v", updated, err)
 		}
@@ -230,18 +239,18 @@ func TestScopedNotesAndAtomicTagReplacement(t *testing.T) {
 			t.Fatal("note deletion failed", err)
 		}
 	}
-	tags, err := r.ReplaceTagReferences(t.Context(), one.ID, []u.TagReference{{Name: "API"}})
+	tags, err := r.ReplaceTagReferences(t.Context(), one.ID, []model.TagReference{{Name: "API"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = r.ReplaceTagReferences(t.Context(), two.ID, []u.TagReference{{ID: tags[0].ID}}); err != nil {
+	if _, err = r.ReplaceTagReferences(t.Context(), two.ID, []model.TagReference{{ID: tags[0].ID}}); err != nil {
 		t.Fatal(err)
 	}
 	all, err := r.Tags(t.Context(), 0)
 	if err != nil || len(all) != 1 || all[0].DocumentCount != 2 {
 		t.Fatalf("tag count %+v %v", all, err)
 	}
-	if _, err = r.ReplaceTagReferences(t.Context(), one.ID, []u.TagReference{{Name: "must rollback"}, {ID: 9999}}); err == nil {
+	if _, err = r.ReplaceTagReferences(t.Context(), one.ID, []model.TagReference{{Name: "must rollback"}, {ID: 9999}}); err == nil {
 		t.Fatal("accepted nonexistent tag")
 	}
 	all, err = r.Tags(t.Context(), 0)
@@ -307,15 +316,15 @@ func TestDirectoryRegistrationIsAtomicAndCancellable(t *testing.T) {
 	if _, err = r.EnsureMany(ctx, []string{"cancelled.md"}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancelled registration: %v", err)
 	}
-	documents, err = r.EnsureMany(context.Background(), []string{"second.md", "first.md"})
-	if err != nil || len(documents) != 2 || documents[0].FilePath != "second.md" || documents[1].FilePath != "first.md" {
-		t.Fatalf("batch order: %+v %v", documents, err)
+	registered, err := r.EnsureMany(context.Background(), []string{"second.md", "first.md"})
+	if err != nil || len(registered) != 2 || registered[0].FilePath != "second.md" || registered[1].FilePath != "first.md" {
+		t.Fatalf("batch order: %+v %v", registered, err)
 	}
 }
 
 func TestUnchangedTagUpdatePreservesItsTimestamp(t *testing.T) {
 	r := testRepository(t)
-	tag, err := r.SaveTag(t.Context(), u.Tag{Name: "Review", BackgroundColor: "#123456"})
+	tag, err := r.SaveTag(t.Context(), model.Tag{Name: "Review", BackgroundColor: "#123456"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,5 +340,56 @@ func TestUnchangedTagUpdatePreservesItsTimestamp(t *testing.T) {
 	changed, err := r.SaveTag(t.Context(), tag)
 	if err != nil || changed.UpdatedAt == timestamp {
 		t.Fatalf("changed tag: %+v %v", changed, err)
+	}
+}
+
+func TestSaveCommentsRejectsStaleChangesAcrossConnections(t *testing.T) {
+	first := testRepository(t)
+	database, err := db.Open(first.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	second := &Repository{DB: database, Path: first.Path}
+	ctx := t.Context()
+	doc, err := first.Ensure(ctx, "document.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(repo *Repository) model.Comments {
+		t.Helper()
+		comments, err := repo.ReadComments(ctx, doc.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return comments
+	}
+	add := func(comments model.Comments, body string) model.Comments {
+		t.Helper()
+		next, _, err := model.ChangeComment("CreateComment", comments, model.CommentInput{StartLine: 1, EndLine: 1, Body: body}, "source", db.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return next
+	}
+	cli := add(read(first), "From CLI")
+	preview := add(read(second), "From preview")
+	if err := second.SaveComments(ctx, doc.ID, preview); err != nil {
+		t.Fatal(err)
+	}
+	var failure *usecase.Failure
+	if err := first.SaveComments(ctx, doc.ID, cli); !errors.As(err, &failure) || failure.Kind != "aborted" {
+		t.Fatalf("stale save returned %v", err)
+	}
+	latest := read(first)
+	if len(latest.Comments) != 1 || latest.Comments[0].Body != "From preview" {
+		t.Fatalf("stale save changed persisted comments: %+v", latest.Comments)
+	}
+	if err := first.SaveComments(ctx, doc.ID, add(latest, "From CLI")); err != nil {
+		t.Fatal(err)
+	}
+	saved := read(second).Comments
+	if len(saved) != 2 || saved[0].Body != "From preview" || saved[1].Body != "From CLI" {
+		t.Fatalf("retry lost comments: %+v", saved)
 	}
 }

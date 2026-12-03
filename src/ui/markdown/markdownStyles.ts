@@ -51,6 +51,32 @@ export const markdownStyles = `
     position: relative;
   }
 
+  :root[data-wide-tables="true"]:not([data-wide-layout="true"]) #sadoku-client-root {
+    --preview-table-available-width: 100vi;
+    --preview-table-extra-width: max(
+      0px,
+      var(--preview-table-available-width) - var(--preview-max-width)
+    );
+  }
+
+  @supports (width: 100cqi) {
+    :root[data-wide-tables="true"]:not([data-wide-layout="true"]) #sadoku-client-root {
+      container-type: inline-size;
+      --preview-table-available-width: 100cqi;
+    }
+  }
+
+  /* Expand standalone tables into the space around the text column when enabled. */
+  .document-preview-content > .markdown-preview > .markdown-table,
+  .document-preview-content > .markdown-preview > .document-diff-addition > .markdown-table,
+  .document-preview-content > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
+    align-self: center;
+    background-color: var(--markdown-highlight-bg, transparent);
+    inline-size: max-content;
+    min-inline-size: 100%;
+    max-inline-size: calc(100% + var(--preview-table-extra-width, 0px));
+  }
+
   .markdown-range-highlights {
     inset: 0;
     pointer-events: none;
@@ -118,19 +144,23 @@ export const markdownStyles = `
     display: contents;
   }
 
-  /* Individual block bounds are shown only by the boundary debug setting.
-     Table rows use the overlay directly: pseudo-elements create extra cells. */
-  .commentable-content:not(tr)::before {
-    content: "";
+  .commentable-content:not(tr)::before,
+  .comment-selection-fallback-anchor {
     position: absolute;
-    z-index: -1;
     top: 0;
     right: calc(-1 * var(--chakra-spacing-2));
     bottom: 0;
     left: calc(-1 * var(--chakra-spacing-2) - var(--comment-indent-offset, 0em));
+    pointer-events: none;
+  }
+
+  /* Individual block bounds are shown only by the boundary debug setting.
+     Table rows use the overlay directly: pseudo-elements create extra cells. */
+  .commentable-content:not(tr)::before {
+    content: "";
+    z-index: -1;
     border-radius: var(--chakra-radii-sm);
     background: var(--chakra-colors-transparent);
-    pointer-events: none;
   }
 
   /* Let the shared block/range highlight show through opaque Markdown surfaces. */
