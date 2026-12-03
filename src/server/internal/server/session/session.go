@@ -274,6 +274,13 @@ func (s *Session) commentAccess(id int64) usecase.CommentAccess {
 		Save: func(ctx context.Context, comments model.Comments) error {
 			return s.saveComments(ctx, id, comments)
 		},
+		SaveEdits: func(ctx context.Context, version int64, snapshot *string, edits []model.CommentEdit) error {
+			storageID, _, err := s.commentStorage(ctx, id, true)
+			if err != nil {
+				return err
+			}
+			return s.Repository.SaveCommentEdits(ctx, storageID, version, snapshot, edits)
+		},
 	}
 }
 

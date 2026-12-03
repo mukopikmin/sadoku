@@ -13,6 +13,7 @@ type CommentAccess struct {
 	Read         func(context.Context) (model.Comments, error)
 	ReadMarkdown func(context.Context) (string, error)
 	Save         func(context.Context, model.Comments) error
+	SaveEdits    func(context.Context, int64, *string, []model.CommentEdit) error
 }
 
 func (access CommentAccess) load(ctx context.Context, readCurrent bool) (model.Comments, string, error) {
@@ -65,14 +66,33 @@ func (access CommentAccess) Change(ctx context.Context, operation string, input 
 			return nil, err
 		}
 	}
-	updated, result, err := model.ChangeComment(operation, comments, input, markdown, now())
+	updated, edit, err := model.ChangeComment(operation, comments, input, markdown, now())
 	if err != nil {
 		if errors.Is(err, model.ErrCommentRange) {
 			return nil, Fail("invalid_argument", "Comment range does not exist.")
 		}
 		return nil, FromModelError(err)
 	}
-	return result, access.Save(ctx, updated)
+	var snapshot *string
+	if create {
+		snapshot = &markdown
+	}
+	if create && len(comments.Comments) > 0 && (comments.SourceSnapshot == nil || *comments.SourceSnapshot != markdown) {
+		err = access.Save(ctx, updated)
+	} else {
+		err = access.SaveEdits(ctx, comments.Version, snapshot, []model.CommentEdit{edit})
+	}
+	if err != nil {
+		return nil, err
+	}
+	if operation == "DeleteComment" || operation == "DeleteReply" {
+		return struct{}{}, nil
+	}
+	comment := edit.Comment
+	if !create && !comment.Stale && comments.SourceSnapshot != nil {
+		comment.CurrentSourceText = model.RangeText(*comments.SourceSnapshot, comment.StartLine, comment.EndLine)
+	}
+	return comment, nil
 }
 
 func validateCommentRange(start, end int) error {
