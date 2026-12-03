@@ -141,8 +141,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 		if operation == "DeleteGlobalInstruction" {
 			return struct{}{}, noteFailure("instruction", r.DeleteGlobalInstruction(ctx, noteID))
 		}
-		if model.TrimSpace(in.Content) == "" {
-			return nil, noteFailure("instruction", usecase.Fail("invalid_argument", "Content must not be empty."))
+		if err := model.ValidateNoteContent(in.Content); err != nil {
+			return nil, noteFailure("instruction", err)
 		}
 		if operation == "CreateGlobalInstruction" {
 			noteID = 0
@@ -161,8 +161,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "GetTableLayouts", "UpdateTableLayout":
 		return s.tableLayouts(ctx, operation, in)
 	case "ReplaceDocumentTags":
-		if len(in.Tags) > 20 {
-			return nil, usecase.Fail("invalid_argument", "A document can have at most 20 tags.")
+		if err := model.ValidateDocumentTagCount(len(in.Tags)); err != nil {
+			return nil, usecase.FromModelError(err)
 		}
 		references := []model.TagReference{}
 		for _, ref := range in.Tags {
@@ -202,8 +202,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 				return nil, noteFailure(kind, usecase.Fail("not_found", "Note not found."))
 			}
 		}
-		if model.TrimSpace(in.Content) == "" {
-			return nil, noteFailure(kind, usecase.Fail("invalid_argument", "Content must not be empty."))
+		if err := model.ValidateNoteContent(in.Content); err != nil {
+			return nil, noteFailure(kind, err)
 		}
 		note, err := r.SaveNote(ctx, kind, model.Note{ID: noteID, DocumentID: id, Content: in.Content})
 		return note, noteFailure(kind, err)

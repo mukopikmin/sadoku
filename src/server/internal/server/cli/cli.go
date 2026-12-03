@@ -453,8 +453,8 @@ func Execute(ctx context.Context, args []string, out io.Writer, start Start) err
 	if command == "memory" && (operation == "add" || operation == "update") {
 		content := strings.ReplaceAll(strings.ReplaceAll(in.Content, "\r\n", "\n"), "\r", "\n")
 		content = strings.TrimRight(content, "\n")
-		if model.TrimSpace(content) == "" {
-			return commandError(command, fmt.Errorf("Content must not be empty."))
+		if err := model.ValidateNoteContent(content); err != nil {
+			return commandError(command, err)
 		}
 		n, err := repo.SaveNote(ctx, command, model.Note{ID: int64(in.MemoryID), DocumentID: selected.ID, Content: content})
 		if err != nil {

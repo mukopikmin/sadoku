@@ -38,8 +38,8 @@ func validateRESTFields(operation string, fields map[string]json.RawMessage) err
 		if !ok {
 			return invalid("Tags must be an array.")
 		}
-		if len(tags) > 20 {
-			return invalid("A document can have at most 20 tags.")
+		if err := model.ValidateDocumentTagCount(len(tags)); err != nil {
+			return usecase.FromModelError(err)
 		}
 		for _, tag := range tags {
 			reference, ok := tag.(map[string]any)
