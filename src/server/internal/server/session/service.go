@@ -67,6 +67,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	// These operations do not read or mutate session state. In particular, a
 	// slow statistics query or GitHub command must not serialize progress RPCs.
 	switch operation {
+	case "ListComments":
+		return s.listComments(ctx, int64(in.DocumentID))
 	case "GetStatistics":
 		return s.Repository.Statistics(ctx)
 
@@ -205,19 +207,6 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 		}
 		note, err := r.SaveNote(ctx, kind, model.Note{ID: noteID, DocumentID: id, Content: in.Content})
 		return note, noteFailure(kind, err)
-	case "ListComments":
-		githubHead := ""
-		if s.GitHub != nil {
-			githubHead = s.GitHub.HeadSHA
-		}
-		comments, err := s.commentAccess(id).List(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if s.GitHub != nil {
-			comments.GitHubHeadSHA = githubHead
-		}
-		return comments, nil
 	case "CreateComment", "UpdateComment", "DeleteComment", "SetCommentResolution", "CreateReply", "UpdateReply", "DeleteReply":
 		input := model.CommentInput{
 			CommentID: int64(in.CommentID), ReplyID: int64(in.ReplyID),
