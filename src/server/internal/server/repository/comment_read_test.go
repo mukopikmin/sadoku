@@ -1,10 +1,10 @@
-package storage
+package repository
 
 import (
 	"testing"
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
 func TestReadCommentsGroupsRepliesByDocumentAndParent(t *testing.T) {
@@ -14,15 +14,15 @@ func TestReadCommentsGroupsRepliesByDocumentAndParent(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		comments := u.Comments{}
+		comments := model.Comments{}
 		for range 3 {
-			comments, _, err = u.ChangeComment("CreateComment", comments, u.CommentInput{StartLine: 1, EndLine: 1, Body: path}, "line", db.Now())
+			comments, _, err = model.ChangeComment("CreateComment", comments, model.CommentInput{StartLine: 1, EndLine: 1, Body: path}, "line", db.Now())
 			if err != nil {
 				t.Fatal(err)
 			}
 		}
 		for _, id := range []int64{3, 1, 3} {
-			comments, _, err = u.ChangeComment("CreateReply", comments, u.CommentInput{CommentID: id, Body: path}, "line", db.Now())
+			comments, _, err = model.ChangeComment("CreateReply", comments, model.CommentInput{CommentID: id, Body: path}, "line", db.Now())
 			if err != nil {
 				t.Fatal(err)
 			}
