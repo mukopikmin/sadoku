@@ -6,13 +6,18 @@ import (
 )
 
 type Document struct {
-	ID           int64   `json:"id"`
-	FilePath     string  `json:"filePath,omitempty"`
-	RelativePath string  `json:"relativePath"`
-	Title        string  `json:"title"`
-	DisplayTitle *string `json:"displayTitle,omitempty"`
-	Deleted      bool    `json:"deleted"`
-	Tags         []Tag   `json:"tags"`
+	ID              int64            `json:"id"`
+	FilePath        string           `json:"filePath,omitempty"`
+	RelativePath    string           `json:"relativePath"`
+	Title           string           `json:"title"`
+	DisplayTitle    *string          `json:"displayTitle,omitempty"`
+	Deleted         bool             `json:"deleted"`
+	Tags            []Tag            `json:"tags"`
+	CommentProgress *CommentProgress `json:"commentProgress,omitempty"`
+}
+type CommentProgress struct {
+	Total    int64 `json:"total"`
+	Resolved int64 `json:"resolved"`
 }
 type RegisteredDocument struct {
 	Document

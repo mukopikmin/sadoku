@@ -17,6 +17,8 @@ type Repository interface {
 	Snapshot(context.Context, int64) (*string, *string, error)
 	SaveComments(context.Context, int64, model.Comments) error
 	ReadComments(context.Context, int64) (model.Comments, error)
+	CommentProgress(context.Context, []int64) (map[int64]model.CommentProgress, error)
+	CommentsNotificationDirectory(context.Context) (string, error)
 	CommentsNotificationPath(context.Context, int64) (string, error)
 	CommentsNotificationSourcePath(context.Context, string) (string, error)
 	Revisions(context.Context, int64) ([]model.Revision, error)
