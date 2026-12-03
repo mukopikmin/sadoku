@@ -10,8 +10,8 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
 )
 
 var Version = "0.0.0-dev"
@@ -246,7 +246,7 @@ func Execute(ctx context.Context, args []string, out io.Writer, start Start) err
 		return err
 	}
 	defer func() { _ = database.Close() }()
-	repo := &storage.Repository{DB: database, Path: path}
+	repo := &repository.Repository{DB: database, Path: path}
 	printJSON := func(value any) error { return printJSON(out, value) }
 	if command == "document" && len(words) >= 2 {
 		switch words[1] {

@@ -1,4 +1,4 @@
-package storage
+package repository
 
 import (
 	"bytes"
@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/mattn/go-sqlite3"
@@ -86,17 +85,6 @@ func TestCanceledSaveRollsBackCommentsAndRevisionsWithoutNotification(t *testing
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatalf("canceled transaction emitted a notification: %q %v", after, err)
 	}
-}
-
-func testRepository(t *testing.T) *Repository {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "test.sqlite3")
-	database, err := db.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
-	return &Repository{DB: database, Path: path}
 }
 
 func TestCommittedSavePublishesNotificationAfterCancellation(t *testing.T) {
@@ -203,143 +191,6 @@ func TestCommentsAndRevisionsRollbackTogether(t *testing.T) {
 	revisions, err = r.Revisions(t.Context(), doc.ID)
 	if err != nil || len(revisions) != 1 {
 		t.Fatal("unchanged revision duplicated", err)
-	}
-}
-
-func TestScopedNotesAndAtomicTagReplacement(t *testing.T) {
-	r := testRepository(t)
-	one, err := r.Ensure(t.Context(), "one.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	two, err := r.Ensure(t.Context(), "two.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, kind := range []string{"instruction", "memory"} {
-		note, err := r.SaveNote(t.Context(), kind, model.Note{DocumentID: one.ID, Content: "first"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err = r.SaveNote(t.Context(), kind, model.Note{ID: note.ID, DocumentID: two.ID, Content: "wrong document"}); err == nil {
-			t.Fatal("updated another document's note")
-		}
-		if err = r.DeleteNote(t.Context(), kind, two.ID, note.ID); err == nil {
-			t.Fatal("deleted another document's note")
-		}
-		updated, err := r.SaveNote(t.Context(), kind, model.Note{ID: note.ID, DocumentID: one.ID, Content: "second"})
-		if err != nil || updated.CreatedAt != note.CreatedAt || updated.Content != "second" {
-			t.Fatalf("updated note: %+v %v", updated, err)
-		}
-		if err = r.DeleteNote(t.Context(), kind, one.ID, note.ID); err != nil {
-			t.Fatal(err)
-		}
-		notes, err := r.Notes(t.Context(), kind, one.ID)
-		if err != nil || len(notes) != 0 {
-			t.Fatal("note deletion failed", err)
-		}
-	}
-	tags, err := r.ReplaceTagReferences(t.Context(), one.ID, []model.TagReference{{Name: "API"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = r.ReplaceTagReferences(t.Context(), two.ID, []model.TagReference{{ID: tags[0].ID}}); err != nil {
-		t.Fatal(err)
-	}
-	all, err := r.Tags(t.Context(), 0)
-	if err != nil || len(all) != 1 || all[0].DocumentCount != 2 {
-		t.Fatalf("tag count %+v %v", all, err)
-	}
-	if _, err = r.ReplaceTagReferences(t.Context(), one.ID, []model.TagReference{{Name: "must rollback"}, {ID: 9999}}); err == nil {
-		t.Fatal("accepted nonexistent tag")
-	}
-	all, err = r.Tags(t.Context(), 0)
-	if err != nil || len(all) != 1 {
-		t.Fatalf("failed replacement left an orphan tag: %+v %v", all, err)
-	}
-	if err = r.DeleteTag(t.Context(), tags[0].ID); err != nil {
-		t.Fatal(err)
-	}
-	for _, id := range []int64{one.ID, two.ID} {
-		linked, err := r.Tags(t.Context(), id)
-		if err != nil || len(linked) != 0 {
-			t.Fatal("deleted tag links retained", err)
-		}
-	}
-}
-
-func TestRevisionsAreScopedAndBoundedWithoutChangingHistory(t *testing.T) {
-	r := testRepository(t)
-	one, _ := r.Ensure(t.Context(), "one.md")
-	two, _ := r.Ensure(t.Context(), "two.md")
-	for i := 0; i < 23; i++ {
-		if err := r.RecordRevision(t.Context(), one.ID, string(rune('a'+i))); err != nil {
-			t.Fatal(err)
-		}
-	}
-	revisions, err := r.Revisions(t.Context(), one.ID)
-	if err != nil || len(revisions) != 20 {
-		t.Fatalf("revision count %d: %v", len(revisions), err)
-	}
-	for i, revision := range revisions {
-		if i > 0 && revision.ID >= revisions[i-1].ID {
-			t.Fatal("history not newest first")
-		}
-		if _, err = r.Revision(t.Context(), two.ID, revision.ID); err == nil {
-			t.Fatal("read another document's revision")
-		}
-	}
-	oldest, err := r.Revision(t.Context(), one.ID, revisions[len(revisions)-1].ID)
-	if err != nil || oldest.PreviousMarkdown == nil || *oldest.PreviousMarkdown != "c" {
-		t.Fatalf("lost predecessor outside list: %+v %v", oldest, err)
-	}
-	again, err := r.Revisions(t.Context(), one.ID)
-	if err != nil || len(again) != 20 || again[0].ID != revisions[0].ID {
-		t.Fatal("reads advanced history", err)
-	}
-}
-
-func TestDirectoryRegistrationIsAtomicAndCancellable(t *testing.T) {
-	r := testRepository(t)
-	if _, err := r.DB.ExecContext(t.Context(), `CREATE TRIGGER reject_registration BEFORE INSERT ON comment_document WHEN NEW.file_path='reject.md' BEGIN SELECT RAISE(ABORT,'rejected'); END`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := r.EnsureMany(context.Background(), []string{"first.md", "reject.md"}); err == nil {
-		t.Fatal("accepted failed batch")
-	}
-	documents, err := r.Documents(t.Context())
-	if err != nil || len(documents) != 0 {
-		t.Fatalf("partial registration: %+v %v", documents, err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if _, err = r.EnsureMany(ctx, []string{"cancelled.md"}); !errors.Is(err, context.Canceled) {
-		t.Fatalf("cancelled registration: %v", err)
-	}
-	registered, err := r.EnsureMany(context.Background(), []string{"second.md", "first.md"})
-	if err != nil || len(registered) != 2 || registered[0].FilePath != "second.md" || registered[1].FilePath != "first.md" {
-		t.Fatalf("batch order: %+v %v", registered, err)
-	}
-}
-
-func TestUnchangedTagUpdatePreservesItsTimestamp(t *testing.T) {
-	r := testRepository(t)
-	tag, err := r.SaveTag(t.Context(), model.Tag{Name: "Review", BackgroundColor: "#123456"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	const timestamp = "2020-01-01T00:00:00.000Z"
-	if _, err := r.DB.ExecContext(t.Context(), "UPDATE document_tag SET updated_at=? WHERE id=?", timestamp, tag.ID); err != nil {
-		t.Fatal(err)
-	}
-	unchanged, err := r.SaveTag(t.Context(), tag)
-	if err != nil || unchanged.UpdatedAt != timestamp {
-		t.Fatalf("unchanged tag: %+v %v", unchanged, err)
-	}
-	tag.Name = "Done"
-	changed, err := r.SaveTag(t.Context(), tag)
-	if err != nil || changed.UpdatedAt == timestamp {
-		t.Fatalf("changed tag: %+v %v", changed, err)
 	}
 }
 
