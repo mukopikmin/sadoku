@@ -1,4 +1,4 @@
-package usecase
+package model
 
 import (
 	"fmt"
@@ -31,6 +31,10 @@ type lineRange struct{ start, end int }
 func mapLines(before, after string) map[int]lineRange {
 	old, new := strings.Split(before, "\n"), strings.Split(after, "\n")
 	width := len(new) + 1
+	const maxCells = 16 * 1024 * 1024
+	if len(old)+1 > maxCells/width {
+		return nil
+	}
 	lengths := make([]uint32, (len(old)+1)*width)
 	for i := len(old) - 1; i >= 0; i-- {
 		for j := len(new) - 1; j >= 0; j-- {
@@ -182,6 +186,9 @@ func ResolveComments(doc Comments, markdown string) Comments {
 	var mapping map[int]lineRange
 	if doc.SourceSnapshot != nil {
 		mapping = mapLines(*doc.SourceSnapshot, markdown)
+		if mapping == nil {
+			return resolveLargeCommentDiff(doc, markdown)
+		}
 	}
 	for i := range doc.Comments {
 		c := &doc.Comments[i]
@@ -240,6 +247,37 @@ func ResolveComments(doc Comments, markdown string) Comments {
 	doc.SourceSnapshot = &markdown
 	return currentText(doc, markdown)
 }
+
+// For large diffs, keep anchors whose previous text has exactly one match in
+// the new document. Ambiguous or edited anchors become stale.
+func resolveLargeCommentDiff(doc Comments, markdown string) Comments {
+	previous := strings.Split(*doc.SourceSnapshot, "\n")
+	source := "\n" + markdown + "\n"
+	for i := range doc.Comments {
+		c := &doc.Comments[i]
+		c.DisplayLine = c.StartLine
+		if c.Stale {
+			continue
+		}
+		if c.StartLine < 1 || c.EndLine < c.StartLine || c.EndLine > len(previous) {
+			c.Stale = true
+			continue
+		}
+		anchor := "\n" + strings.Join(previous[c.StartLine-1:c.EndLine], "\n") + "\n"
+		match := strings.Index(source, anchor)
+		if match < 0 || strings.Contains(source[match+1:], anchor) {
+			c.Stale = true
+			continue
+		}
+		start := strings.Count(source[:match], "\n") + 1
+		c.EndLine = start + c.EndLine - c.StartLine
+		c.StartLine, c.DisplayLine = start, start
+	}
+	doc.PreviousSourceSnapshot = doc.SourceSnapshot
+	doc.SourceSnapshot = &markdown
+	return currentText(doc, markdown)
+}
+
 func currentText(doc Comments, markdown string) Comments {
 	for i := range doc.Comments {
 		c := &doc.Comments[i]
@@ -266,11 +304,11 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 	}
 	if operation == "CreateComment" {
 		if body == "" {
-			return doc, nil, Fail("invalid_argument", "Comment body is required.")
+			return doc, nil, &RuleError{InvalidInput, "Comment body is required."}
 		}
 		text := RangeText(markdown, in.StartLine, in.EndLine)
 		if text == nil {
-			return doc, nil, Fail("invalid_argument", "Comment range is outside the Markdown source.")
+			return doc, nil, ErrCommentRange
 		}
 		if len(doc.Comments) > 0 && (doc.SourceSnapshot == nil || *doc.SourceSnapshot != markdown) {
 			doc = ResolveComments(doc, markdown)
@@ -293,7 +331,7 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 		}
 	}
 	if index < 0 {
-		return doc, nil, Fail("not_found", "Comment not found.")
+		return doc, nil, &RuleError{MissingItem, "Comment not found."}
 	}
 	c := doc.Comments[index]
 	switch operation {
@@ -302,7 +340,7 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 		return doc, struct{}{}, nil
 	case "UpdateComment":
 		if body == "" {
-			return doc, nil, Fail("invalid_argument", "Comment body is required.")
+			return doc, nil, &RuleError{InvalidInput, "Comment body is required."}
 		}
 		c.Body = body
 	case "SetCommentResolution":
@@ -315,13 +353,13 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 		}
 	case "CreateReply":
 		if body == "" {
-			return doc, nil, Fail("invalid_argument", "Reply body is required.")
+			return doc, nil, &RuleError{InvalidInput, "Reply body is required."}
 		}
 		if in.RequestReview && c.Resolved {
-			return doc, nil, Fail("invalid_argument", "Cannot request review on a resolved comment.")
+			return doc, nil, &RuleError{InvalidInput, "Cannot request review on a resolved comment."}
 		}
 		if in.RequestReview && !in.AsBot {
-			return doc, nil, Fail("invalid_argument", "Review requests require a bot author.")
+			return doc, nil, &RuleError{InvalidInput, "Review requests require a bot author."}
 		}
 		id := int64(1)
 		for _, r := range c.Replies {
@@ -337,27 +375,29 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 			}
 		}
 		if i < 0 {
-			return doc, nil, Fail("not_found", "Reply not found.")
+			return doc, nil, &RuleError{MissingItem, "Reply not found."}
 		}
 		if operation == "DeleteReply" {
 			c.Replies = append(c.Replies[:i], c.Replies[i+1:]...)
 		} else {
 			if body == "" {
-				return doc, nil, Fail("invalid_argument", "Reply body is required.")
+				return doc, nil, &RuleError{InvalidInput, "Reply body is required."}
 			}
 			c.Replies[i].Body = body
 			c.Replies[i].UpdatedAt = now
 		}
 	default:
-		return doc, nil, Fail("unimplemented", "Unknown comment operation.")
+		return doc, nil, &RuleError{UnknownOperation, "Unknown comment operation."}
 	}
 	c.UpdatedAt = now
 	doc.Comments[index] = c
-	var result any = c
 	if operation == "DeleteReply" {
-		result = struct{}{}
+		return doc, struct{}{}, nil
 	}
-	return doc, result, nil
+	if !c.Stale && doc.SourceSnapshot != nil {
+		c.CurrentSourceText = RangeText(*doc.SourceSnapshot, c.StartLine, c.EndLine)
+	}
+	return doc, c, nil
 }
 
 // TrimSpace follows ECMAScript String.trim, including BOM and excluding NEL.

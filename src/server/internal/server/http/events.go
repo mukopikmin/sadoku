@@ -11,8 +11,8 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/session"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 type watchTarget struct {
@@ -179,7 +179,7 @@ func (r *router) isSessionCommentNotification(name string) bool {
 	defer r.session.Mu.Unlock()
 	for _, source := range r.session.Sources {
 		identity, _, _ := session.Source(source)
-		if u.HashSource(identity) == hash {
+		if model.HashSource(identity) == hash {
 			return true
 		}
 	}
