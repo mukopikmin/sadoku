@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 )
 
@@ -23,6 +24,15 @@ func TestMain(m *testing.M) {
 			if !ok {
 				fmt.Fprint(os.Stderr, "Unexpected fixture GitHub command: "+endpoint)
 				os.Exit(2)
+			}
+			if os.Getenv("SADOKU_HTTP_GH_RAW_IMAGES") == "1" {
+				var image []byte
+				if !slices.Contains(os.Args, "Accept: application/vnd.github.raw") || json.Unmarshal(response, &image) != nil {
+					fmt.Fprint(os.Stderr, "Expected a raw image fixture request: "+endpoint)
+					os.Exit(2)
+				}
+				_, _ = os.Stdout.Write(image)
+				os.Exit(0)
 			}
 			var text string
 			if json.Unmarshal(response, &text) == nil {
@@ -80,6 +90,7 @@ func installHTTPGitHubFixture(t *testing.T, directory string) {
 	t.Setenv("SADOKU_HTTP_GH_STDERR", "not authenticated")
 	t.Setenv("SADOKU_HTTP_GH_FAIL", "1")
 	t.Setenv("SADOKU_HTTP_GH_RESPONSES", "")
+	t.Setenv("SADOKU_HTTP_GH_RAW_IMAGES", "")
 	t.Setenv("GORACE", "atexit_sleep_ms=0")
 }
 

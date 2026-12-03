@@ -28,13 +28,7 @@ export const CommentableTableRow = ({
   return (
     <CommentableBlock
       {...getCommentableBlockProps(context, sourceRange)}
-      renderLayout={({
-        blockProps,
-        content,
-        anchor,
-        thread,
-        onContentClick,
-      }) => (
+      renderLayout={({ blockProps, content, anchor, thread, contentProps }) => (
         <>
           {content(
             anchor(
@@ -42,7 +36,7 @@ export const CommentableTableRow = ({
                 {...props}
                 {...blockProps}
                 className={`${blockProps.className} commentable-content`}
-                onClick={onContentClick}
+                {...contentProps}
               >
                 {cells}
               </MarkdownTableRow>,

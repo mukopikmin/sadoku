@@ -4,6 +4,8 @@ import { cleanup, fireEvent, screen, waitFor, within } from "./testUtils";
 import { createComment } from "./commentFixtures";
 import { App } from "../App";
 import { clearScrollPositions } from "../hooks/useScrollPosition";
+import { create, toJson } from "@bufbuild/protobuf";
+import { GetDocumentResponseSchema } from "../gen/sadoku/preview/v1/preview_pb";
 
 class DirectoryEventSource extends EventTarget {
   static instances: DirectoryEventSource[] = [];
@@ -130,12 +132,94 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.getElementById("sadoku-client-root")?.remove();
   clearScrollPositions();
   DirectoryEventSource.instances = [];
   vi.unstubAllGlobals();
 });
 
 describe("directory preview", () => {
+  it.each([true, false])(
+    "reloads files from the open folder and can retry a failed scan (sync=%s)",
+    async (syncEnabled) => {
+      const root = document.createElement("div");
+      root.id = "sadoku-client-root";
+      root.dataset.syncEnabled = String(syncEnabled);
+      document.body.append(root);
+      vi.stubGlobal("EventSource", DirectoryEventSource);
+      const original = {
+        id: 1,
+        relativePath: "original.md",
+        title: "original.md",
+        deleted: false,
+      };
+      let files = [original];
+      const reload = vi.fn(async () => {
+        files = [
+          {
+            id: 2,
+            relativePath: "added.md",
+            title: "added.md",
+            deleted: false,
+          },
+          { ...original, deleted: true },
+        ];
+        return Response.json({});
+      });
+      reload.mockResolvedValueOnce(
+        Response.json(
+          { code: "internal", message: "Folder unavailable" },
+          { status: 500 },
+        ),
+      );
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) => {
+          const path = new URL(String(input), location.origin).pathname;
+          if (path.endsWith("/ReloadDocuments")) return reload();
+          if (path === "/__sadoku/documents") return Response.json(files);
+          if (path === "/__sadoku/directory-status")
+            return Response.json({
+              state: "ready",
+              detected: 1,
+              registered: 1,
+            });
+          return Response.json({});
+        }),
+      );
+      render(<App />);
+
+      await screen.findByRole("treeitem", { name: "original.md" });
+      expect(reload).not.toHaveBeenCalled();
+      const list = within(screen.getByRole("main"));
+      const reloadButton = await list.findByRole("button", {
+        name: "Reload document list",
+      });
+      expect(
+        screen.queryByRole("button", { name: "Reload preview" }),
+      ).toBeNull();
+      await waitFor(() =>
+        expect(reloadButton).toHaveProperty("disabled", false),
+      );
+      fireEvent.click(reloadButton);
+      await screen.findByText("Folder unavailable");
+      expect(
+        screen.getByRole("treeitem", { name: "original.md" }),
+      ).not.toBeNull();
+      fireEvent.click(
+        await list.findByRole("button", { name: "Reload document list" }),
+      );
+      expect(
+        await screen.findByRole("treeitem", { name: "added.md" }),
+      ).not.toBeNull();
+      expect(
+        screen.getByRole("treeitem", { name: "original.md Deleted" }),
+      ).not.toBeNull();
+      expect(reload).toHaveBeenCalledTimes(2);
+      expect(location.pathname).toBe("/");
+    },
+  );
+
   it("opens a comment location in the document and returns to comments", async () => {
     vi.stubGlobal("EventSource", DirectoryEventSource);
     const scrollIntoView = vi.fn();
@@ -224,6 +308,51 @@ describe("directory preview", () => {
       screen.getByRole("link", { name: "a link" }).getAttribute("href"),
     ).toBe("https://example.com");
     expect(screen.getByRole("treeitem", { name: "alpha.md" })).not.toBeNull();
+  });
+  it("renders pull request images using the displayed document revision", async () => {
+    vi.stubGlobal("EventSource", DirectoryEventSource);
+    const githubHeadSha = "a".repeat(40);
+    const markdown = [
+      "![Flow][diagram]",
+      "![External](https://example.com/image.png)",
+      "[Relative link](../guide.md)",
+      "",
+      "[diagram]: ../images/flow%20chart.svg#step",
+    ].join("\n");
+    const document = create(GetDocumentResponseSchema, {
+      githubHeadSha,
+      title: "Pull request Markdown",
+      markdown,
+    });
+    installFetch(
+      undefined,
+      Promise.resolve(
+        Response.json(toJson(GetDocumentResponseSchema, document)),
+      ),
+    );
+    render(<App />);
+    fireEvent.click(await screen.findByRole("treeitem", { name: "alpha.md" }));
+
+    const flow = await screen.findByRole("img", { name: "Flow" });
+    const source = new URL(flow.getAttribute("src") ?? "", location.origin);
+    expect(source.pathname).toBe("/__sadoku/documents/1/github-image");
+    expect(source.searchParams.get("src")).toBe("../images/flow%20chart.svg");
+    expect(source.searchParams.get("ref")).toBe(githubHeadSha);
+    expect(source.hash).toBe("#step");
+    expect(
+      screen.getByRole("img", { name: "External" }).getAttribute("src"),
+    ).toBe("https://example.com/image.png");
+    expect(
+      screen.getByRole("link", { name: "Relative link" }).getAttribute("href"),
+    ).toBe("../guide.md");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Revisions" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Document revisions" }),
+    );
+    expect(
+      (await dialog.findByRole("img", { name: "Flow" })).getAttribute("src"),
+    ).toBe(flow.getAttribute("src"));
   });
   it("shows preparation progress and switches to the list when ready", async () => {
     vi.stubGlobal("EventSource", DirectoryEventSource);

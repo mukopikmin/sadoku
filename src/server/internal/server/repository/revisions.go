@@ -1,0 +1,95 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
+)
+
+func (r *Repository) Snapshot(ctx context.Context, id int64) (*string, *string, error) {
+	var current, previous *string
+	err := r.DB.QueryRowContext(ctx, `SELECT (SELECT markdown FROM document_revision WHERE id=d.source_revision_id),(SELECT markdown FROM document_revision WHERE id=d.previous_source_revision_id) FROM comment_document d WHERE id=?`, id).Scan(&current, &previous)
+	return current, previous, err
+}
+
+func (r *Repository) Revisions(ctx context.Context, id int64) ([]model.Revision, error) {
+	rows, err := r.DB.QueryContext(ctx, "SELECT id,recorded_at FROM document_revision WHERE document_id=? ORDER BY id DESC LIMIT 20", id)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	list := []model.Revision{}
+	for rows.Next() {
+		var rev model.Revision
+		if err = rows.Scan(&rev.ID, &rev.RecordedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, rev)
+	}
+	return list, rows.Err()
+}
+
+func (r *Repository) Revision(ctx context.Context, id, revID int64) (model.Revision, error) {
+	var rev model.Revision
+	err := r.DB.QueryRowContext(ctx, `SELECT id,recorded_at,markdown,(SELECT markdown FROM document_revision p WHERE p.document_id=r.document_id AND p.id<r.id ORDER BY p.id DESC LIMIT 1) FROM document_revision r WHERE document_id=? AND id=?`, id, revID).Scan(&rev.ID, &rev.RecordedAt, &rev.Markdown, &rev.PreviousMarkdown)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = usecase.Fail("not_found", "Document revision not found.")
+	}
+	return rev, err
+}
+
+func record(ctx context.Context, tx *sql.Tx, id int64, markdown string) (int64, error) {
+	res, err := tx.ExecContext(ctx, "INSERT INTO document_revision(document_id,markdown) VALUES(?,?)", id, markdown)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+func (r *Repository) RecordRevision(ctx context.Context, id int64, markdown string) error {
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	var previous string
+	err = tx.QueryRowContext(ctx, "SELECT markdown FROM document_revision WHERE document_id=? ORDER BY id DESC LIMIT 1", id).Scan(&previous)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if err != nil || previous != markdown {
+		if _, err = record(ctx, tx, id, markdown); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (r *Repository) InitializeSnapshot(ctx context.Context, id int64, markdown string) error {
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	var revID *int64
+	if err = tx.QueryRowContext(ctx, "SELECT source_revision_id FROM comment_document WHERE id=?", id).Scan(&revID); err != nil {
+		return err
+	}
+	if revID == nil {
+		result, err := tx.ExecContext(ctx, "INSERT INTO document_revision(document_id,markdown) VALUES(?,?)", id, markdown)
+		if err != nil {
+			return err
+		}
+		id2, err := result.LastInsertId()
+		if err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, "UPDATE comment_document SET source_revision_id=? WHERE id=?", id2, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
