@@ -1,10 +1,10 @@
-package storage
+package repository
 
 import (
 	"testing"
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
 func TestCommentEditsOnlyWriteTheirTargetsAndRollBackTogether(t *testing.T) {
@@ -14,9 +14,9 @@ func TestCommentEditsOnlyWriteTheirTargetsAndRollBackTogether(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc := u.Comments{}
+	doc := model.Comments{}
 	for range 2 {
-		doc, _, err = u.ChangeComment("CreateComment", doc, u.CommentInput{StartLine: 1, EndLine: 1, Body: "review"}, "text", db.Now())
+		doc, _, err = model.ChangeComment("CreateComment", doc, model.CommentInput{StartLine: 1, EndLine: 1, Body: "review"}, "text", db.Now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -39,34 +39,34 @@ func TestCommentEditsOnlyWriteTheirTargetsAndRollBackTogether(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, resolve, err := u.ChangeComment("SetCommentResolution", doc, u.CommentInput{CommentID: 1, Resolved: true}, "", db.Now())
+	_, resolve, err := model.ChangeComment("SetCommentResolution", doc, model.CommentInput{CommentID: 1, Resolved: true}, "", db.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	missing := resolve
 	missing.Comment.ID = 3
-	if err := repo.SaveCommentEdits(ctx, document.ID, doc.Version, nil, []u.CommentEdit{resolve, missing}); err == nil {
+	if err := repo.SaveCommentEdits(ctx, document.ID, doc.Version, nil, []model.CommentEdit{resolve, missing}); err == nil {
 		t.Fatal("invalid batch committed")
 	}
 	saved, err := repo.ReadComments(ctx, document.ID)
 	if err != nil || saved.Comments[0].Resolved {
 		t.Fatalf("partial batch: %+v, %v", saved, err)
 	}
-	if err := repo.SaveCommentEdits(ctx, document.ID, doc.Version, nil, []u.CommentEdit{resolve}); err != nil {
+	if err := repo.SaveCommentEdits(ctx, document.ID, doc.Version, nil, []model.CommentEdit{resolve}); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SaveCommentEdits(ctx, document.ID, doc.Version, nil, []u.CommentEdit{resolve}); err == nil {
+	if err := repo.SaveCommentEdits(ctx, document.ID, doc.Version, nil, []model.CommentEdit{resolve}); err == nil {
 		t.Fatal("stale edit committed")
 	}
 	doc, err = repo.ReadComments(ctx, document.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, reply, err := u.ChangeComment("CreateReply", doc, u.CommentInput{CommentID: 1, Body: "reply"}, "", db.Now())
+	_, reply, err := model.ChangeComment("CreateReply", doc, model.CommentInput{CommentID: 1, Body: "reply"}, "", db.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SaveCommentEdits(ctx, document.ID, doc.Version, nil, []u.CommentEdit{reply}); err != nil {
+	if err := repo.SaveCommentEdits(ctx, document.ID, doc.Version, nil, []model.CommentEdit{reply}); err != nil {
 		t.Fatal(err)
 	}
 	saved, err = repo.ReadComments(ctx, document.ID)

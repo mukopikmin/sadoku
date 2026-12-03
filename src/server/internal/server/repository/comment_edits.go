@@ -1,4 +1,4 @@
-package storage
+package repository
 
 import (
 	"context"
@@ -6,11 +6,12 @@ import (
 	"errors"
 	"fmt"
 
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 // Batch resolution and single edits publish one notification after commit.
-func (r *Repository) SaveCommentEdits(ctx context.Context, id, version int64, snapshot *string, edits []u.CommentEdit) error {
+func (r *Repository) SaveCommentEdits(ctx context.Context, id, version int64, snapshot *string, edits []model.CommentEdit) error {
 	return r.writeComments(ctx, id, version, snapshot, func(tx *sql.Tx) error {
 		for _, edit := range edits {
 			if err := applyCommentEdit(ctx, tx, id, edit); err != nil {
@@ -21,7 +22,7 @@ func (r *Repository) SaveCommentEdits(ctx context.Context, id, version int64, sn
 	})
 }
 
-func applyCommentEdit(ctx context.Context, tx *sql.Tx, id int64, edit u.CommentEdit) error {
+func applyCommentEdit(ctx context.Context, tx *sql.Tx, id int64, edit model.CommentEdit) error {
 	c := edit.Comment
 	if edit.Operation == "CreateComment" {
 		_, err := insertComment(ctx, tx, id, c)
@@ -48,12 +49,12 @@ func applyCommentEdit(ctx context.Context, tx *sql.Tx, id int64, edit u.CommentE
 	return checkEditResult(result, err, "Comment not found.")
 }
 
-func applyReplyEdit(ctx context.Context, tx *sql.Tx, id int64, edit u.CommentEdit) error {
+func applyReplyEdit(ctx context.Context, tx *sql.Tx, id int64, edit model.CommentEdit) error {
 	var parent int64
 	var resolved bool
 	err := tx.QueryRowContext(ctx, "UPDATE comment SET updated_at=? WHERE document_id=? AND local_id=? RETURNING id,resolved", edit.Comment.UpdatedAt, id, edit.Comment.ID).Scan(&parent, &resolved)
 	if errors.Is(err, sql.ErrNoRows) {
-		return u.Fail("not_found", "Comment not found.")
+		return usecase.Fail("not_found", "Comment not found.")
 	}
 	if err != nil {
 		return err
@@ -61,7 +62,7 @@ func applyReplyEdit(ctx context.Context, tx *sql.Tx, id int64, edit u.CommentEdi
 	reply := edit.Reply
 	if edit.Operation == "CreateReply" {
 		if resolved && reply.ReviewRequested {
-			return u.Fail("invalid_argument", "Cannot request review on a resolved comment.")
+			return usecase.Fail("invalid_argument", "Cannot request review on a resolved comment.")
 		}
 		return insertReply(ctx, tx, parent, reply)
 	}
@@ -80,7 +81,7 @@ func checkEditResult(result sql.Result, err error, missing string) error {
 	}
 	count, err := result.RowsAffected()
 	if err == nil && count == 0 {
-		return u.Fail("not_found", missing)
+		return usecase.Fail("not_found", missing)
 	}
 	return err
 }

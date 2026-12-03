@@ -40,7 +40,10 @@ export type CommentableBlockLayout = {
   content: (children: React.ReactNode) => React.ReactNode;
   anchor: (element: React.ReactElement) => React.ReactNode;
   thread: React.ReactNode;
-  onContentClick: React.MouseEventHandler<HTMLElement>;
+  contentProps: Pick<
+    React.HTMLAttributes<HTMLElement>,
+    "onClick" | "onMouseDown"
+  >;
 };
 
 type CommentableBlockProps = CommentControlProps & {
@@ -293,7 +296,7 @@ export const CommentableBlock = ({
     <Popover.Anchor asChild>{element}</Popover.Anchor>
   );
   const blockContent = (
-    <Box className="commentable-content" onClick={composer.contentClick}>
+    <Box className="commentable-content" {...composer.contentProps}>
       {useSelectionBounds && gutter && (
         <Popover.Anchor
           as="span"
@@ -310,7 +313,7 @@ export const CommentableBlock = ({
       content,
       anchor,
       thread,
-      onContentClick: composer.contentClick,
+      contentProps: composer.contentProps,
     })
   ) : (
     <Box {...blockProps}>
