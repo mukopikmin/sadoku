@@ -243,9 +243,9 @@ describe("MarkdownPreview comments", () => {
     expect(
       screen
         .getByText(comment.body)
-        .closest("[data-source-line]")
-        ?.getAttribute("data-source-line"),
-    ).toBe("3");
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-3");
     fireEvent.click(screen.getByText("First"));
     fireEvent.click(screen.getByText("lazy continuation"), { shiftKey: true });
     expect(screen.getByLabelText("Add comment on lines 1-2")).not.toBeNull();
