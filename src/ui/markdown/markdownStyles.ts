@@ -55,7 +55,7 @@ export const markdownStyles = `
     --preview-table-available-width: 100vi;
     --preview-table-extra-width: max(
       0px,
-      var(--preview-table-available-width) - var(--preview-max-width)
+      (var(--preview-table-available-width) - max(var(--preview-max-width), 1360px)) / 2
     );
   }
 
@@ -67,15 +67,68 @@ export const markdownStyles = `
   }
 
   /* Expand standalone tables into the space around the text column when enabled. */
-  .document-preview-content > .markdown-preview > .markdown-table,
-  .document-preview-content > .markdown-preview > .document-diff-addition > .markdown-table,
-  .document-preview-content > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
-    align-self: center;
+  .document-paper > .markdown-preview > .markdown-table,
+  .document-paper > .markdown-preview > .document-diff-addition > .markdown-table,
+  .document-paper > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
+    align-self: end;
     background-color: var(--markdown-highlight-bg, transparent);
     inline-size: max-content;
     min-inline-size: 100%;
     max-inline-size: calc(100% + var(--preview-table-extra-width, 0px));
   }
+
+  .review-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+    column-gap: var(--chakra-spacing-3);
+    align-items: start;
+  }
+
+  .document-paper { min-width: 0; }
+  @media (min-width: 64rem) {
+    .document-paper {
+      background: var(--chakra-colors-canvas);
+      border: 1px solid var(--chakra-colors-border-muted);
+      border-radius: var(--chakra-radii-md);
+      padding: clamp(1.25rem, 2.4vw, 2.5rem);
+    }
+    .review-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(19rem, 29%);
+      column-gap: 4.5rem;
+    }
+  }
+
+  .comment-margin {
+    position: relative;
+    display: grid;
+    min-width: 0;
+  }
+
+  .margin-heading, .margin-card-group { grid-area: 1 / 1; align-self: start; }
+  .margin-heading { display: flex; align-items: center; gap: var(--chakra-spacing-2); }
+  .margin-card-group { min-width: 0; scroll-margin-block: 6rem; }
+  .margin-marker { position: absolute; inset-inline-start: 0; scroll-margin-block: 6rem; }
+  @media (min-width: 64rem) {
+    .margin-marker { inset-inline-start: auto; inset-inline-end: calc(100% + .5rem); }
+  }
+
+  .markdown-preview[data-inspecting-comment] .markdown-range-highlight-selection {
+    background: color-mix(in srgb, var(--chakra-colors-selection-comment) 28%, transparent);
+    outline: 1px solid var(--chakra-colors-selection-comment);
+  }
+  .document-diff-deletion[data-inspected-anchor],
+  .markdown-preview:not(:has(.markdown-range-highlight-selection)) [data-inspected-anchor] {
+    outline: 2px solid var(--chakra-colors-selection-comment);
+  }
+  .margin-comment {
+    background: var(--chakra-colors-canvas);
+    border: 1px solid var(--chakra-colors-border-default);
+    border-radius: var(--chakra-radii-md);
+    padding: var(--chakra-spacing-2);
+  }
+  .margin-comment .comment-root-thread { border-color: transparent; }
+  .margin-comment[data-selected] .comment-root-thread { border-color: var(--chakra-colors-selection-comment); }
+  .margin-marker[data-comment-navigation-current] { outline: 2px solid var(--chakra-colors-accent); }
 
   .markdown-range-highlights {
     inset: 0;
@@ -169,22 +222,9 @@ export const markdownStyles = `
     .commentable-block:focus-within > .commentable-content,
     .commentable-block-selected > .commentable-content,
     .commentable-block-highlighted > .commentable-content,
-    .commentable-block:has(.comment-thread) > .commentable-content,
     [data-revision-kind]
   ) :is(thead, pre, .code-block__root) {
     background: transparent;
-  }
-
-  .comment-thread {
-    margin: var(--chakra-spacing-2) 0 var(--chakra-spacing-3);
-    margin-left: calc(0em - var(--comment-indent-offset, 0em));
-  }
-
-  .comment-thread[data-comment-navigation-current],
-  .commentable-block:has(> .comment-thread[data-comment-navigation-current]) > .commentable-content,
-  .document-diff-deletion:has(.comment-thread[data-comment-navigation-current]) {
-    outline: 2px solid var(--chakra-colors-accent);
-    outline-offset: 2px;
   }
 
   .document-diff-addition,
@@ -202,9 +242,6 @@ export const markdownStyles = `
     background: var(--chakra-colors-highlight-deletion-bg);
   }
 
-  [data-document-diff] .comment-thread {
-    background: var(--chakra-colors-canvas);
-  }
 
   /* All interaction states share the padding-inclusive overlay geometry. */
   [data-document-diff] .markdown-range-highlight-comment {

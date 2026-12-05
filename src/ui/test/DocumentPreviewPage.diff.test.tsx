@@ -120,8 +120,14 @@ describe("document changes option", () => {
     const target = container.querySelector<HTMLElement>(
       "[data-comment-navigation-current]",
     );
-    expect(target?.textContent).toContain("Deleted text review");
-    expect(target?.scrollIntoView).toHaveBeenCalledOnce();
+    expect(
+      document.getElementById(target?.getAttribute("aria-controls") ?? "")
+        ?.textContent,
+    ).toContain("Deleted text review");
+    expect(target?.scrollIntoView).toHaveBeenCalledWith({
+      block: "start",
+      behavior: "instant",
+    });
     expect(next.hasAttribute("disabled")).toBe(true);
     expect(
       screen
@@ -153,7 +159,7 @@ describe("document changes option", () => {
       screen.getByRole("button", { name: "Changes since previous snapshot" }),
     );
     expect(
-      within(screen.getByRole("group", { name: "Removed content" })).getByText(
+      within(screen.getByRole("complementary", { name: "Comments" })).getByText(
         "Deleted text review",
       ),
     ).not.toBeNull();

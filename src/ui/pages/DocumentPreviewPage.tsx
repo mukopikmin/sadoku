@@ -20,6 +20,7 @@ type Props = {
   documentHeaderRef?: RefObject<HTMLDivElement | null>;
   documentNavigationInHeader: boolean;
   documents?: DocumentSummary[] | null;
+  linkedCommentId?: number;
   memoryCount: number;
   onChangeView: (view: PreviewView) => void;
   onOpenComment?: (commentId: number) => void;
@@ -40,6 +41,7 @@ export const DocumentPreviewPage = ({
   documentHeaderRef,
   documentNavigationInHeader,
   documents,
+  linkedCommentId,
   memoryCount,
   onChangeView,
   onOpenComment,
@@ -77,7 +79,11 @@ export const DocumentPreviewPage = ({
     <Container
       as="main"
       overflowAnchor="none"
-      maxW="var(--preview-max-width)"
+      maxW={
+        view === "preview"
+          ? "max(var(--preview-max-width), 1360px)"
+          : "var(--preview-max-width)"
+      }
       px={{ base: "8", md: "12" }}
       pt="0"
       pb="8"
@@ -153,6 +159,7 @@ export const DocumentPreviewPage = ({
           )}
           <Box className="document-preview-content" ref={previewRef}>
             <MarkdownPreviewPage
+              linkedCommentId={linkedCommentId}
               documentId={documentId}
               documentPath={documentPath}
               key={`${documentId}-${settings.theme}-${settings.fontScale}`}

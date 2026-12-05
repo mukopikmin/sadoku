@@ -62,12 +62,12 @@ describe("rendered document diff", () => {
       const { rerender } = render(
         <MarkdownPreview {...props} previousMarkdown={previousMarkdown} />,
       );
-      const removed = screen.getByRole("group", { name: "Removed content" });
-      expect(
-        within(removed).getByText("Review deleted content"),
-      ).not.toBeNull();
-      expect(within(removed).getByText("Stale")).not.toBeNull();
-      fireEvent.click(within(removed).getByRole("button", { name: "Resolve" }));
+      const margin = screen.getByRole("complementary", { name: "Comments" });
+      expect(within(margin).getByText("Review deleted content")).not.toBeNull();
+      expect(within(margin).getByText("Stale")).not.toBeNull();
+      fireEvent.click(
+        within(margin).getByRole("button", { name: /^Resolve$/ }),
+      );
       await waitFor(() => expect(onResolveComment).toHaveBeenCalledWith(1));
       rerender(<MarkdownPreview {...props} />);
       expect(screen.queryByText("Review deleted content")).toBeNull();
@@ -420,14 +420,18 @@ describe("rendered document diff", () => {
     );
     expect(screen.getByText("Existing comment")).not.toBeNull();
     const removed = screen.getByRole("group", { name: "Removed content" });
-    expect(within(removed).getByText("Comment on old text")).not.toBeNull();
-    expect(within(removed).getByText("Previous reply")).not.toBeNull();
-    expect(within(removed).queryByText("Existing comment")).toBeNull();
+    const stale = screen.getByText("Comment on old text").closest("article")!;
     expect(
-      within(screen.getByRole("group", { name: "Added content" })).getByText(
-        "Existing comment",
-      ),
-    ).not.toBeNull();
+      stale.closest("[data-margin-card]")?.getAttribute("data-margin-card"),
+    ).toBe("previous-3");
+    fireEvent.click(within(stale).getByRole("button", { name: "1 reply" }));
+    expect(within(stale).getByText("Previous reply")).not.toBeNull();
+    expect(
+      screen
+        .getByText("Existing comment")
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-3");
     fireEvent.click(within(removed).getByText("Old text"));
     expect(screen.queryByLabelText(/Add comment on/)).toBeNull();
     fireEvent.click(container.querySelector('[data-source-line="3"] p')!);

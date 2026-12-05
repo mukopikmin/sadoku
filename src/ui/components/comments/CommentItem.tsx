@@ -1,4 +1,14 @@
-import { Badge, Box, Card, Flex, Link, Stack, Text } from "@chakra-ui/react";
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Flex,
+  Link,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
+import { Bot, UserRound } from "lucide-react";
 import { useState } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import type { Comment } from "../../models/comment";
@@ -19,7 +29,7 @@ export type CommentItemProps = {
   onOpenDocument?: () => void;
   showSource?: boolean;
   showState?: boolean;
-  variant?: "card";
+  variant?: "card" | "margin";
 };
 
 export const CommentItem = ({
@@ -41,6 +51,9 @@ export const CommentItem = ({
     onUpdateComment,
     onUpdateReply,
   } = actions;
+  const inMargin = variant === "margin";
+  const AuthorIcon = comment.author.type === "bot" ? Bot : UserRound;
+  const [repliesExpanded, setRepliesExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const {
     state: actionState,
@@ -61,6 +74,22 @@ export const CommentItem = ({
       >
         <Stack gap="4" position="relative">
           <Stack gap="2">
+            {inMargin && (
+              <Flex align="center" gap="2" pr="8" fontSize="xs">
+                <AuthorIcon size={16} aria-hidden="true" />
+                <Text fontWeight="semibold">
+                  {comment.author.type === "bot" ? "Bot" : "Reviewer"}
+                </Text>
+                <Text asChild color="fg.muted">
+                  <time dateTime={comment.createdAt}>
+                    {new Date(comment.createdAt).toLocaleTimeString(undefined, {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                </Text>
+              </Flex>
+            )}
             <Text color="fg.muted" fontSize="xs" fontWeight="normal" pr="8">
               <span>#{comment.id}</span> ·{" "}
               {onOpenDocument ? (
@@ -78,10 +107,10 @@ export const CommentItem = ({
                 <span>{lineLabel}</span>
               )}
             </Text>
-            {(comment.author.type === "bot" ||
+            {((!inMargin && comment.author.type === "bot") ||
               (showState && comment.state !== "active")) && (
               <Flex align="center" gap="1.5" pr="8">
-                {comment.author.type === "bot" && (
+                {!inMargin && comment.author.type === "bot" && (
                   <Badge colorPalette="purple" variant="subtle">
                     Bot
                   </Badge>
@@ -127,23 +156,37 @@ export const CommentItem = ({
               </Box>
             )}
           </Stack>
-          {(comment.replies ?? []).length > 0 && (
-            <Stack gap="3">
-              {(comment.replies ?? []).map((reply) => (
-                <ReplyItem
-                  commentId={comment.id}
-                  disabled={isDisabled}
-                  key={reply.id}
-                  onDelete={onDeleteReply}
-                  onUpdate={onUpdateReply}
-                  reportError={reportError}
-                  reply={reply}
-                  sourceText={comment.sourceText}
-                  runAction={runAction}
-                />
-              ))}
-            </Stack>
+          {inMargin && Boolean(comment.replies?.length) && (
+            <Button
+              type="button"
+              size="xs"
+              alignSelf="start"
+              variant="ghost"
+              aria-expanded={repliesExpanded}
+              onClick={() => setRepliesExpanded((value) => !value)}
+            >
+              {comment.replies?.length}{" "}
+              {comment.replies?.length === 1 ? "reply" : "replies"}
+            </Button>
           )}
+          {(!inMargin || repliesExpanded) &&
+            (comment.replies ?? []).length > 0 && (
+              <Stack gap="3">
+                {(comment.replies ?? []).map((reply) => (
+                  <ReplyItem
+                    commentId={comment.id}
+                    disabled={isDisabled}
+                    key={reply.id}
+                    onDelete={onDeleteReply}
+                    onUpdate={onUpdateReply}
+                    reportError={reportError}
+                    reply={reply}
+                    sourceText={comment.sourceText}
+                    runAction={runAction}
+                  />
+                ))}
+              </Stack>
+            )}
           <ReplyComposer
             commentId={comment.id}
             disabled={isDisabled}

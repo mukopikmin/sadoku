@@ -45,6 +45,7 @@ export const useCommentNavigation = () => {
           .height ?? 0;
       target.style.scrollMarginTop = `${headerHeight + 32}px`;
       target.scrollIntoView({ block: "start", behavior: "instant" });
+      target.click();
       navigatedScrollY = view.scrollY;
       refresh();
     };
@@ -95,17 +96,15 @@ export const useCommentNavigation = () => {
 
     const collectThreads = () => {
       positions = [
-        ...root.querySelectorAll<HTMLElement>(
-          ".markdown-preview .comment-thread:has(> article)",
-        ),
+        ...root.querySelectorAll<HTMLElement>(".comment-margin .margin-marker"),
       ];
       refresh();
     };
     collectThreads();
     const mayContainThread = (node: Node) =>
       node instanceof Element &&
-      (node.matches(".comment-thread, article") ||
-        node.querySelector(".comment-thread, article") !== null);
+      (node.matches(".margin-marker") ||
+        node.querySelector(".margin-marker") !== null);
     const observer = new MutationObserver((records) => {
       const membershipChanged = records.some((record) => {
         if (record.type === "childList") {
@@ -116,7 +115,7 @@ export const useCommentNavigation = () => {
         const target = record.target;
         if (!(target instanceof Element)) return false;
         const oldClasses = (record.oldValue ?? "").split(/\s+/);
-        return ["comment-thread", "markdown-preview"].some(
+        return ["margin-marker", "comment-margin"].some(
           (name) =>
             oldClasses.includes(name) !== target.classList.contains(name),
         );

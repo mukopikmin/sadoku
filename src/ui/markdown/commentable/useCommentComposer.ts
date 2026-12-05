@@ -1,12 +1,8 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import { errorMessage } from "../../models/uiState";
 import type { CommentRange } from "./commentRanges";
-import {
-  getTextSelectionWithin,
-  useCommentRenderingContext,
-  type CommentRangeSelectionOptions,
-} from "./commentRendering";
+import { useCommentRenderingContext } from "./commentRendering";
 
 type ComposerState =
   | { status: "editing" | "saving"; draft: string }
@@ -17,12 +13,7 @@ type Options = {
   sourceRange: CommentRange;
   activeRange?: CommentRange;
   selectedRange?: CommentRange;
-  headingId?: string;
   onCloseCommentForm: () => void;
-  onSelectCommentRange: (
-    range: CommentRange,
-    options: CommentRangeSelectionOptions,
-  ) => void;
 };
 
 const suggestionBody = (replacement: string) => {
@@ -34,20 +25,12 @@ const suggestionBody = (replacement: string) => {
   return `${fence}suggest\n${replacement}\n${fence}`;
 };
 
-const isCommentRangeTarget = (target: EventTarget): target is Element =>
-  target instanceof Element &&
-  !target.closest(
-    "button, input, label, select, textarea, a:not(.heading-anchor)",
-  );
-
 export const useCommentComposer = ({
   actions,
   sourceRange,
   activeRange,
   selectedRange,
-  headingId,
   onCloseCommentForm,
-  onSelectCommentRange,
 }: Options) => {
   const { markdown, drafts } = useCommentRenderingContext();
   const [state, setState] = useState<ComposerState>(() => ({
@@ -103,32 +86,6 @@ export const useCommentComposer = ({
         `${state.draft}${state.draft ? "\n\n" : ""}${suggestionBody(selected)}`,
       );
       textareaRef.current?.focus();
-    },
-    contentProps: {
-      onMouseDown: (event: MouseEvent<HTMLElement>) => {
-        if (
-          event.shiftKey &&
-          event.button === 0 &&
-          isCommentRangeTarget(event.target)
-        ) {
-          event.preventDefault();
-        }
-      },
-      onClick: (event: MouseEvent<HTMLElement>) => {
-        if (!isCommentRangeTarget(event.target)) return;
-        if (event.target.closest("a.heading-anchor")) event.preventDefault();
-        event.stopPropagation();
-        if (event.shiftKey) {
-          const preview = event.currentTarget.closest(".markdown-preview");
-          if (preview) getTextSelectionWithin(preview)?.removeAllRanges();
-        } else if (getTextSelectionWithin(event.currentTarget)) return;
-        onSelectCommentRange(sourceRange, { extend: event.shiftKey });
-      },
-    },
-    setHeadingLink: (event: MouseEvent<HTMLButtonElement>) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (headingId) globalThis.location.hash = headingId;
     },
   };
 };

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initializeMermaid } from "../markdown/mermaid";
 import type { ActiveComment } from "../models/comment";
-import { fireEvent, screen, waitFor } from "./testUtils";
+import { createComment, fireEvent, screen, waitFor, within } from "./testUtils";
 import { renderMarkdown } from "./markdownPreviewTestUtils";
 
 vi.mock("../markdown/mermaid", () => ({
@@ -11,6 +11,74 @@ vi.mock("../markdown/mermaid", () => ({
 afterEach(() => vi.mocked(initializeMermaid).mockReset());
 
 describe("MarkdownPreview comments", () => {
+  it("links a margin marker and card to the selected passage", () => {
+    const comment = createComment({
+      id: 42,
+      startLine: 3,
+      endLine: 5,
+      body: "Review both paragraphs.",
+    });
+    if (comment.state !== "active")
+      throw new Error("Expected an active comment");
+    const { container } = renderMarkdown("# Title\n\nFirst\n\nSecond", [
+      comment,
+    ]);
+    const margin = screen.getByRole("complementary", { name: "Comments" });
+    const marker = within(margin).getByRole("button", {
+      name: "Show comment #42 on lines 3-5",
+    });
+    const body = within(margin).getByText(comment.body);
+    expect(container.querySelector(".markdown-preview")?.contains(body)).toBe(
+      false,
+    );
+    fireEvent.click(marker);
+    expect(
+      document
+        .getElementById(marker.getAttribute("aria-controls")!)
+        ?.contains(body),
+    ).toBe(true);
+    expect(
+      container
+        .querySelector(".markdown-range-highlight-selection")
+        ?.getAttribute("data-start-line"),
+    ).toBe("3");
+    fireEvent.click(screen.getByRole("heading", { name: "Title" }));
+    fireEvent.click(
+      within(margin).getByRole("button", {
+        name: /Open comment 42 in document/,
+      }),
+    );
+    expect(
+      container
+        .querySelector(".markdown-range-highlight-selection")
+        ?.getAttribute("data-end-line"),
+    ).toBe("5");
+  });
+
+  it("opens and closes the mobile thread from its marker", async () => {
+    const media = window.matchMedia;
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...media(query),
+      matches: query.includes("0px") && !query.includes("1024"),
+    }));
+    try {
+      const comment = createComment({ id: 42, body: "Mobile review." });
+      if (comment.state !== "active")
+        throw new Error("Expected an active comment");
+      renderMarkdown("# Title\n\nBody", [comment]);
+      expect(screen.queryByText(comment.body)).toBeNull();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Show comment #42 on line 3" }),
+      );
+      const panel = await screen.findByRole("dialog", { name: "Comments" });
+      expect(within(panel).getByText(comment.body)).not.toBeNull();
+      fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("selects a range from a table header through a rendered Mermaid diagram", async () => {
     vi.mocked(initializeMermaid).mockImplementation(async () => {
       const diagram = document.querySelector("pre.mermaid");
@@ -252,10 +320,10 @@ describe("MarkdownPreview comments", () => {
     );
     expect(screen.getAllByText("Clarify this range.")).toHaveLength(1);
     expect(
-      container.querySelector('[data-source-line="1"] .comment-thread'),
+      container.querySelector('[data-margin-card="current-1"]'),
     ).toBeNull();
     expect(
-      container.querySelector('[data-source-line="3"] .comment-thread'),
+      container.querySelector('[data-margin-card="current-3"]'),
     ).not.toBeNull();
     expect(
       container.querySelector(".markdown-range-highlight-comment"),
@@ -290,10 +358,10 @@ describe("MarkdownPreview comments", () => {
 
     expect(screen.getAllByText("Clarify the changed range.")).toHaveLength(1);
     expect(
-      container.querySelector('[data-source-line="3"] .comment-thread'),
+      container.querySelector('[data-margin-card="current-3"]'),
     ).not.toBeNull();
     expect(
-      container.querySelector('[data-source-line="6"] .comment-thread'),
+      container.querySelector('[data-margin-card="current-6"]'),
     ).toBeNull();
   });
 

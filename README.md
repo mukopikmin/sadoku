@@ -42,6 +42,9 @@ Run `sadoku --help` for all commands and options.
 - Use the **+** button beside a document block to comment. Comments support
   Markdown and replies; discussions can be resolved and reopened. Use the up/down
   arrows in the bottom toolbar to move between visible comment locations.
+  On wide screens, comments appear beside the document. Select a numbered marker
+  to find its card, or select the card’s line number to return to the passage.
+  On narrow screens, the marker opens the discussion in a bottom panel.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. Remote documents are read-only.
 - Directory previews let you browse and create Markdown files. Use **Search

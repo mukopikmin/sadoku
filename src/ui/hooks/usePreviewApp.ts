@@ -348,6 +348,7 @@ export const usePreviewApp = () => {
       memoryCount: memoriesQuery.data?.length ?? 0,
       onChangeView: changeView,
       onOpenComment: openComment,
+      linkedCommentId: targetComment?.id,
       onOpenInstructions: instructionsDisclosure.onOpen,
       onOpenMemories: memoriesDisclosure.onOpen,
       onOpenTags: documentTagsDisclosure.onOpen,
