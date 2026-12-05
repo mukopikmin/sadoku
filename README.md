@@ -50,8 +50,9 @@ Run `sadoku --help` for all commands and options.
   **Documents** to detect files added, removed, or restored on disk. Discovery
   limits can be changed in **Settings → Directory discovery**.
 - For GitHub PRs, install the [GitHub CLI](https://cli.github.com/) and run
-  `gh auth login`. **Save to GitHub review** adds a comment to your pending review;
-  finish or discard it on GitHub. Nothing is submitted automatically.
+  `gh auth login`. Use **Save to GitHub review** on a comment or select multiple
+  comments in **Comments** to save them to your pending review. Submit or discard
+  the review on GitHub.
   See [GitHub export details](docs/github-comment-export.md) for limitations.
 
 Comments can also be managed from the terminal and coding agents. See

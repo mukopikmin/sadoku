@@ -1,4 +1,6 @@
 import "@testing-library/jest-dom/vitest";
+import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import {
   act,
   cleanup,
@@ -11,10 +13,18 @@ import {
   within,
 } from "./testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { previewClient } from "../api/connect";
+import {
+  CommentsDocumentSchema,
+  ExportCommentToGitHubResponseSchema,
+  GetDocumentResponseSchema,
+} from "../gen/sadoku/preview/v1/preview_pb";
 import { CommentList, CommentListPage } from "../pages/comments/CommentList";
+import { deferred } from "./hookTestUtils";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -264,6 +274,9 @@ describe("CommentList", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<CommentListPage documentId={42} />);
     await screen.findByRole("checkbox", { name: "Stale" });
+    expect(
+      screen.queryByRole("button", { name: "Save to GitHub review" }),
+    ).toBeNull();
     await toggleFilter("Stale");
     fireEvent.click(
       await screen.findByRole("checkbox", { name: "Select all" }),
@@ -284,6 +297,151 @@ describe("CommentList", () => {
       "/__sadoku/documents/42/comments/1/resolve",
       "/__sadoku/documents/42/comments/3/resolve",
     ]);
+  });
+
+  it("previews selected GitHub comments, saves them in sequence, and retries only failures", async () => {
+    const githubHeadSha = "a".repeat(40);
+    const pullRequestUrl = "https://github.com/owner/repo/pull/9";
+    const relativePath = "docs/guide.md";
+    const markdown = "# Guide\n\nFirst\nSecond\nThird\nFourth\n";
+    const createdAt = "2026-06-05T00:00:00.000Z";
+    const commentDefaults = {
+      author: { type: "human" },
+      createdAt,
+      updatedAt: createdAt,
+      startLine: 3,
+      endLine: 3,
+      originalStartLine: 3,
+      originalEndLine: 3,
+    };
+    const comments = create(CommentsDocumentSchema, {
+      githubHeadSha,
+      filePath: relativePath,
+      comments: [
+        { body: "First comment." },
+        { body: "Second comment.", startLine: 4, endLine: 5 },
+        { body: "Third comment.", startLine: 6, endLine: 6 },
+        { body: "Bot comment.", author: { type: "bot" } },
+        { body: "Stale comment.", stale: true },
+      ].map((comment, index) => ({
+        ...commentDefaults,
+        ...comment,
+        id: BigInt(index + 1),
+      })),
+    });
+    const pendingReview = create(ExportCommentToGitHubResponseSchema, {
+      state: "pending",
+      url: `${pullRequestUrl}/files`,
+    });
+    const submittedComment = create(ExportCommentToGitHubResponseSchema, {
+      state: "submitted",
+      url: `${pullRequestUrl}#discussion_r123`,
+    });
+    const firstSave = deferred<typeof pendingReview>();
+    vi.spyOn(previewClient, "getDocument").mockResolvedValue(
+      create(GetDocumentResponseSchema, { githubHeadSha, markdown }),
+    );
+    vi.spyOn(previewClient, "listComments").mockResolvedValue(comments);
+    const saveComment = vi
+      .spyOn(previewClient, "exportCommentToGitHub")
+      .mockReturnValueOnce(firstSave.promise)
+      .mockRejectedValueOnce(
+        new ConnectError(
+          JSON.stringify({ error: { code: "export_outside_diff" } }),
+          Code.InvalidArgument,
+        ),
+      )
+      .mockResolvedValueOnce(submittedComment)
+      .mockResolvedValueOnce(pendingReview);
+    render(
+      <CommentListPage
+        documentId={42}
+        githubReviewTarget={{ pullRequestUrl, relativePath }}
+      />,
+    );
+    const name = "Save to GitHub review";
+    const exportButton = await screen.findByRole("button", { name });
+    expect(exportButton).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    await waitFor(() => expect(exportButton).toBeEnabled());
+    fireEvent.click(exportButton);
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Save comments to GitHub review?",
+    });
+    expect(
+      within(dialog).getByRole("link", { name: pullRequestUrl }),
+    ).toHaveAttribute("href", pullRequestUrl);
+    expect(dialog).toHaveTextContent(relativePath);
+    expect(dialog).toHaveTextContent("Lines 4-5");
+    expect(dialog).toHaveTextContent("Skipping 2 selected");
+    expect(within(dialog).queryByText("Bot comment.")).toBeNull();
+    expect(within(dialog).queryByText("Stale comment.")).toBeNull();
+    expect(saveComment).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(saveComment).not.toHaveBeenCalled();
+
+    fireEvent.click(exportButton);
+    const confirm = await screen.findByRole("button", {
+      name: "Save 3 comments",
+    });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(saveComment).toHaveBeenCalledTimes(1));
+    expect(confirm).toBeDisabled();
+    firstSave.resolve(pendingReview);
+
+    const results = await screen.findByRole("region", {
+      name: "GitHub review save results",
+    });
+    expect(within(results).getByRole("status")).toHaveTextContent(
+      "1 saved to pending review · 1 already submitted · 1 failed",
+    );
+    expect(
+      within(results).getByRole("link", { name: "View pending GitHub review" }),
+    ).toHaveAttribute("href", pendingReview.url);
+    expect(
+      within(results).getByRole("link", {
+        name: "Line 6 (originally line 3) · View submitted comment",
+      }),
+    ).toHaveAttribute("href", submittedComment.url);
+    expect(results).toHaveTextContent(
+      "Second comment. — The selected lines are outside a single available PR diff hunk.",
+    );
+    expect(
+      screen.getByRole("checkbox", { name: /Select comment 2:/ }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: /Select comment 1:/ }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: /Select comment 3:/ }),
+    ).not.toBeChecked();
+
+    fireEvent.click(exportButton);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save 1 comment" }),
+    );
+    await waitFor(() => {
+      const retryResults = screen.getByRole("region", {
+        name: "GitHub review save results",
+      });
+      expect(within(retryResults).getByRole("status")).toHaveTextContent(
+        "0 failed",
+      );
+    });
+    expect(
+      saveComment.mock.calls.map(([request]) => request.commentId),
+    ).toEqual([1n, 2n, 3n, 2n]);
+    expect(saveComment.mock.calls[1][0]).toMatchObject({
+      documentId: 42n,
+      headSha: githubHeadSha,
+      displayedMarkdown: markdown,
+      createdAt,
+      body: "Second comment.",
+      startLine: 4,
+      endLine: 5,
+    });
+    expect(exportButton).toBeDisabled();
   });
 
   it("renders both source versions from the API and hides snapshot text for a deleted document", async () => {

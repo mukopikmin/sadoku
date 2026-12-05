@@ -1,5 +1,13 @@
-import { Box, Button, Checkbox, Flex, Stack, Text } from "@chakra-ui/react";
-import { Check, RotateCcw, Trash2 } from "lucide-react";
+import {
+  Box,
+  Button,
+  Checkbox,
+  Flex,
+  Link,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
+import { Check, GitPullRequest, RotateCcw, Trash2 } from "lucide-react";
 import { type ReactNode } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import { CommentItem } from "../../components/comments/CommentItem";
@@ -8,14 +16,20 @@ import type { Comment } from "../../models/comment";
 import { useCommentActions, useCommentsQuery } from "../../hooks/useComments";
 import { useCommentBulkActions } from "./useCommentBulkActions";
 import { type CommentFilter } from "./useCommentFilter";
+import { useCommentList } from "./useCommentList";
+
+export type GitHubReviewTarget = {
+  pullRequestUrl: string;
+  relativePath: string;
+};
 
 export type CommentListProps = {
   actions: CommentActions;
   comments: Comment[];
+  githubHeadSha?: string;
+  githubReviewTarget?: GitHubReviewTarget;
   onOpenComment?: (commentId: number) => void;
 };
-
-import { useCommentList } from "./useCommentList";
 
 const formatRange = (line: number, endLine = line): string =>
   line === endLine ? `Line ${line}` : `Lines ${line}-${endLine}`;
@@ -34,6 +48,52 @@ const formatLineLabel = (comment: Comment): string => {
     return `${current} (originally ${original.toLowerCase()})`;
   }
   return current;
+};
+
+const GitHubExportResults = ({
+  saved,
+  failed,
+}: Extract<
+  ReturnType<typeof useCommentBulkActions>["state"],
+  { status: "exported" }
+>) => {
+  const pending = saved.filter(({ result }) => result.state === "pending");
+  const submitted = saved.filter(({ result }) => result.state === "submitted");
+
+  return (
+    <Stack as="section" aria-label="GitHub review save results" gap="2">
+      <Text role="status" fontSize="sm">
+        {pending.length} saved to pending review · {submitted.length} already
+        submitted · {failed.length} failed
+      </Text>
+      {pending.length > 0 && (
+        <Link
+          href={pending[0].result.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          fontSize="sm"
+        >
+          View pending GitHub review
+        </Link>
+      )}
+      {submitted.map(({ comment, result }) => (
+        <Link
+          key={comment.id}
+          href={result.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          fontSize="sm"
+        >
+          {formatLineLabel(comment)} · View submitted comment
+        </Link>
+      ))}
+      {failed.map(({ comment, message }) => (
+        <Text key={comment.id} color="fg.error" fontSize="sm">
+          {formatLineLabel(comment)} · {comment.body} — {message}
+        </Text>
+      ))}
+    </Stack>
+  );
 };
 
 type CommentSectionProps = {
@@ -104,11 +164,15 @@ const CommentSection = ({
 export const CommentList = ({
   actions,
   comments,
+  githubHeadSha,
+  githubReviewTarget,
   onOpenComment,
 }: CommentListProps) => {
-  const list = useCommentList(comments, actions);
+  const list = useCommentList(comments, actions, githubHeadSha);
   const { commentFilter, bulk, selectFilter } = list;
-  const isDeleteDialogOpen = list.deletion.status !== "closed";
+  const exportPreview =
+    list.confirmation?.operation === "export" ? list.confirmation : undefined;
+  const exportCount = exportPreview?.comments.length ?? 0;
 
   return (
     <Stack gap="4">
@@ -119,7 +183,7 @@ export const CommentList = ({
               <Checkbox.Root
                 key={filter}
                 checked={commentFilter.selectedFilters.includes(filter)}
-                disabled={bulk.isPending || isDeleteDialogOpen}
+                disabled={bulk.isPending || list.confirmation !== null}
                 onCheckedChange={() => selectFilter(filter)}
               >
                 <Checkbox.HiddenInput />
@@ -211,10 +275,23 @@ export const CommentList = ({
                   {operation === "resolve" ? "Resolve" : "Reopen"}
                 </Button>
               ))}
+            {actions.onExportComment && (
+              <Button
+                disabled={
+                  bulk.isPending || bulk.exportableComments.length === 0
+                }
+                onClick={() => list.setConfirmation("export")}
+                size="sm"
+                variant="outline"
+              >
+                <GitPullRequest aria-hidden="true" />
+                Save to GitHub review
+              </Button>
+            )}
             <Button
               colorPalette="red"
               disabled={bulk.isPending || bulk.selectedIds.length === 0}
-              onClick={() => list.setDeleteOpen(true)}
+              onClick={() => list.setConfirmation("delete")}
               size="sm"
               variant="outline"
             >
@@ -228,18 +305,78 @@ export const CommentList = ({
             {bulk.state.message}
           </Text>
         )}
+        {bulk.state.status === "exported" && (
+          <Box mb="4">
+            <GitHubExportResults {...bulk.state} />
+          </Box>
+        )}
       </CommentSection>
       <ConfirmDialog
         confirmColorPalette="red"
         confirmLabel="Delete"
         isPending={bulk.isPending}
-        onConfirm={list.confirmDelete}
-        onOpenChange={list.setDeleteOpen}
-        open={isDeleteDialogOpen}
+        onConfirm={list.confirm}
+        onOpenChange={(open) => list.setConfirmation(open ? "delete" : null)}
+        open={list.confirmation?.operation === "delete"}
         title="Delete selected comments?"
       >
         Delete {bulk.selectedIds.length} selected comments and their replies?
         This action cannot be undone.
+      </ConfirmDialog>
+      <ConfirmDialog
+        confirmDisabled={list.exportChanged}
+        confirmLabel={`Save ${exportCount} ${exportCount === 1 ? "comment" : "comments"}`}
+        details={
+          <Stack gap="3">
+            {githubReviewTarget && (
+              <Text fontSize="sm" overflowWrap="anywhere">
+                <Link
+                  href={githubReviewTarget.pullRequestUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {githubReviewTarget.pullRequestUrl}
+                </Link>
+                {" · "}
+                {githubReviewTarget.relativePath}
+              </Text>
+            )}
+            {list.exportChanged && !bulk.isPending && (
+              <Text role="alert" color="fg.error" fontSize="sm">
+                The PR revision or selected comments changed. Close this preview
+                and review the latest selection before saving.
+              </Text>
+            )}
+            {exportPreview && exportPreview.skippedCount > 0 && (
+              <Text color="fg.muted" fontSize="sm">
+                Skipping {exportPreview.skippedCount} selected. Only active
+                human parent comments can be saved.
+              </Text>
+            )}
+            <Stack as="ul" gap="3" listStyle="none">
+              {exportPreview?.comments.map((comment) => (
+                <Box as="li" key={comment.id}>
+                  <Text textStyle="label">{formatLineLabel(comment)}</Text>
+                  <Text
+                    fontSize="sm"
+                    whiteSpace="pre-wrap"
+                    overflowWrap="anywhere"
+                  >
+                    {comment.body}
+                  </Text>
+                </Box>
+              ))}
+            </Stack>
+          </Stack>
+        }
+        isPending={bulk.isPending}
+        onConfirm={list.confirm}
+        onOpenChange={(open) => list.setConfirmation(open ? "export" : null)}
+        open={exportPreview !== undefined}
+        title="Save comments to GitHub review?"
+      >
+        Save to the pending review for this PR. Submit the review on GitHub when
+        ready.
       </ConfirmDialog>
     </Stack>
   );
@@ -248,10 +385,12 @@ export const CommentList = ({
 export const CommentListPage = ({
   documentId,
   documentDeleted = false,
+  githubReviewTarget,
   onOpenComment,
 }: {
-  documentId?: number;
+  documentId: number;
   documentDeleted?: boolean;
+  githubReviewTarget?: GitHubReviewTarget;
   onOpenComment?: (commentId: number) => void;
 }) => {
   const commentsQuery = useCommentsQuery(documentId);
@@ -260,7 +399,11 @@ export const CommentListPage = ({
   return (
     <CommentList
       key={documentId}
-      actions={actions}
+      actions={
+        documentDeleted ? { ...actions, onExportComment: undefined } : actions
+      }
+      githubHeadSha={commentsQuery.data.githubHeadSha}
+      githubReviewTarget={githubReviewTarget}
       onOpenComment={onOpenComment}
       comments={
         documentDeleted
