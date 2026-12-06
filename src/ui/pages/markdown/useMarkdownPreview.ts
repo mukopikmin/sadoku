@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createTextEditorDrafts } from "../../hooks/useTextEditor";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
 import {
   type CommentRange,
@@ -53,6 +54,7 @@ export const useMarkdownPreview = ({
     { status: "closed" } | { status: "open"; range: CommentRange }
   >({ status: "closed" });
   const [drafts] = useState(createCommentDrafts);
+  const [replyDrafts] = useState(createTextEditorDrafts);
   const selection = useCommentSelection();
   const {
     closeCommentForm,
@@ -129,6 +131,7 @@ export const useMarkdownPreview = ({
       inlineComments,
       inlineDeletedComments: inlineComments ? deletedCommentsByLine : undefined,
       drafts,
+      replyDrafts,
       markdown,
       rangeHighlights,
       onCloseCommentForm: closeCommentForm,
@@ -147,6 +150,7 @@ export const useMarkdownPreview = ({
       deletedCommentsByLine,
       inlineComments,
       drafts,
+      replyDrafts,
       markdown,
       openCommentForm,
       rangeHighlights,

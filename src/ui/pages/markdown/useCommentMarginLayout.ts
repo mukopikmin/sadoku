@@ -33,8 +33,10 @@ export function useCommentMarginLayout(
       );
       const origin = margin.getBoundingClientRect().top;
       let cardBottom = 0;
-      let markerBottom = 0;
-      const next: Location[] = [];
+      const positioned: (Location & { markerHeight: number })[] = [];
+      let expandedCard:
+        | { key: string; top: number; bottom: number }
+        | undefined;
       for (const block of blocks) {
         const removed = block.hasAttribute("data-previous-source-line");
         const line = Number(
@@ -51,23 +53,41 @@ export function useCommentMarginLayout(
           0,
           content.getBoundingClientRect().top - origin,
         );
-        const markerTop = Math.max(anchorTop, markerBottom);
         const cardTop = Math.max(anchorTop, cardBottom);
         const card = margin.querySelector(`[data-margin-card="${key}"]`);
         const marker = margin.querySelector(`[data-marker="${key}"]`);
-        if (marker)
-          markerBottom = markerTop + marker.getBoundingClientRect().height + 2;
-        cardBottom = cardTop + (card?.getBoundingClientRect().height ?? 0) + 12;
-        next.push({
+        const height = card?.getBoundingClientRect().height ?? 0;
+        if (card?.hasAttribute("data-expanded")) {
+          expandedCard = { key, top: cardTop, bottom: cardTop + height };
+        }
+        cardBottom = cardTop + height + 12;
+        positioned.push({
           key,
           anchor: content,
           line,
           removed,
-          markerTop,
+          markerTop: anchorTop,
+          markerHeight: marker?.getBoundingClientRect().height ?? 0,
           cardTop,
           composing,
         });
       }
+      // An expanded card occupies the lane usually reserved for the markers.
+      let markerBottom = 0;
+      const next = positioned.map(({ markerHeight, ...location }) => {
+        if (!markerHeight || location.key === expandedCard?.key)
+          return location;
+        let markerTop = Math.max(location.markerTop, markerBottom);
+        if (
+          expandedCard &&
+          markerTop < expandedCard.bottom + 2 &&
+          markerTop + markerHeight + 2 > expandedCard.top
+        ) {
+          markerTop = expandedCard.bottom + 2;
+        }
+        markerBottom = markerTop + markerHeight + 2;
+        return { ...location, markerTop };
+      });
       setLocations((current) =>
         current.length === next.length &&
         current.every(

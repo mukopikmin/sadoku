@@ -160,7 +160,7 @@ describe("MarkdownPreview comments", () => {
     }
   });
 
-  it("shows narrow-screen replies inline and keeps a focused comment draft across resizes", () => {
+  it("shows narrow-screen replies inline and keeps focused comment and reply drafts across resizes", () => {
     const originalMatchMedia = window.matchMedia;
     const wideEnough = new EventTarget();
     let matches = false;
@@ -214,6 +214,21 @@ describe("MarkdownPreview comments", () => {
       expect(getEditor().closest(".comment-thread")).not.toBeNull();
       expect(getEditor().value).toBe("Draft in progress");
       expect(document.activeElement).toBe(getEditor());
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Reply$/ }));
+      const getReplyEditor = () =>
+        screen.getByRole<HTMLTextAreaElement>("textbox", {
+          name: "Reply body",
+        });
+      fireEvent.change(getReplyEditor(), { target: { value: "Unsent reply" } });
+      resize(true);
+      expect(getReplyEditor().closest(".comment-margin")).not.toBeNull();
+      expect(getReplyEditor().value).toBe("Unsent reply");
+      expect(document.activeElement).toBe(getReplyEditor());
+      resize(false);
+      expect(getReplyEditor().closest(".comment-thread")).not.toBeNull();
+      expect(getReplyEditor().value).toBe("Unsent reply");
+      expect(document.activeElement).toBe(getReplyEditor());
     } finally {
       spy.mockRestore();
     }

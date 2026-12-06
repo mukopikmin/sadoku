@@ -1,4 +1,5 @@
 import { createContext, useContext, type RefObject } from "react";
+import type { createTextEditorDrafts } from "../../hooks/useTextEditor";
 import type { createCommentDrafts } from "./useCommentComposer";
 import type { CommentActions } from "../../api/commentActions";
 import type { ActiveComment, StaleComment } from "../../models/comment";
@@ -47,6 +48,7 @@ export type CommentControlProps = {
 export type CommentRenderingContextValue = CommentControlProps & {
   actionLine?: number;
   drafts?: ReturnType<typeof createCommentDrafts>;
+  replyDrafts?: ReturnType<typeof createTextEditorDrafts>;
   inlineComments?: boolean;
   inlineDeletedComments?: ReadonlyMap<number, StaleComment[]>;
   commentsByLine: Map<number, ActiveComment[]>;
@@ -105,6 +107,7 @@ export const getCommentableBlockProps = (
     actionLine,
     commentsByLine,
     drafts: _drafts,
+    replyDrafts: _replyDrafts,
     inlineDeletedComments: _inlineDeletedComments,
     markdown: _,
     rangeHighlights,
