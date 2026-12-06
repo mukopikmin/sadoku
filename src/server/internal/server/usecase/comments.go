@@ -17,27 +17,23 @@ type CommentAccess struct {
 }
 
 func (access CommentAccess) load(ctx context.Context, readCurrent bool) (model.Comments, string, error) {
+	var markdown string
+	var sourceErr error
+	if readCurrent {
+		markdown, sourceErr = access.ReadMarkdown(ctx)
+		if sourceErr != nil && !os.IsNotExist(sourceErr) {
+			return model.Comments{}, "", sourceErr
+		}
+	}
+	// Read after source I/O so edits made while it was pending are included.
 	comments, err := access.Read(ctx)
 	if err != nil {
 		return model.Comments{}, "", err
 	}
-	markdown := ""
-	if readCurrent {
-		markdown, err = access.ReadMarkdown(ctx)
-		if err != nil && !os.IsNotExist(err) {
-			return model.Comments{}, "", err
-		}
-		// A comment may have changed while the file/network read was pending.
-		var commentErr error
-		comments, commentErr = access.Read(ctx)
-		if commentErr != nil {
-			return model.Comments{}, "", commentErr
-		}
-	}
-	if (!readCurrent || os.IsNotExist(err)) && comments.SourceSnapshot != nil {
+	if (!readCurrent || sourceErr != nil) && comments.SourceSnapshot != nil {
 		return comments, *comments.SourceSnapshot, nil
 	}
-	return comments, markdown, err
+	return comments, markdown, sourceErr
 }
 
 func (access CommentAccess) List(ctx context.Context) (model.Comments, error) {
