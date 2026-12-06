@@ -11,7 +11,7 @@ import {
 import { useState } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import type { Comment } from "../../models/comment";
-import { BotCommentHeader, CommentTimestamp } from "./BotCommentHeader";
+import { CommentHeader } from "./CommentHeader";
 import { CommentActionMenu } from "./CommentActionMenu";
 import { CommentEditor } from "./CommentEditor";
 import { CommentMarkdown } from "./CommentMarkdown";
@@ -74,30 +74,25 @@ export const CommentItem = ({
       >
         <Stack gap="4" position="relative">
           <Stack gap="2">
-            {isBot && <BotCommentHeader createdAt={comment.createdAt} />}
-            <Text color="fg.muted" fontSize="xs" fontWeight="normal" pr="8">
-              <span>#{comment.id}</span> ·{" "}
-              {onOpenDocument ? (
-                <Link asChild variant="underline">
-                  <button
-                    type="button"
-                    disabled={isDisabled}
-                    onClick={onOpenDocument}
-                    aria-label={`Open comment ${comment.id} in document: ${lineLabel}`}
-                  >
-                    {lineLabel}
-                  </button>
-                </Link>
-              ) : (
-                <span>{lineLabel}</span>
-              )}
-              {inMargin && !isBot && (
-                <>
-                  {" · "}
-                  <CommentTimestamp createdAt={comment.createdAt} />
-                </>
-              )}
-            </Text>
+            <CommentHeader createdAt={comment.createdAt} isBot={isBot}>
+              <Text color="fg.muted" fontSize="xs" fontWeight="normal">
+                <span>#{comment.id}</span> ·{" "}
+                {onOpenDocument ? (
+                  <Link asChild variant="underline">
+                    <button
+                      type="button"
+                      disabled={isDisabled}
+                      onClick={onOpenDocument}
+                      aria-label={`Open comment ${comment.id} in document: ${lineLabel}`}
+                    >
+                      {lineLabel}
+                    </button>
+                  </Link>
+                ) : (
+                  <span>{lineLabel}</span>
+                )}
+              </Text>
+            </CommentHeader>
             {showState && comment.state !== "active" && (
               <Flex align="center" gap="1.5" pr="8">
                 {showState && comment.state === "resolved" && (

@@ -141,7 +141,7 @@ describe("CommentItem", () => {
     );
     const header = screen.getByText("Bot").parentElement;
     expect(header?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-    expect(header?.parentElement?.querySelector("time")?.dateTime).toBe(
+    expect(screen.getByRole("article").querySelector("time")?.dateTime).toBe(
       comment.createdAt,
     );
   });

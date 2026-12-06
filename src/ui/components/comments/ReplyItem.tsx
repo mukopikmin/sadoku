@@ -11,7 +11,7 @@ import { CornerDownRight, Ellipsis } from "lucide-react";
 import { useReplyItem } from "./useReplyItem";
 import { ConfirmDialog } from "../ConfirmDialog";
 import type { CommentReply } from "../../models/comment";
-import { BotCommentHeader } from "./BotCommentHeader";
+import { CommentHeader } from "./CommentHeader";
 import { CommentForm } from "./CommentForm";
 import { CommentMarkdown } from "./CommentMarkdown";
 import type {
@@ -81,14 +81,13 @@ export const ReplyItem = ({
       >
         <CornerDownRight aria-hidden="true" />
       </Icon>
-      {reply.author.type === "bot" && (
-        <BotCommentHeader
-          createdAt={reply.createdAt}
-          reviewRequested={reply.reviewRequested}
-        />
-      )}
+      <CommentHeader
+        createdAt={reply.createdAt}
+        isBot={reply.author.type === "bot"}
+        reviewRequested={reply.reviewRequested}
+      />
       {!isEditing && (
-        <Flex position="absolute" right="0" top="0">
+        <Flex position="absolute" right="1" top="1">
           <Menu.Root>
             <Menu.Trigger asChild>
               <IconButton
