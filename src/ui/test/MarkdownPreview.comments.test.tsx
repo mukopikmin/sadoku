@@ -5,6 +5,7 @@ import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
 import {
   createComment,
   createCommentActions,
+  createCommentReply,
   fireEvent,
   render,
   screen,
@@ -119,7 +120,12 @@ describe("MarkdownPreview comments", () => {
       matches: query.includes("0px") && !query.includes("1024"),
     }));
     try {
-      const comment = createComment({ id: 42, body: "Mobile review." });
+      const reply = createCommentReply({ body: "Visible reply." });
+      const comment = createComment({
+        id: 42,
+        body: "Mobile review.",
+        replies: [reply],
+      });
       if (comment.state !== "active")
         throw new Error("Expected an active comment");
       renderMarkdown("# Title\n\nBody", [comment]);
@@ -131,6 +137,10 @@ describe("MarkdownPreview comments", () => {
       fireEvent.click(marker);
       const panel = await screen.findByRole("dialog", { name: "Comments" });
       expect(within(panel).getByText(comment.body)).not.toBeNull();
+      expect(within(panel).getByText(reply.body)).not.toBeNull();
+      expect(
+        within(panel).queryByRole("button", { name: "1 reply" }),
+      ).toBeNull();
       fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).toBeNull();

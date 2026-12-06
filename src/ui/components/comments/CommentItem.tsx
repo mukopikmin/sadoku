@@ -23,6 +23,7 @@ import { useCommentActionState } from "./useCommentActionState";
 
 export type CommentItemProps = {
   actions: CommentActions;
+  collapseReplies?: boolean;
   comment: Comment;
   disabled?: boolean;
   lineLabel: string;
@@ -34,6 +35,7 @@ export type CommentItemProps = {
 
 export const CommentItem = ({
   actions,
+  collapseReplies = false,
   comment,
   disabled = false,
   lineLabel,
@@ -136,7 +138,7 @@ export const CommentItem = ({
               </Box>
             )}
           </Stack>
-          {inMargin && Boolean(comment.replies?.length) && (
+          {collapseReplies && Boolean(comment.replies?.length) && (
             <Button
               type="button"
               size="xs"
@@ -149,7 +151,7 @@ export const CommentItem = ({
               {comment.replies?.length === 1 ? "reply" : "replies"}
             </Button>
           )}
-          {(!inMargin || repliesExpanded) &&
+          {(!collapseReplies || repliesExpanded) &&
             (comment.replies ?? []).length > 0 && (
               <Stack gap="3">
                 {(comment.replies ?? []).map((reply) => (

@@ -112,6 +112,7 @@ export const CommentMargin = memo(function CommentMargin({
                     actions={actions}
                     comment={comment}
                     variant="margin"
+                    collapseReplies={desktop}
                     lineLabel={
                       removed
                         ? `Previously ${formatRangeLabel(comment)}`
