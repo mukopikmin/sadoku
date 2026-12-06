@@ -24,10 +24,12 @@ export const CommentMargin = memo(function CommentMargin({
   deleted,
   inspectComment,
   inspectedId,
+  wideLayout,
 }: {
   previewRef: RefObject<HTMLElement | null>;
   deleted: ReadonlyMap<number, StaleComment[]>;
   inspectedId?: number;
+  wideLayout: boolean;
   inspectComment: (id: number) => void;
 }) {
   const {
@@ -41,8 +43,8 @@ export const CommentMargin = memo(function CommentMargin({
   const marginRef = useRef<HTMLElement>(null);
   const prefix = useId();
   const desktop = useBreakpointValue(
-    { base: false, lg: true },
-    { fallback: "lg" },
+    { base: false, lg: wideLayout, "2xl": true },
+    { fallback: "2xl" },
   );
   const locations = useCommentMarginLayout(
     previewRef,
@@ -166,8 +168,10 @@ export const CommentMargin = memo(function CommentMargin({
                         ?.scrollIntoView?.({ block: "nearest" });
                   }}
                 >
-                  {first.id}
-                  {comments.length > 1 && ` +${comments.length - 1}`}
+                  <Box as="span" truncate>
+                    {first.id}
+                    {comments.length > 1 && ` +${comments.length - 1}`}
+                  </Box>
                 </Button>
               )}
               {desktop ? (

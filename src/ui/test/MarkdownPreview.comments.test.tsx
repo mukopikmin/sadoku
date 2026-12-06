@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initializeMermaid } from "../markdown/mermaid";
 import type { ActiveComment } from "../models/comment";
-import { createComment, fireEvent, screen, waitFor, within } from "./testUtils";
+import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
+import {
+  createComment,
+  createCommentActions,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "./testUtils";
 import { renderMarkdown } from "./markdownPreviewTestUtils";
 
 vi.mock("../markdown/mermaid", () => ({
@@ -53,6 +62,36 @@ describe("MarkdownPreview comments", () => {
         .querySelector(".markdown-range-highlight-selection")
         ?.getAttribute("data-end-line"),
     ).toBe("5");
+  });
+
+  it("uses the side rail at a desktop width only when Wide layout is enabled", () => {
+    const media = window.matchMedia;
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...media(query),
+      matches: query.startsWith("(min-width:") && !/(1536px|96rem)/.test(query),
+    }));
+    try {
+      const comment = createComment({ id: 42, body: "Review this passage." });
+      if (comment.state !== "active")
+        throw new Error("Expected an active comment");
+      const props = {
+        actions: createCommentActions(),
+        comments: [comment],
+        markdown: "# Title\n\nBody",
+        showHtmlComments: false,
+        theme: "default" as const,
+      };
+      const { rerender } = render(<MarkdownPreview {...props} />);
+      expect(screen.queryByText("Review this passage.")).toBeNull();
+      rerender(<MarkdownPreview {...props} wideLayout />);
+      expect(
+        within(
+          screen.getByRole("complementary", { name: "Comments" }),
+        ).getByText("Review this passage."),
+      ).not.toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("opens and closes the mobile thread from its marker", async () => {

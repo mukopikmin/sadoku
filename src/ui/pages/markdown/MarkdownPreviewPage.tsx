@@ -14,6 +14,7 @@ type MarkdownPreviewPageProps = Pick<
   | "showHtmlComments"
   | "theme"
   | "urlTransform"
+  | "wideLayout"
 > & { documentId?: number };
 
 export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
@@ -25,6 +26,7 @@ export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   showHtmlComments,
   theme,
   urlTransform,
+  wideLayout,
 }: MarkdownPreviewPageProps) {
   const commentsQuery = useCommentsQuery(documentId);
   const actions = useCommentActions(documentId);
@@ -45,6 +47,7 @@ export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
         showHtmlComments={showHtmlComments}
         theme={theme}
         urlTransform={urlTransform}
+        wideLayout={wideLayout}
       />
     </TableLayoutContext.Provider>
   );

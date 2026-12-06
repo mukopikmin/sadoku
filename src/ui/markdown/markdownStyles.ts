@@ -55,7 +55,7 @@ export const markdownStyles = `
     --preview-table-available-width: 100vi;
     --preview-table-extra-width: max(
       0px,
-      (var(--preview-table-available-width) - max(var(--preview-max-width), 1360px)) / 2
+      (var(--preview-table-available-width) - var(--preview-max-width)) / 2
     );
   }
 
@@ -79,37 +79,74 @@ export const markdownStyles = `
 
   .review-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 2.5rem;
-    column-gap: var(--chakra-spacing-3);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
   }
 
   .document-paper { min-width: 0; }
-  @media (min-width: 64rem) {
-    .document-paper {
-      background: var(--chakra-colors-canvas);
-      border: 1px solid var(--chakra-colors-border-muted);
-      border-radius: var(--chakra-radii-md);
-      padding: clamp(1.25rem, 2.4vw, 2.5rem);
-    }
-    .review-layout {
-      grid-template-columns: minmax(0, 1fr) minmax(19rem, 29%);
-      column-gap: 4.5rem;
-    }
-  }
-
   .comment-margin {
     position: relative;
     display: grid;
     min-width: 0;
   }
 
+  /* Share the document's grid row so long threads still extend the scrollable page. */
+  .review-layout:not([data-wide-review]) > :is(.document-paper, .comment-margin) {
+    grid-area: 1 / 1;
+  }
+  .review-layout:not([data-wide-review]) > .comment-margin {
+    justify-self: start;
+    margin-inline-start: calc(100% + .25rem);
+    inline-size: 1.75rem;
+  }
+
+  .review-layout[data-wide-review] {
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+    column-gap: var(--chakra-spacing-3);
+  }
+
   .margin-heading, .margin-card-group { grid-area: 1 / 1; align-self: start; }
   .margin-heading { display: flex; align-items: center; gap: var(--chakra-spacing-2); }
   .margin-card-group { min-width: 0; scroll-margin-block: 6rem; }
-  .margin-marker { position: absolute; inset-inline-start: 0; scroll-margin-block: 6rem; }
+  .margin-marker {
+    position: absolute;
+    inset-inline-start: 0;
+    scroll-margin-block: 6rem;
+  }
+  .review-layout:not([data-wide-review]) .margin-marker {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding-inline: var(--chakra-spacing-1);
+  }
+
   @media (min-width: 64rem) {
-    .margin-marker { inset-inline-start: auto; inset-inline-end: calc(100% + .5rem); }
+    .review-layout[data-wide-review] {
+      grid-template-columns: minmax(0, 1fr) minmax(19rem, 29%);
+      column-gap: 4.5rem;
+    }
+    .review-layout[data-wide-review] > .document-paper {
+      background: var(--chakra-colors-canvas);
+      border: 1px solid var(--chakra-colors-border-muted);
+      border-radius: var(--chakra-radii-md);
+      padding: clamp(1.25rem, 2.4vw, 2.5rem);
+    }
+    .review-layout[data-wide-review] .margin-marker {
+      inset-inline-start: auto;
+      inset-inline-end: calc(100% + .5rem);
+    }
+  }
+
+  @media (min-width: 96rem) {
+    .review-layout:not([data-wide-review]) > .comment-margin {
+      margin-inline-start: calc(100% + 4rem);
+      /* Available space to the right of the centered column after the gap and outer margin. */
+      inline-size: min(22rem, calc((100vi - var(--preview-max-width)) / 2 - 2.5rem));
+    }
+    .review-layout:not([data-wide-review]) .margin-marker {
+      inset-inline-start: auto;
+      inset-inline-end: calc(100% + .5rem);
+      max-inline-size: 3rem;
+    }
   }
 
   .markdown-preview[data-inspecting-comment] .markdown-range-highlight-selection {

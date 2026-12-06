@@ -79,11 +79,7 @@ export const DocumentPreviewPage = ({
     <Container
       as="main"
       overflowAnchor="none"
-      maxW={
-        view === "preview"
-          ? "max(var(--preview-max-width), 1360px)"
-          : "var(--preview-max-width)"
-      }
+      maxW="var(--preview-max-width)"
       px={{ base: "8", md: "12" }}
       pt="0"
       pb="8"
@@ -172,6 +168,7 @@ export const DocumentPreviewPage = ({
               showHtmlComments={showHtmlComments}
               theme={settings.theme === "dark" ? "dark" : "default"}
               urlTransform={urlTransform}
+              wideLayout={settings.wideLayout}
             />
           </Box>
           <DocumentActionBar

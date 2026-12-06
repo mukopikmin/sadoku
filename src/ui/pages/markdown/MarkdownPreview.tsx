@@ -28,6 +28,7 @@ export type MarkdownPreviewProps = {
   showHtmlComments: boolean;
   theme: "dark" | "default";
   urlTransform?: UrlTransform;
+  wideLayout?: boolean;
 };
 
 export const MarkdownPreview = ({
@@ -40,6 +41,7 @@ export const MarkdownPreview = ({
   showHtmlComments,
   theme,
   urlTransform,
+  wideLayout = false,
 }: MarkdownPreviewProps) => {
   const preview = useMarkdownPreview({
     linkedCommentId,
@@ -65,7 +67,7 @@ export const MarkdownPreview = ({
 
   return (
     <CommentRenderingContext.Provider value={commentRenderingContext}>
-      <Box className="review-layout">
+      <Box className="review-layout" data-wide-review={wideLayout || undefined}>
         <RawMarkdownDialog
           markdown={markdown}
           onOpenChange={(open) => {
@@ -146,6 +148,7 @@ export const MarkdownPreview = ({
         </Box>
         <CommentMargin
           inspectedId={preview.inspectedId}
+          wideLayout={wideLayout}
           inspectComment={preview.inspectComment}
           previewRef={previewRef}
           deleted={deletedCommentsByLine}
