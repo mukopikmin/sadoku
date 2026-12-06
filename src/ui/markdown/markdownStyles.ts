@@ -105,9 +105,7 @@ export const markdownStyles = `
     column-gap: var(--chakra-spacing-3);
   }
 
-  .margin-heading, .margin-card-group { grid-area: 1 / 1; align-self: start; }
-  .margin-heading { display: flex; align-items: center; gap: var(--chakra-spacing-2); }
-  .margin-card-group { min-width: 0; scroll-margin-block: 6rem; }
+  .margin-card-group { grid-area: 1 / 1; align-self: start; min-width: 0; scroll-margin-block: 6rem; }
   .margin-marker {
     position: absolute;
     inset-inline-start: 0;

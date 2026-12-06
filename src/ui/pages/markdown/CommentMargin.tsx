@@ -3,7 +3,6 @@ import {
   Button,
   Dialog,
   Flex,
-  Heading,
   Portal,
   Stack,
   useBreakpointValue,
@@ -75,11 +74,6 @@ export const CommentMargin = memo(function CommentMargin({
       ref={marginRef}
       className="comment-margin"
     >
-      {desktop && (
-        <Heading as="h2" size="sm" className="margin-heading">
-          Comments
-        </Heading>
-      )}
       {locations.map(
         ({ line, key, removed, markerTop, cardTop, composing, anchor }) => {
           const comments = commentsAt(line, removed);

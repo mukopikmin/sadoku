@@ -38,8 +38,8 @@ describe("MarkdownPreview comments", () => {
     });
     expect(marker.textContent?.trim()).toBe("");
     expect(
-      within(margin).getByRole("heading", { name: /^Comments$/ }),
-    ).not.toBeNull();
+      within(margin).queryByRole("heading", { name: /^Comments$/ }),
+    ).toBeNull();
     expect(within(margin).queryByText("Reviewer")).toBeNull();
     const body = within(margin).getByText(comment.body);
     expect(container.querySelector(".markdown-preview")?.contains(body)).toBe(

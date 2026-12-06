@@ -32,10 +32,7 @@ export function useCommentMarginLayout(
         `${commentableBlockSelector}, :scope > .document-diff-deletion`,
       );
       const origin = margin.getBoundingClientRect().top;
-      const heading = margin.querySelector("h2");
-      let cardBottom = heading
-        ? heading.getBoundingClientRect().bottom - origin + 12
-        : 0;
+      let cardBottom = 0;
       let markerBottom = 0;
       const next: Location[] = [];
       for (const block of blocks) {
@@ -90,7 +87,7 @@ export function useCommentMarginLayout(
     observer.observe(preview);
     for (const element of [
       ...preview.children,
-      ...margin.querySelectorAll("h2, [data-margin-card], [data-marker]"),
+      ...margin.querySelectorAll("[data-margin-card], [data-marker]"),
     ])
       observer.observe(element);
     return () => observer.disconnect();
