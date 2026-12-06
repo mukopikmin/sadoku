@@ -8,7 +8,6 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { Bot, UserRound } from "lucide-react";
 import { useState } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import type { Comment } from "../../models/comment";
@@ -52,7 +51,6 @@ export const CommentItem = ({
     onUpdateReply,
   } = actions;
   const inMargin = variant === "margin";
-  const AuthorIcon = comment.author.type === "bot" ? Bot : UserRound;
   const [repliesExpanded, setRepliesExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const {
@@ -74,22 +72,6 @@ export const CommentItem = ({
       >
         <Stack gap="4" position="relative">
           <Stack gap="2">
-            {inMargin && (
-              <Flex align="center" gap="2" pr="8" fontSize="xs">
-                <AuthorIcon size={16} aria-hidden="true" />
-                <Text fontWeight="semibold">
-                  {comment.author.type === "bot" ? "Bot" : "Reviewer"}
-                </Text>
-                <Text asChild color="fg.muted">
-                  <time dateTime={comment.createdAt}>
-                    {new Date(comment.createdAt).toLocaleTimeString(undefined, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </time>
-                </Text>
-              </Flex>
-            )}
             <Text color="fg.muted" fontSize="xs" fontWeight="normal" pr="8">
               <span>#{comment.id}</span> ·{" "}
               {onOpenDocument ? (
@@ -106,11 +88,22 @@ export const CommentItem = ({
               ) : (
                 <span>{lineLabel}</span>
               )}
+              {inMargin && (
+                <>
+                  {" · "}
+                  <time dateTime={comment.createdAt}>
+                    {new Date(comment.createdAt).toLocaleTimeString(undefined, {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                </>
+              )}
             </Text>
-            {((!inMargin && comment.author.type === "bot") ||
+            {(comment.author.type === "bot" ||
               (showState && comment.state !== "active")) && (
               <Flex align="center" gap="1.5" pr="8">
-                {!inMargin && comment.author.type === "bot" && (
+                {comment.author.type === "bot" && (
                   <Badge colorPalette="purple" variant="subtle">
                     Bot
                   </Badge>

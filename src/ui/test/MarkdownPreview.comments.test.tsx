@@ -34,8 +34,13 @@ describe("MarkdownPreview comments", () => {
     ]);
     const margin = screen.getByRole("complementary", { name: "Comments" });
     const marker = within(margin).getByRole("button", {
-      name: "Show comment #42 on lines 3-5",
+      name: "Show comments on lines 3-5",
     });
+    expect(marker.textContent?.trim()).toBe("");
+    expect(
+      within(margin).getByRole("heading", { name: /^Comments$/ }),
+    ).not.toBeNull();
+    expect(within(margin).queryByText("Reviewer")).toBeNull();
     const body = within(margin).getByText(comment.body);
     expect(container.querySelector(".markdown-preview")?.contains(body)).toBe(
       false,
@@ -107,7 +112,7 @@ describe("MarkdownPreview comments", () => {
       renderMarkdown("# Title\n\nBody", [comment]);
       expect(screen.queryByText(comment.body)).toBeNull();
       fireEvent.click(
-        screen.getByRole("button", { name: "Show comment #42 on line 3" }),
+        screen.getByRole("button", { name: "Show comments on line 3" }),
       );
       const panel = await screen.findByRole("dialog", { name: "Comments" });
       expect(within(panel).getByText(comment.body)).not.toBeNull();

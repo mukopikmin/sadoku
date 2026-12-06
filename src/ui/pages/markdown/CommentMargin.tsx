@@ -1,5 +1,4 @@
 import {
-  Badge,
   Box,
   Button,
   Dialog,
@@ -9,6 +8,7 @@ import {
   Stack,
   useBreakpointValue,
 } from "@chakra-ui/react";
+import { MessageSquare } from "lucide-react";
 import { memo, useEffect, useId, useRef, type RefObject } from "react";
 import type { StaleComment, UnresolvedComment } from "../../models/comment";
 import { CommentItem } from "../../components/comments/CommentItem";
@@ -58,11 +58,6 @@ export const CommentMargin = memo(function CommentMargin({
     removed: boolean,
   ): readonly UnresolvedComment[] =>
     (removed ? deleted : commentsByLine).get(line) ?? [];
-  const count = locations.reduce(
-    (n, loc) => n + commentsAt(loc.line, loc.removed).length,
-    0,
-  );
-
   const inspectedAnchor = locations.find((location) =>
     commentsAt(location.line, location.removed).some(
       (comment) => comment.id === inspectedId,
@@ -82,7 +77,7 @@ export const CommentMargin = memo(function CommentMargin({
     >
       {desktop && (
         <Heading as="h2" size="sm" className="margin-heading">
-          Comments <Badge variant="subtle">{count}</Badge>
+          Comments
         </Heading>
       )}
       {locations.map(
@@ -158,7 +153,7 @@ export const CommentMargin = memo(function CommentMargin({
                   className="margin-marker"
                   data-marker={key}
                   aria-controls={desktop || open ? panelId : undefined}
-                  aria-label={`Show comment #${first.id} on ${formatRangeLabel(first)}`}
+                  aria-label={`Show comments on ${removed ? "former " : ""}${formatRangeLabel(first)}`}
                   style={{ top: markerTop }}
                   onClick={() => {
                     inspectComment(first.id);
@@ -168,10 +163,7 @@ export const CommentMargin = memo(function CommentMargin({
                         ?.scrollIntoView?.({ block: "nearest" });
                   }}
                 >
-                  <Box as="span" truncate>
-                    {first.id}
-                    {comments.length > 1 && ` +${comments.length - 1}`}
-                  </Box>
+                  <MessageSquare aria-hidden="true" />
                 </Button>
               )}
               {desktop ? (
