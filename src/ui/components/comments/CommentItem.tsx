@@ -66,8 +66,8 @@ export const CommentItem = ({
     <>
       {showSource && <CommentSourcePreview comment={comment} />}
       <Box
-        borderLeftColor="accent"
-        borderLeftWidth="3px"
+        borderLeftColor={inMargin ? undefined : "accent"}
+        borderLeftWidth={inMargin ? undefined : "3px"}
         className="comment-root-thread"
         pl="3"
         py="2"
