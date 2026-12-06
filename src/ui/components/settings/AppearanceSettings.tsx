@@ -150,7 +150,7 @@ export const AppearanceSettings = ({
       <LayoutSwitch
         checked={inlineComments}
         label="Inline comments"
-        description="Show review comments below the passages they refer to"
+        description="Always show comments below the text. When off, comments appear beside the text if there is room and below it otherwise."
         onChange={onInlineCommentsChange}
       />
       <Flex alignItems="center" justifyContent="space-between" gap="4">
