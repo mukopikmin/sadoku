@@ -2,7 +2,7 @@ import {
   Box,
   Button,
   Dialog,
-  Flex,
+  CloseButton,
   Portal,
   Stack,
   useBreakpointValue,
@@ -181,54 +181,44 @@ export const CommentMargin = memo(function CommentMargin({
                   {cards}
                 </Box>
               ) : (
-                open && (
-                  <Dialog.Root
-                    open
-                    placement="bottom"
-                    onOpenChange={({ open }) => {
-                      if (!open) onCloseCommentForm();
-                    }}
-                    initialFocusEl={() =>
-                      document
-                        .getElementById(panelId)
-                        ?.querySelector("textarea") ?? null
-                    }
-                    finalFocusEl={() =>
-                      marginRef.current?.querySelector(
-                        `[data-marker="${key}"]`,
-                      ) ?? null
-                    }
-                  >
-                    <Portal>
-                      <Dialog.Backdrop />
-                      <Dialog.Positioner>
-                        <Dialog.Content
-                          id={panelId}
-                          maxH="70dvh"
-                          overflowY="auto"
-                        >
-                          <Dialog.Header>
-                            <Flex
-                              justify="space-between"
-                              align="center"
-                              w="full"
-                            >
-                              <Dialog.Title>
-                                {composing ? "Add comment" : "Comments"}
-                              </Dialog.Title>
-                              <Dialog.CloseTrigger asChild>
-                                <Button size="xs" variant="ghost">
-                                  Close
-                                </Button>
-                              </Dialog.CloseTrigger>
-                            </Flex>
-                          </Dialog.Header>
-                          <Dialog.Body>{cards}</Dialog.Body>
-                        </Dialog.Content>
-                      </Dialog.Positioner>
-                    </Portal>
-                  </Dialog.Root>
-                )
+                <Dialog.Root
+                  open={open}
+                  ids={{ content: panelId }}
+                  lazyMount
+                  unmountOnExit
+                  placement="center"
+                  scrollBehavior="inside"
+                  onOpenChange={({ open }) => {
+                    if (!open) onCloseCommentForm();
+                  }}
+                  initialFocusEl={() =>
+                    document
+                      .getElementById(panelId)
+                      ?.querySelector("textarea") ?? null
+                  }
+                  finalFocusEl={() =>
+                    marginRef.current?.querySelector(
+                      `[data-marker="${key}"]`,
+                    ) ?? null
+                  }
+                >
+                  <Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                      <Dialog.Content>
+                        <Dialog.Header>
+                          <Dialog.Title>
+                            {composing ? "Add comment" : "Comments"}
+                          </Dialog.Title>
+                        </Dialog.Header>
+                        <Dialog.Body>{cards}</Dialog.Body>
+                        <Dialog.CloseTrigger asChild>
+                          <CloseButton aria-label="Close" size="sm" />
+                        </Dialog.CloseTrigger>
+                      </Dialog.Content>
+                    </Dialog.Positioner>
+                  </Portal>
+                </Dialog.Root>
               )}
             </Box>
           );

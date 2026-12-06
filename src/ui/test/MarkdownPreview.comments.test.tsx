@@ -124,12 +124,23 @@ describe("MarkdownPreview comments", () => {
         throw new Error("Expected an active comment");
       renderMarkdown("# Title\n\nBody", [comment]);
       expect(screen.queryByText(comment.body)).toBeNull();
-      fireEvent.click(
-        screen.getByRole("button", { name: "Show comments on line 3" }),
-      );
+      const marker = screen.getByRole("button", {
+        name: "Show comments on line 3",
+      });
+      marker.focus();
+      fireEvent.click(marker);
       const panel = await screen.findByRole("dialog", { name: "Comments" });
       expect(within(panel).getByText(comment.body)).not.toBeNull();
       fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(document.activeElement).toBe(marker);
+      });
+      fireEvent.click(marker);
+      fireEvent.keyDown(
+        await screen.findByRole("dialog", { name: "Comments" }),
+        { key: "Escape" },
+      );
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     } finally {
       spy.mockRestore();
