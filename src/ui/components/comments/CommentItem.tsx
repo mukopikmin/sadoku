@@ -8,10 +8,10 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { Bot } from "lucide-react";
 import { useState } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import type { Comment } from "../../models/comment";
+import { BotCommentHeader, CommentTimestamp } from "./BotCommentHeader";
 import { CommentActionMenu } from "./CommentActionMenu";
 import { CommentEditor } from "./CommentEditor";
 import { CommentMarkdown } from "./CommentMarkdown";
@@ -53,7 +53,6 @@ export const CommentItem = ({
   } = actions;
   const inMargin = variant === "margin";
   const isBot = comment.author.type === "bot";
-  const showBotHeader = inMargin && isBot;
   const [repliesExpanded, setRepliesExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const {
@@ -62,15 +61,6 @@ export const CommentItem = ({
     runAction,
   } = useCommentActionState();
   const isDisabled = disabled || actionState.status === "pending";
-
-  const timestamp = inMargin && (
-    <time dateTime={comment.createdAt}>
-      {new Date(comment.createdAt).toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      })}
-    </time>
-  );
 
   const content = (
     <>
@@ -84,15 +74,7 @@ export const CommentItem = ({
       >
         <Stack gap="4" position="relative">
           <Stack gap="2">
-            {showBotHeader && (
-              <Flex align="center" gap="2" pr="8" fontSize="xs">
-                <Bot size={16} aria-hidden="true" />
-                <Text fontWeight="semibold">Bot</Text>
-                <Text asChild color="fg.muted">
-                  {timestamp}
-                </Text>
-              </Flex>
-            )}
+            {isBot && <BotCommentHeader createdAt={comment.createdAt} />}
             <Text color="fg.muted" fontSize="xs" fontWeight="normal" pr="8">
               <span>#{comment.id}</span> ·{" "}
               {onOpenDocument ? (
@@ -109,21 +91,15 @@ export const CommentItem = ({
               ) : (
                 <span>{lineLabel}</span>
               )}
-              {inMargin && !showBotHeader && (
+              {inMargin && !isBot && (
                 <>
                   {" · "}
-                  {timestamp}
+                  <CommentTimestamp createdAt={comment.createdAt} />
                 </>
               )}
             </Text>
-            {((isBot && !showBotHeader) ||
-              (showState && comment.state !== "active")) && (
+            {showState && comment.state !== "active" && (
               <Flex align="center" gap="1.5" pr="8">
-                {isBot && !showBotHeader && (
-                  <Badge colorPalette="purple" variant="subtle">
-                    Bot
-                  </Badge>
-                )}
                 {showState && comment.state === "resolved" && (
                   <Badge colorPalette="yellow" variant="outline">
                     Resolved

@@ -1,5 +1,4 @@
 import {
-  Badge,
   Box,
   Flex,
   Icon,
@@ -12,6 +11,7 @@ import { CornerDownRight, Ellipsis } from "lucide-react";
 import { useReplyItem } from "./useReplyItem";
 import { ConfirmDialog } from "../ConfirmDialog";
 import type { CommentReply } from "../../models/comment";
+import { BotCommentHeader } from "./BotCommentHeader";
 import { CommentForm } from "./CommentForm";
 import { CommentMarkdown } from "./CommentMarkdown";
 import type {
@@ -82,23 +82,10 @@ export const ReplyItem = ({
         <CornerDownRight aria-hidden="true" />
       </Icon>
       {reply.author.type === "bot" && (
-        <Flex
-          align="center"
-          gap="2"
-          color="fg.muted"
-          fontSize="xs"
-          fontWeight="semibold"
-          pr="8"
-        >
-          <Badge colorPalette="purple" variant="subtle">
-            Bot
-          </Badge>
-          {reply.reviewRequested && (
-            <Badge colorPalette="blue" variant="subtle">
-              Review requested
-            </Badge>
-          )}
-        </Flex>
+        <BotCommentHeader
+          createdAt={reply.createdAt}
+          reviewRequested={reply.reviewRequested}
+        />
       )}
       {!isEditing && (
         <Flex position="absolute" right="0" top="0">

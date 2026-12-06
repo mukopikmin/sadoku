@@ -141,7 +141,9 @@ describe("CommentItem", () => {
     );
     const header = screen.getByText("Bot").parentElement;
     expect(header?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-    expect(header?.querySelector("time")?.dateTime).toBe(comment.createdAt);
+    expect(header?.parentElement?.querySelector("time")?.dateTime).toBe(
+      comment.createdAt,
+    );
   });
 
   it("expands overflowing source previews independently", async () => {
