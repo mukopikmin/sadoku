@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -216,6 +217,13 @@ func TestConnectWorkflow(t *testing.T) {
 			if err != nil || len(tags.Msg.Tags) != 1 {
 				t.Fatalf("tags %v %v", tags, err)
 			}
+			duplicateTag := &pb.TagReference{Reference: &pb.TagReference_Id{Id: tags.Msg.Tags[0].Id}}
+			_, err = client.ReplaceDocumentTags(ctx, connect.NewRequest(&pb.ReplaceDocumentTagsRequest{
+				DocumentId: id, Tags: slices.Repeat([]*pb.TagReference{duplicateTag}, 21),
+			}))
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("accepted 21 tag references: %v", err)
+			}
 			_, err = client.UpdateTag(ctx, connect.NewRequest(&pb.UpdateTagRequest{Id: tags.Msg.Tags[0].Id, Name: "Done", BackgroundColor: "#abcdef"}))
 			if err != nil {
 				t.Fatal(err)
@@ -240,9 +248,15 @@ func TestConnectWorkflow(t *testing.T) {
 			if err != nil || settings.Msg.GetTheme() != "dark" || settings.Msg.FontScale != 1.1 {
 				t.Fatalf("settings %v %v", settings, err)
 			}
-			newDoc, err := client.CreateDocument(ctx, connect.NewRequest(&pb.CreateDocumentRequest{Filename: "new", Title: "Custom"}))
+			newDoc, err := client.CreateDocument(ctx, connect.NewRequest(&pb.CreateDocumentRequest{Filename: "new", Title: "Custom\r\n"}))
 			if err != nil || newDoc.Msg.RelativePath != "new.md" || newDoc.Msg.GetDisplayTitle() != "Custom" {
 				t.Fatalf("new doc %v %v", newDoc, err)
+			}
+			_, err = client.UpdateDocumentTitle(ctx, connect.NewRequest(&pb.UpdateDocumentTitleRequest{
+				DocumentId: newDoc.Msg.Id, Title: "Changed\r\n",
+			}))
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("title update accepted a trailing newline: %v", err)
 			}
 			_, err = client.GetDocument(ctx, connect.NewRequest(&pb.GetDocumentRequest{DocumentId: ^uint64(0)}))
 			if connect.CodeOf(err) != connect.CodeInvalidArgument && connect.CodeOf(err) != connect.CodeNotFound {
