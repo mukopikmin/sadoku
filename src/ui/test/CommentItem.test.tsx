@@ -129,6 +129,21 @@ describe("CommentItem", () => {
     expect(rootThread.contains(screen.getByText("Comment"))).toBe(true);
   });
 
+  it("shows a Bot header with its timestamp in the margin", () => {
+    const comment = createComment({ author: { type: "bot" } });
+    render(
+      <CommentItem
+        actions={createCommentActions()}
+        comment={comment}
+        lineLabel="Line 3"
+        variant="margin"
+      />,
+    );
+    const header = screen.getByText("Bot").parentElement;
+    expect(header?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(header?.querySelector("time")?.dateTime).toBe(comment.createdAt);
+  });
+
   it("expands overflowing source previews independently", async () => {
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
       function () {
