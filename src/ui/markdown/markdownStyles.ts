@@ -162,7 +162,7 @@ export const markdownStyles = `
     border-radius: var(--chakra-radii-md);
     padding: var(--chakra-spacing-2);
   }
-  .margin-comment[data-selected] { border-color: var(--chakra-colors-selection-comment); }
+  .margin-card-group .margin-comment[data-selected] { border-color: var(--chakra-colors-selection-comment); }
   .margin-marker[data-comment-navigation-current] { outline: 2px solid var(--chakra-colors-accent); }
 
   .markdown-range-highlights {

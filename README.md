@@ -45,7 +45,7 @@ Run `sadoku --help` for all commands and options.
   Comments appear in the right margin when space is available. **Wide layout**
   uses the full window for the document and comments. Select a comment icon
   to find its card, or select the card’s line number to return to the passage.
-  When the margin is too narrow, the icon opens a bottom panel.
+  When the margin is too narrow, the icon opens a modal.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. Remote documents are read-only.
 - Directory previews let you browse and create Markdown files. Use **Search
