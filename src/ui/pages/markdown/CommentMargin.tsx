@@ -1,12 +1,4 @@
-import {
-  Box,
-  Button,
-  Dialog,
-  CloseButton,
-  Portal,
-  Stack,
-  useBreakpointValue,
-} from "@chakra-ui/react";
+import { Box, Button, Stack } from "@chakra-ui/react";
 import { MessageSquare } from "lucide-react";
 import { memo, useEffect, useId, useRef, type RefObject } from "react";
 import type { StaleComment, UnresolvedComment } from "../../models/comment";
@@ -23,28 +15,16 @@ export const CommentMargin = memo(function CommentMargin({
   deleted,
   inspectComment,
   inspectedId,
-  wideLayout,
 }: {
   previewRef: RefObject<HTMLElement | null>;
   deleted: ReadonlyMap<number, StaleComment[]>;
   inspectedId?: number;
-  wideLayout: boolean;
   inspectComment: (id: number) => void;
 }) {
-  const {
-    actions,
-    commentsByLine,
-    activeRange,
-    actionLine,
-    selectedRange,
-    onCloseCommentForm,
-  } = useCommentRenderingContext();
+  const { actions, commentsByLine, activeRange, actionLine, selectedRange } =
+    useCommentRenderingContext();
   const marginRef = useRef<HTMLElement>(null);
   const prefix = useId();
-  const desktop = useBreakpointValue(
-    { base: false, lg: wideLayout, "2xl": true },
-    { fallback: "2xl" },
-  );
   const locations = useCommentMarginLayout(
     previewRef,
     marginRef,
@@ -79,13 +59,12 @@ export const CommentMargin = memo(function CommentMargin({
           const comments = commentsAt(line, removed);
           const first = comments[0];
           const inspected = comments.find((c) => c.id === inspectedId);
-          const hideMarker = Boolean(desktop && inspected);
+          const hideMarker = Boolean(inspected);
           const panelId = `${prefix}-${key}`;
           const select = (comment: UnresolvedComment) => {
             inspectComment(comment.id);
-            if (desktop) anchor.scrollIntoView?.({ block: "nearest" });
+            anchor.scrollIntoView?.({ block: "nearest" });
           };
-          const open = Boolean(inspected || composing);
           const cards = (
             <Stack gap="2">
               {comments.map((comment) => (
@@ -112,19 +91,13 @@ export const CommentMargin = memo(function CommentMargin({
                     actions={actions}
                     comment={comment}
                     variant="margin"
-                    collapseReplies={desktop}
+                    collapseReplies
                     lineLabel={
                       removed
                         ? `Previously ${formatRangeLabel(comment)}`
                         : formatRangeLabel(comment).replace("line", "Line")
                     }
-                    onOpenDocument={() => {
-                      if (desktop) select(comment);
-                      else {
-                        onCloseCommentForm();
-                        anchor.scrollIntoView?.({ block: "nearest" });
-                      }
-                    }}
+                    onOpenDocument={() => select(comment)}
                     showState={removed}
                   />
                 </Box>
@@ -148,7 +121,7 @@ export const CommentMargin = memo(function CommentMargin({
                   colorPalette={inspected ? "orange" : "gray"}
                   className="margin-marker"
                   data-marker={key}
-                  aria-controls={desktop || open ? panelId : undefined}
+                  aria-controls={panelId}
                   aria-label={`Show comments on ${removed ? "former " : ""}${formatRangeLabel(first)}`}
                   aria-hidden={hideMarker || undefined}
                   tabIndex={hideMarker ? -1 : undefined}
@@ -157,70 +130,27 @@ export const CommentMargin = memo(function CommentMargin({
                     visibility: hideMarker ? "hidden" : undefined,
                   }}
                   onClick={(event) => {
-                    if (desktop) {
-                      const panel = document.getElementById(panelId);
-                      if (document.activeElement === event.currentTarget) {
-                        panel?.focus({ preventScroll: true });
-                      }
-                      panel?.scrollIntoView?.({ block: "nearest" });
+                    const panel = document.getElementById(panelId);
+                    if (document.activeElement === event.currentTarget) {
+                      panel?.focus({ preventScroll: true });
                     }
+                    panel?.scrollIntoView?.({ block: "nearest" });
                     inspectComment(first.id);
                   }}
                 >
                   <MessageSquare aria-hidden="true" />
                 </Button>
               )}
-              {desktop ? (
-                <Box
-                  className="margin-card-group"
-                  data-margin-card={key}
-                  data-expanded={hideMarker || undefined}
-                  tabIndex={-1}
-                  id={panelId}
-                  style={{ marginTop: cardTop }}
-                >
-                  {cards}
-                </Box>
-              ) : (
-                <Dialog.Root
-                  open={open}
-                  ids={{ content: panelId }}
-                  lazyMount
-                  unmountOnExit
-                  placement="center"
-                  scrollBehavior="inside"
-                  onOpenChange={({ open }) => {
-                    if (!open) onCloseCommentForm();
-                  }}
-                  initialFocusEl={() =>
-                    document
-                      .getElementById(panelId)
-                      ?.querySelector("textarea") ?? null
-                  }
-                  finalFocusEl={() =>
-                    marginRef.current?.querySelector(
-                      `[data-marker="${key}"]`,
-                    ) ?? null
-                  }
-                >
-                  <Portal>
-                    <Dialog.Backdrop />
-                    <Dialog.Positioner>
-                      <Dialog.Content>
-                        <Dialog.Header>
-                          <Dialog.Title>
-                            {composing ? "Add comment" : "Comments"}
-                          </Dialog.Title>
-                        </Dialog.Header>
-                        <Dialog.Body>{cards}</Dialog.Body>
-                        <Dialog.CloseTrigger asChild>
-                          <CloseButton aria-label="Close" size="sm" />
-                        </Dialog.CloseTrigger>
-                      </Dialog.Content>
-                    </Dialog.Positioner>
-                  </Portal>
-                </Dialog.Root>
-              )}
+              <Box
+                className="margin-card-group"
+                data-margin-card={key}
+                data-expanded={hideMarker || undefined}
+                tabIndex={-1}
+                id={panelId}
+                style={{ marginTop: cardTop }}
+              >
+                {cards}
+              </Box>
             </Box>
           );
         },

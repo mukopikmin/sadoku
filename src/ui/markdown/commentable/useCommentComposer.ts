@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import { errorMessage } from "../../models/uiState";
 import type { CommentRange } from "./commentRanges";
@@ -7,6 +7,26 @@ import { useCommentRenderingContext } from "./commentRendering";
 type ComposerState =
   | { status: "editing" | "saving"; draft: string }
   | { status: "error"; draft: string; message: string };
+
+const emptyDraft: ComposerState = { status: "editing", draft: "" };
+
+// Keep drafts and pending requests with the preview when the form moves.
+export const createCommentDrafts = () => {
+  const drafts = new Map<number, ComposerState>();
+  const listeners = new Set<() => void>();
+  return {
+    get: (line: number) => drafts.get(line) ?? emptyDraft,
+    set: (line: number, state: ComposerState) => {
+      if (state.status === "editing" && !state.draft) drafts.delete(line);
+      else drafts.set(line, state);
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
 
 type Options = {
   actions: CommentActions;
@@ -33,41 +53,35 @@ export const useCommentComposer = ({
   onCloseCommentForm,
 }: Options) => {
   const { markdown, drafts } = useCommentRenderingContext();
-  const [state, setState] = useState<ComposerState>(() => ({
-    status: "editing",
-    draft: drafts?.get(sourceRange.startLine) ?? "",
-  }));
-  const pending = useRef(false);
+  if (!drafts) throw new Error("Missing comment drafts.");
+  const line = sourceRange.startLine;
+  const getState = () => drafts.get(line);
+  const state = useSyncExternalStore(drafts.subscribe, getState, getState);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingRange = activeRange ?? selectedRange ?? sourceRange;
   const change = (draft: string) => {
-    if (pending.current) return;
-    if (draft) drafts?.set(sourceRange.startLine, draft);
-    else drafts?.delete(sourceRange.startLine);
-    setState({ status: "editing", draft });
+    if (getState().status === "saving") return;
+    drafts.set(line, { status: "editing", draft });
   };
   const create = async () => {
-    const body = state.draft.trim();
-    if (!body || pending.current) return;
-    pending.current = true;
-    setState({ status: "saving", draft: state.draft });
+    const current = getState();
+    const body = current.draft.trim();
+    if (!body || current.status === "saving") return;
+    drafts.set(line, { status: "saving", draft: current.draft });
     try {
       await actions.onCreateComment(
         pendingRange.startLine,
         body,
         pendingRange.endLine,
       );
-      drafts?.delete(sourceRange.startLine);
-      setState({ status: "editing", draft: "" });
+      drafts.set(line, emptyDraft);
       onCloseCommentForm();
     } catch (error) {
-      setState({
+      drafts.set(line, {
         status: "error",
-        draft: state.draft,
+        draft: current.draft,
         message: errorMessage(error),
       });
-    } finally {
-      pending.current = false;
     }
   };
   return {
@@ -77,7 +91,7 @@ export const useCommentComposer = ({
     change,
     create,
     insertSuggestion: () => {
-      if (pending.current) return;
+      if (getState().status === "saving") return;
       const selected = markdown
         .split(/\r?\n/)
         .slice(pendingRange.startLine - 1, pendingRange.endLine)

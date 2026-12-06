@@ -119,56 +119,28 @@ export const markdownStyles = `
   }
   .review-layout:not([data-wide-review]) > .comment-margin {
     justify-self: start;
-    margin-inline-start: calc(100% + .25rem);
-    inline-size: 1.75rem;
+    margin-inline-start: calc(100% + 4rem);
+    /* Available space to the right of the centered column after the gap and outer margin. */
+    inline-size: min(22rem, calc((100vi - var(--preview-max-width)) / 2 - 2.5rem));
   }
 
   .review-layout[data-wide-review] {
-    grid-template-columns: minmax(0, 1fr) 2.5rem;
-    column-gap: var(--chakra-spacing-3);
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 29%);
+    column-gap: 4.5rem;
+  }
+  .review-layout[data-wide-review] > .document-paper {
+    background: var(--chakra-colors-canvas);
+    border: 1px solid var(--chakra-colors-border-muted);
+    border-radius: var(--chakra-radii-md);
+    padding: clamp(1.25rem, 2.4vw, 2.5rem);
   }
 
   .margin-card-group { grid-area: 1 / 1; align-self: start; min-width: 0; scroll-margin-block: 6rem; }
   .margin-card-group[data-expanded] { margin-inline-start: -2.5rem; }
   .margin-marker {
     position: absolute;
-    inset-inline-start: 0;
+    inset-inline-end: calc(100% + .5rem);
     scroll-margin-block: 6rem;
-  }
-  .review-layout:not([data-wide-review]) .margin-marker {
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    padding-inline: var(--chakra-spacing-1);
-  }
-
-  @media (min-width: 64rem) {
-    .review-layout[data-wide-review] {
-      grid-template-columns: minmax(0, 1fr) minmax(19rem, 29%);
-      column-gap: 4.5rem;
-    }
-    .review-layout[data-wide-review] > .document-paper {
-      background: var(--chakra-colors-canvas);
-      border: 1px solid var(--chakra-colors-border-muted);
-      border-radius: var(--chakra-radii-md);
-      padding: clamp(1.25rem, 2.4vw, 2.5rem);
-    }
-    .review-layout[data-wide-review] .margin-marker {
-      inset-inline-start: auto;
-      inset-inline-end: calc(100% + .5rem);
-    }
-  }
-
-  @media (min-width: 96rem) {
-    .review-layout:not([data-wide-review]) > .comment-margin {
-      margin-inline-start: calc(100% + 4rem);
-      /* Available space to the right of the centered column after the gap and outer margin. */
-      inline-size: min(22rem, calc((100vi - var(--preview-max-width)) / 2 - 2.5rem));
-    }
-    .review-layout:not([data-wide-review]) .margin-marker {
-      inset-inline-start: auto;
-      inset-inline-end: calc(100% + .5rem);
-      max-inline-size: 3rem;
-    }
   }
 
   .markdown-preview[data-inspecting-comment] .markdown-range-highlight-selection {

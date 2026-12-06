@@ -7,6 +7,7 @@ import {
 } from "../../markdown/commentable/commentRanges";
 import type { CommentRenderingContextValue } from "../../markdown/commentable/commentRendering";
 import { useCommentableBlockLayout } from "../../markdown/commentable/useCommentableBlockLayout";
+import { createCommentDrafts } from "../../markdown/commentable/useCommentComposer";
 import { useCommentSelection } from "../../markdown/commentable/useCommentSelection";
 import { useMermaidRendering } from "../../markdown/useMermaidRendering";
 import { useHeadingHashNavigation } from "../../markdown/useHeadingHashNavigation";
@@ -51,7 +52,7 @@ export const useMarkdownPreview = ({
   const [raw, setRaw] = useState<
     { status: "closed" } | { status: "open"; range: CommentRange }
   >({ status: "closed" });
-  const [drafts] = useState(() => new Map<number, string>());
+  const [drafts] = useState(createCommentDrafts);
   const selection = useCommentSelection();
   const {
     closeCommentForm,

@@ -42,10 +42,10 @@ it("keeps drafts across Markdown and diff updates", () => {
     { initialProps: { previousMarkdown: undefined as string | undefined } },
   );
   const drafts = result.current.commentRenderingContext.drafts!;
-  drafts.set(2, "Keep this unfinished comment");
+  drafts.set(2, { status: "editing", draft: "Keep this unfinished comment" });
   rerender({ previousMarkdown: "Old text" });
   expect(result.current.commentRenderingContext.drafts).toBe(drafts);
-  expect(result.current.commentRenderingContext.drafts?.get(2)).toBe(
+  expect(result.current.commentRenderingContext.drafts?.get(2).draft).toBe(
     "Keep this unfinished comment",
   );
 });

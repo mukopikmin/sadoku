@@ -1,4 +1,4 @@
-import { Box, DataList } from "@chakra-ui/react";
+import { Box, DataList, useBreakpointValue } from "@chakra-ui/react";
 import { type ReactNode, type RefObject } from "react";
 import type { UrlTransform } from "react-markdown";
 import type { CommentActions } from "../../api/commentActions";
@@ -34,7 +34,7 @@ export type MarkdownPreviewProps = {
 
 export const MarkdownPreview = ({
   linkedCommentId,
-  inlineComments = false,
+  inlineComments: preferInlineComments = false,
   actions,
   comments,
   documentPath,
@@ -45,6 +45,11 @@ export const MarkdownPreview = ({
   urlTransform,
   wideLayout = false,
 }: MarkdownPreviewProps) => {
+  const canShowMargin = useBreakpointValue(
+    { base: false, lg: wideLayout, "2xl": true },
+    { fallback: "2xl" },
+  );
+  const inlineComments = preferInlineComments || !canShowMargin;
   const preview = useMarkdownPreview({
     linkedCommentId,
     inlineComments,
@@ -156,7 +161,6 @@ export const MarkdownPreview = ({
         {!inlineComments && (
           <CommentMargin
             inspectedId={preview.inspectedId}
-            wideLayout={wideLayout}
             inspectComment={preview.inspectComment}
             previewRef={previewRef}
             deleted={deletedCommentsByLine}

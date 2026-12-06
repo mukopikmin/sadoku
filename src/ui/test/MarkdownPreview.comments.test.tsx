@@ -3,6 +3,7 @@ import { initializeMermaid } from "../markdown/mermaid";
 import type { ActiveComment } from "../models/comment";
 import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
 import {
+  act,
   createComment,
   createCommentActions,
   createCommentReply,
@@ -145,7 +146,9 @@ describe("MarkdownPreview comments", () => {
         theme: "default" as const,
       };
       const { rerender } = render(<MarkdownPreview {...props} />);
-      expect(screen.queryByText("Review this passage.")).toBeNull();
+      expect(
+        screen.getByText("Review this passage.").closest(".comment-thread"),
+      ).not.toBeNull();
       rerender(<MarkdownPreview {...props} wideLayout />);
       expect(
         within(
@@ -157,12 +160,29 @@ describe("MarkdownPreview comments", () => {
     }
   });
 
-  it("opens and closes the mobile thread from its marker", async () => {
-    const media = window.matchMedia;
-    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-      ...media(query),
-      matches: query.includes("0px") && !query.includes("1024"),
-    }));
+  it("shows narrow-screen replies inline and keeps a focused comment draft across resizes", () => {
+    const originalMatchMedia = window.matchMedia;
+    const wideEnough = new EventTarget();
+    let matches = false;
+    let railQuery = "";
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+      if (!/(1536px|96rem)/.test(query)) return originalMatchMedia(query);
+      railQuery = query;
+      return {
+        ...originalMatchMedia(query),
+        matches,
+        addEventListener: wideEnough.addEventListener.bind(wideEnough),
+        removeEventListener: wideEnough.removeEventListener.bind(wideEnough),
+      };
+    });
+    const resize = (next: boolean) => {
+      matches = next;
+      act(() =>
+        wideEnough.dispatchEvent(
+          Object.assign(new Event("change"), { media: railQuery, matches }),
+        ),
+      );
+    };
     try {
       const reply = createCommentReply({ body: "Visible reply." });
       const comment = createComment({
@@ -173,29 +193,27 @@ describe("MarkdownPreview comments", () => {
       if (comment.state !== "active")
         throw new Error("Expected an active comment");
       renderMarkdown("# Title\n\nBody", [comment]);
-      expect(screen.queryByText(comment.body)).toBeNull();
-      const marker = screen.getByRole("button", {
-        name: "Show comments on line 3",
-      });
-      marker.focus();
-      fireEvent.click(marker);
-      const panel = await screen.findByRole("dialog", { name: "Comments" });
-      expect(within(panel).getByText(comment.body)).not.toBeNull();
-      expect(within(panel).getByText(reply.body)).not.toBeNull();
       expect(
-        within(panel).queryByRole("button", { name: "1 reply" }),
+        screen.getByText(reply.body).closest(".comment-thread"),
+      ).not.toBeNull();
+      expect(
+        screen.queryByRole("complementary", { name: "Comments" }),
       ).toBeNull();
-      fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
-      await waitFor(() => {
-        expect(screen.queryByRole("dialog")).toBeNull();
-        expect(document.activeElement).toBe(marker);
-      });
-      fireEvent.click(marker);
-      fireEvent.keyDown(
-        await screen.findByRole("dialog", { name: "Comments" }),
-        { key: "Escape" },
-      );
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      fireEvent.click(screen.getByText("Body"));
+      fireEvent.click(screen.getByLabelText("Add comment on line 3"));
+      const getEditor = () =>
+        screen.getByRole<HTMLTextAreaElement>("textbox", {
+          name: "Comment body",
+        });
+      fireEvent.change(getEditor(), { target: { value: "Draft in progress" } });
+      resize(true);
+      expect(getEditor().closest(".comment-margin")).not.toBeNull();
+      expect(getEditor().value).toBe("Draft in progress");
+      expect(document.activeElement).toBe(getEditor());
+      resize(false);
+      expect(getEditor().closest(".comment-thread")).not.toBeNull();
+      expect(getEditor().value).toBe("Draft in progress");
+      expect(document.activeElement).toBe(getEditor());
     } finally {
       spy.mockRestore();
     }

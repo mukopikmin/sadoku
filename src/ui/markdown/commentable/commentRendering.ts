@@ -1,4 +1,5 @@
 import { createContext, useContext, type RefObject } from "react";
+import type { createCommentDrafts } from "./useCommentComposer";
 import type { CommentActions } from "../../api/commentActions";
 import type { ActiveComment, StaleComment } from "../../models/comment";
 import type { MarkdownElementProps } from "../markdownRenderers";
@@ -45,7 +46,7 @@ export type CommentControlProps = {
 
 export type CommentRenderingContextValue = CommentControlProps & {
   actionLine?: number;
-  drafts?: Map<number, string>;
+  drafts?: ReturnType<typeof createCommentDrafts>;
   inlineComments?: boolean;
   inlineDeletedComments?: ReadonlyMap<number, StaleComment[]>;
   commentsByLine: Map<number, ActiveComment[]>;
