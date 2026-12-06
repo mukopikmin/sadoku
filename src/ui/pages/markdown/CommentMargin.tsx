@@ -79,6 +79,7 @@ export const CommentMargin = memo(function CommentMargin({
           const comments = commentsAt(line, removed);
           const first = comments[0];
           const inspected = comments.find((c) => c.id === inspectedId);
+          const hideMarker = Boolean(desktop && inspected);
           const panelId = `${prefix}-${key}`;
           const select = (comment: UnresolvedComment) => {
             inspectComment(comment.id);
@@ -148,13 +149,21 @@ export const CommentMargin = memo(function CommentMargin({
                   data-marker={key}
                   aria-controls={desktop || open ? panelId : undefined}
                   aria-label={`Show comments on ${removed ? "former " : ""}${formatRangeLabel(first)}`}
-                  style={{ top: markerTop }}
-                  onClick={() => {
+                  aria-hidden={hideMarker || undefined}
+                  tabIndex={hideMarker ? -1 : undefined}
+                  style={{
+                    top: markerTop,
+                    visibility: hideMarker ? "hidden" : undefined,
+                  }}
+                  onClick={(event) => {
+                    if (desktop) {
+                      const panel = document.getElementById(panelId);
+                      if (document.activeElement === event.currentTarget) {
+                        panel?.focus({ preventScroll: true });
+                      }
+                      panel?.scrollIntoView?.({ block: "nearest" });
+                    }
                     inspectComment(first.id);
-                    if (desktop)
-                      document
-                        .getElementById(panelId)
-                        ?.scrollIntoView?.({ block: "nearest" });
                   }}
                 >
                   <MessageSquare aria-hidden="true" />
@@ -164,6 +173,8 @@ export const CommentMargin = memo(function CommentMargin({
                 <Box
                   className="margin-card-group"
                   data-margin-card={key}
+                  data-expanded={hideMarker || undefined}
+                  tabIndex={-1}
                   id={panelId}
                   style={{ marginTop: cardTop }}
                 >

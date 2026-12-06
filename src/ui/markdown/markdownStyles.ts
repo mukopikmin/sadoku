@@ -106,6 +106,7 @@ export const markdownStyles = `
   }
 
   .margin-card-group { grid-area: 1 / 1; align-self: start; min-width: 0; scroll-margin-block: 6rem; }
+  .margin-card-group[data-expanded] { margin-inline-start: -2.5rem; }
   .margin-marker {
     position: absolute;
     inset-inline-start: 0;

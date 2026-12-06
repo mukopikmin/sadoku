@@ -45,18 +45,31 @@ describe("MarkdownPreview comments", () => {
     expect(container.querySelector(".markdown-preview")?.contains(body)).toBe(
       false,
     );
+    const panel = document.getElementById(
+      marker.getAttribute("aria-controls")!,
+    );
+    marker.focus();
     fireEvent.click(marker);
+    expect(panel?.contains(body)).toBe(true);
+    expect(panel?.hasAttribute("data-expanded")).toBe(true);
+    expect(document.activeElement).toBe(panel);
     expect(
-      document
-        .getElementById(marker.getAttribute("aria-controls")!)
-        ?.contains(body),
-    ).toBe(true);
+      within(margin).queryByRole("button", {
+        name: "Show comments on lines 3-5",
+      }),
+    ).toBeNull();
     expect(
       container
         .querySelector(".markdown-range-highlight-selection")
         ?.getAttribute("data-start-line"),
     ).toBe("3");
     fireEvent.click(screen.getByRole("heading", { name: "Title" }));
+    expect(panel?.hasAttribute("data-expanded")).toBe(false);
+    expect(
+      within(margin).getByRole("button", {
+        name: "Show comments on lines 3-5",
+      }),
+    ).toBe(marker);
     fireEvent.click(
       within(margin).getByRole("button", {
         name: /Open comment 42 in document/,
