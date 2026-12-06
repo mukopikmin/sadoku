@@ -81,11 +81,9 @@ export const ReplyItem = ({
       >
         <CornerDownRight aria-hidden="true" />
       </Icon>
-      <CommentHeader
-        createdAt={reply.createdAt}
-        isBot={reply.author.type === "bot"}
-        reviewRequested={reply.reviewRequested}
-      />
+      {reply.author.type === "bot" && (
+        <CommentHeader isBot reviewRequested={reply.reviewRequested} />
+      )}
       {!isEditing && (
         <Flex position="absolute" right="1" top="1">
           <Menu.Root>

@@ -74,7 +74,7 @@ export const CommentItem = ({
       >
         <Stack gap="4" position="relative">
           <Stack gap="2">
-            <CommentHeader createdAt={comment.createdAt} isBot={isBot}>
+            <CommentHeader isBot={isBot}>
               <Text color="fg.muted" fontSize="xs" fontWeight="normal">
                 <span>#{comment.id}</span> ·{" "}
                 {onOpenDocument ? (

@@ -77,7 +77,7 @@ describe("ReplyItem", () => {
     expect(
       bot.parentElement?.querySelector('svg[aria-hidden="true"]'),
     ).not.toBeNull();
-    expect(card.querySelector("time")?.dateTime).toBeTruthy();
+    expect(card.querySelector("time")).toBeNull();
     expect(within(card).getByText("Review requested")).not.toBeNull();
     expect(
       within(card)

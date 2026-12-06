@@ -129,7 +129,7 @@ describe("CommentItem", () => {
     expect(rootThread.contains(screen.getByText("Comment"))).toBe(true);
   });
 
-  it("shows a Bot header with its timestamp in the margin", () => {
+  it("shows a Bot header in the margin without a timestamp", () => {
     const comment = createComment({ author: { type: "bot" } });
     render(
       <CommentItem
@@ -141,9 +141,7 @@ describe("CommentItem", () => {
     );
     const header = screen.getByText("Bot").parentElement;
     expect(header?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-    expect(screen.getByRole("article").querySelector("time")?.dateTime).toBe(
-      comment.createdAt,
-    );
+    expect(screen.getByRole("article").querySelector("time")).toBeNull();
   });
 
   it("expands overflowing source previews independently", async () => {
