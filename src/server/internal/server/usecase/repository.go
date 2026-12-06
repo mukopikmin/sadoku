@@ -15,6 +15,7 @@ type Repository interface {
 	InitializeSnapshot(context.Context, int64, string) error
 	SetTitle(context.Context, int64, *string) error
 	Snapshot(context.Context, int64) (*string, *string, error)
+	SaveCommentEdits(context.Context, int64, int64, *string, []model.CommentEdit) error
 	SaveComments(context.Context, int64, model.Comments) error
 	ReadComments(context.Context, int64) (model.Comments, error)
 	CommentProgress(context.Context, []int64) (map[int64]model.CommentProgress, error)

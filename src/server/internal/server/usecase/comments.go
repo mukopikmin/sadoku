@@ -13,30 +13,27 @@ type CommentAccess struct {
 	Read         func(context.Context) (model.Comments, error)
 	ReadMarkdown func(context.Context) (string, error)
 	Save         func(context.Context, model.Comments) error
+	SaveEdits    func(context.Context, int64, *string, []model.CommentEdit) error
 }
 
 func (access CommentAccess) load(ctx context.Context, readCurrent bool) (model.Comments, string, error) {
+	var markdown string
+	var sourceErr error
+	if readCurrent {
+		markdown, sourceErr = access.ReadMarkdown(ctx)
+		if sourceErr != nil && !os.IsNotExist(sourceErr) {
+			return model.Comments{}, "", sourceErr
+		}
+	}
+	// Read after source I/O so edits made while it was pending are included.
 	comments, err := access.Read(ctx)
 	if err != nil {
 		return model.Comments{}, "", err
 	}
-	markdown := ""
-	if readCurrent {
-		markdown, err = access.ReadMarkdown(ctx)
-		if err != nil && !os.IsNotExist(err) {
-			return model.Comments{}, "", err
-		}
-		// A comment may have changed while the file/network read was pending.
-		var commentErr error
-		comments, commentErr = access.Read(ctx)
-		if commentErr != nil {
-			return model.Comments{}, "", commentErr
-		}
-	}
-	if (!readCurrent || os.IsNotExist(err)) && comments.SourceSnapshot != nil {
+	if (!readCurrent || sourceErr != nil) && comments.SourceSnapshot != nil {
 		return comments, *comments.SourceSnapshot, nil
 	}
-	return comments, markdown, err
+	return comments, markdown, sourceErr
 }
 
 func (access CommentAccess) List(ctx context.Context) (model.Comments, error) {
@@ -65,14 +62,33 @@ func (access CommentAccess) Change(ctx context.Context, operation string, input 
 			return nil, err
 		}
 	}
-	updated, result, err := model.ChangeComment(operation, comments, input, markdown, now())
+	updated, edit, err := model.ChangeComment(operation, comments, input, markdown, now())
 	if err != nil {
 		if errors.Is(err, model.ErrCommentRange) {
 			return nil, Fail("invalid_argument", "Comment range does not exist.")
 		}
 		return nil, FromModelError(err)
 	}
-	return result, access.Save(ctx, updated)
+	var snapshot *string
+	if create {
+		snapshot = &markdown
+	}
+	if create && len(comments.Comments) > 0 && (comments.SourceSnapshot == nil || *comments.SourceSnapshot != markdown) {
+		err = access.Save(ctx, updated)
+	} else {
+		err = access.SaveEdits(ctx, comments.Version, snapshot, []model.CommentEdit{edit})
+	}
+	if err != nil {
+		return nil, err
+	}
+	if operation == "DeleteComment" || operation == "DeleteReply" {
+		return struct{}{}, nil
+	}
+	comment := edit.Comment
+	if !create && !comment.Stale && comments.SourceSnapshot != nil {
+		comment.CurrentSourceText = model.RangeText(*comments.SourceSnapshot, comment.StartLine, comment.EndLine)
+	}
+	return comment, nil
 }
 
 func validateCommentRange(start, end int) error {

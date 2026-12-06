@@ -5,7 +5,52 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf16"
+	"unicode/utf8"
 )
+
+type Author struct {
+	Type string `json:"type"`
+}
+
+type Reply struct {
+	ID              int64  `json:"id"`
+	Author          Author `json:"author"`
+	Body            string `json:"body"`
+	CreatedAt       string `json:"createdAt"`
+	UpdatedAt       string `json:"updatedAt"`
+	ReviewRequested bool   `json:"reviewRequested,omitempty"`
+}
+
+type Comment struct {
+	ID                int64   `json:"id"`
+	Author            Author  `json:"author"`
+	Body              string  `json:"body"`
+	StartLine         int     `json:"startLine"`
+	EndLine           int     `json:"endLine"`
+	OriginalStartLine int     `json:"originalStartLine"`
+	OriginalEndLine   int     `json:"originalEndLine"`
+	CreatedAt         string  `json:"createdAt"`
+	UpdatedAt         string  `json:"updatedAt"`
+	Resolved          bool    `json:"resolved"`
+	Stale             bool    `json:"stale"`
+	ResolvedAt        *string `json:"resolvedAt,omitempty"`
+	ResolvedBy        *Author `json:"resolvedBy,omitempty"`
+	SourceHash        *string `json:"sourceHash,omitempty"`
+	SourceText        *string `json:"sourceText,omitempty"`
+	Replies           []Reply `json:"replies"`
+	DisplayLine       int     `json:"displayLine,omitempty"`
+	CurrentSourceText *string `json:"currentSourceText,omitempty"`
+	SourceDeleted     bool    `json:"sourceDeleted,omitempty"`
+}
+
+type Comments struct {
+	Version                int64     `json:"-"` // Storage version used to reject stale writes.
+	FilePath               string    `json:"filePath"`
+	Comments               []Comment `json:"comments"`
+	SourceSnapshot         *string   `json:"-"`
+	PreviousSourceSnapshot *string   `json:"-"`
+	GitHubHeadSHA          string    `json:"githubHeadSha,omitempty"`
+}
 
 // HashSource matches JavaScript's FNV-1a over UTF-16 code units, including emoji.
 func HashSource(text string) string {
@@ -17,19 +62,116 @@ func HashSource(text string) string {
 	return fmt.Sprintf("%08x", hash)
 }
 func RangeText(markdown string, start, end int) *string {
-	lines := strings.Split(markdown, "\n")
-	if start < 1 || end < start || end > len(lines) {
+	if start < 1 || end < start {
 		return nil
 	}
-	text := strings.Join(lines[start-1:end], "\n")
-	return &text
+	line, offset, first := 1, 0, 0
+	for text := range strings.SplitSeq(markdown, "\n") {
+		if line == start {
+			first = offset
+		}
+		offset += len(text)
+		if line == end {
+			quote := markdown[first:offset]
+			return &quote
+		}
+		offset++ // newline
+		line++
+	}
+	return nil
 }
 
 type lineRange struct{ start, end int }
 
-// mapLines uses the same longest-common-subsequence tie breaking as the old server.
-func mapLines(before, after string) map[int]lineRange {
-	old, new := strings.Split(before, "\n"), strings.Split(after, "\n")
+const maxLineDiffCells = 1_000_000
+
+// The changed middle uses one-based line numbers relative to the common prefix.
+// Equal edges need only offsets, even for very large documents.
+type lineDiff struct {
+	prefix, oldEnd, newEnd, oldCount int
+	middle                           map[int]lineRange
+	uncertain                        bool
+}
+
+func compareLines(before, after string) lineDiff {
+	diff := lineDiff{oldEnd: strings.Count(before, "\n") + 1, newEnd: strings.Count(after, "\n") + 1}
+	diff.oldCount = diff.oldEnd
+	for diff.prefix < min(diff.oldEnd, diff.newEnd) {
+		oldLine, oldRest, _ := strings.Cut(before, "\n")
+		newLine, newRest, _ := strings.Cut(after, "\n")
+		if oldLine != newLine {
+			break
+		}
+		before, after = oldRest, newRest
+		diff.prefix++
+	}
+
+	// Preserve the established LCS tie break on repeated lines whenever the
+	// full remaining table fits. For larger inputs peel off the common tail.
+	fits := func() bool {
+		return diff.oldEnd-diff.prefix+1 <= maxLineDiffCells/(diff.newEnd-diff.prefix+1)
+	}
+	if !fits() {
+		for diff.prefix < min(diff.oldEnd, diff.newEnd) {
+			oldBreak, newBreak := strings.LastIndexByte(before, '\n'), strings.LastIndexByte(after, '\n')
+			if before[oldBreak+1:] != after[newBreak+1:] {
+				break
+			}
+			before, after = before[:max(oldBreak, 0)], after[:max(newBreak, 0)]
+			diff.oldEnd--
+			diff.newEnd--
+		}
+	}
+	if diff.oldEnd == diff.prefix || diff.newEnd == diff.prefix {
+		return diff // Pure insertion or deletion.
+	}
+	if !fits() {
+		diff.uncertain = true
+		return diff
+	}
+	diff.middle = mapLines(strings.Split(before, "\n"), strings.Split(after, "\n"))
+	return diff
+}
+
+func (d lineDiff) rebase(c *Comment) {
+	if c.Stale {
+		return
+	}
+	if d.uncertain && c.StartLine <= d.oldEnd && c.EndLine > d.prefix {
+		c.Stale = true
+		return
+	}
+	var mapped lineRange
+	include := func(start, end int) {
+		if mapped.start == 0 || start < mapped.start {
+			mapped.start = start
+		}
+		mapped.end = max(mapped.end, end)
+	}
+	if first, last := max(c.StartLine, 1), min(c.EndLine, d.prefix); first <= last {
+		include(first, last)
+	}
+	if d.middle != nil {
+		for line := max(c.StartLine, d.prefix+1); line <= min(c.EndLine, d.oldEnd); line++ {
+			if r, ok := d.middle[line-d.prefix]; ok {
+				include(d.prefix+r.start, d.prefix+r.end)
+			}
+		}
+	}
+	last := min(c.EndLine, d.oldCount)
+	if last > d.oldEnd && c.StartLine <= last {
+		shift := d.newEnd - d.oldEnd
+		include(max(c.StartLine, d.oldEnd+1)+shift, last+shift)
+	}
+	if mapped.start == 0 {
+		c.Stale = true
+		c.SourceDeleted = true
+		return
+	}
+	c.StartLine, c.EndLine, c.DisplayLine = mapped.start, mapped.end, mapped.start
+}
+
+func mapLines(old, new []string) map[int]lineRange {
 	width := len(new) + 1
 	const maxCells = 16 * 1024 * 1024
 	if len(old)+1 > maxCells/width {
@@ -91,12 +233,21 @@ func mapChangedLines(before, after []string) map[int]lineRange {
 	if len(before) == 1 && len(after) == 1 {
 		return nil
 	}
-	old, new := []rune(strings.Join(before, "\n")), []rune(strings.Join(after, "\n"))
+	const maxCharacterDiffWork = 1_000_000
+	oldText, newText := strings.Join(before, "\n"), strings.Join(after, "\n")
+	newLength := utf8.RuneCountInString(newText)
+	if newLength == 0 || utf8.RuneCountInString(oldText) > maxCharacterDiffWork/newLength {
+		return nil
+	}
+	if oldText == "" {
+		return nil
+	}
+	old, new := []rune(oldText), []rune(newText)
 	oldLines, newLines := runeLineNumbers(old), runeLineNumbers(new)
 	result := map[int]lineRange{}
 	type region struct{ oldStart, oldEnd, newStart, newEnd int }
 	pending := []region{{0, len(old), 0, len(new)}}
-	work := 1_000_000
+	work := maxCharacterDiffWork
 	for len(pending) > 0 {
 		r := pending[len(pending)-1]
 		pending = pending[:len(pending)-1]
@@ -183,35 +334,18 @@ func ResolveComments(doc Comments, markdown string) Comments {
 		}
 		return currentText(doc, markdown)
 	}
-	var mapping map[int]lineRange
-	if doc.SourceSnapshot != nil {
-		mapping = mapLines(*doc.SourceSnapshot, markdown)
-		if mapping == nil {
+	var diff lineDiff
+	if doc.SourceSnapshot != nil && len(doc.Comments) > 0 {
+		diff = compareLines(*doc.SourceSnapshot, markdown)
+		if diff.uncertain {
 			return resolveLargeCommentDiff(doc, markdown)
 		}
 	}
 	for i := range doc.Comments {
 		c := &doc.Comments[i]
 		c.DisplayLine = c.StartLine
-		if mapping != nil {
-			if c.Stale {
-				continue
-			}
-			start, end := int(^uint(0)>>1), 0
-			for line := c.StartLine; line <= c.EndLine; line++ {
-				if r, ok := mapping[line]; ok {
-					start = min(start, r.start)
-					end = max(end, r.end)
-				}
-			}
-			if end == 0 {
-				c.Stale = true
-				c.SourceDeleted = true
-			} else {
-				c.StartLine = start
-				c.EndLine = end
-				c.DisplayLine = start
-			}
+		if doc.SourceSnapshot != nil {
+			diff.rebase(c)
 			continue
 		}
 		if c.SourceText == nil {
@@ -296,7 +430,14 @@ type CommentInput struct {
 	Resolved, AsBot, RequestReview bool
 }
 
-func ChangeComment(operation string, doc Comments, in CommentInput, markdown, now string) (Comments, any, error) {
+// CommentEdit carries the affected rows from a validated domain operation.
+type CommentEdit struct {
+	Operation string
+	Comment   Comment
+	Reply     Reply
+}
+
+func ChangeComment(operation string, doc Comments, in CommentInput, markdown, now string) (Comments, CommentEdit, error) {
 	body := TrimSpace(in.Body)
 	author := Author{Type: "human"}
 	if in.AsBot {
@@ -304,11 +445,11 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 	}
 	if operation == "CreateComment" {
 		if body == "" {
-			return doc, nil, &RuleError{InvalidInput, "Comment body is required."}
+			return doc, CommentEdit{}, &RuleError{InvalidInput, "Comment body is required."}
 		}
 		text := RangeText(markdown, in.StartLine, in.EndLine)
 		if text == nil {
-			return doc, nil, ErrCommentRange
+			return doc, CommentEdit{}, ErrCommentRange
 		}
 		if len(doc.Comments) > 0 && (doc.SourceSnapshot == nil || *doc.SourceSnapshot != markdown) {
 			doc = ResolveComments(doc, markdown)
@@ -321,7 +462,7 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 		c := Comment{ID: id, Author: author, Body: body, StartLine: in.StartLine, EndLine: in.EndLine, OriginalStartLine: in.StartLine, OriginalEndLine: in.EndLine, CreatedAt: now, UpdatedAt: now, SourceText: text, SourceHash: &hash, CurrentSourceText: text, Replies: []Reply{}}
 		doc.Comments = append(doc.Comments, c)
 		doc.SourceSnapshot = &markdown
-		return doc, c, nil
+		return doc, CommentEdit{Operation: operation, Comment: c}, nil
 	}
 	index := -1
 	for i, c := range doc.Comments {
@@ -331,16 +472,17 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 		}
 	}
 	if index < 0 {
-		return doc, nil, &RuleError{MissingItem, "Comment not found."}
+		return doc, CommentEdit{}, &RuleError{MissingItem, "Comment not found."}
 	}
 	c := doc.Comments[index]
+	edit := CommentEdit{Operation: operation}
 	switch operation {
 	case "DeleteComment":
 		doc.Comments = append(doc.Comments[:index], doc.Comments[index+1:]...)
-		return doc, struct{}{}, nil
+		return doc, CommentEdit{Operation: operation, Comment: c}, nil
 	case "UpdateComment":
 		if body == "" {
-			return doc, nil, &RuleError{InvalidInput, "Comment body is required."}
+			return doc, CommentEdit{}, &RuleError{InvalidInput, "Comment body is required."}
 		}
 		c.Body = body
 	case "SetCommentResolution":
@@ -353,19 +495,20 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 		}
 	case "CreateReply":
 		if body == "" {
-			return doc, nil, &RuleError{InvalidInput, "Reply body is required."}
+			return doc, CommentEdit{}, &RuleError{InvalidInput, "Reply body is required."}
 		}
 		if in.RequestReview && c.Resolved {
-			return doc, nil, &RuleError{InvalidInput, "Cannot request review on a resolved comment."}
+			return doc, CommentEdit{}, &RuleError{InvalidInput, "Cannot request review on a resolved comment."}
 		}
 		if in.RequestReview && !in.AsBot {
-			return doc, nil, &RuleError{InvalidInput, "Review requests require a bot author."}
+			return doc, CommentEdit{}, &RuleError{InvalidInput, "Review requests require a bot author."}
 		}
 		id := int64(1)
 		for _, r := range c.Replies {
 			id = max(id, r.ID+1)
 		}
-		c.Replies = append(c.Replies, Reply{ID: id, Author: author, Body: body, CreatedAt: now, UpdatedAt: now, ReviewRequested: in.RequestReview})
+		edit.Reply = Reply{ID: id, Author: author, Body: body, CreatedAt: now, UpdatedAt: now, ReviewRequested: in.RequestReview}
+		c.Replies = append(c.Replies, edit.Reply)
 	case "UpdateReply", "DeleteReply":
 		i := -1
 		for n, r := range c.Replies {
@@ -375,35 +518,24 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 			}
 		}
 		if i < 0 {
-			return doc, nil, &RuleError{MissingItem, "Reply not found."}
+			return doc, CommentEdit{}, &RuleError{MissingItem, "Reply not found."}
 		}
 		if operation == "DeleteReply" {
+			edit.Reply = c.Replies[i]
 			c.Replies = append(c.Replies[:i], c.Replies[i+1:]...)
 		} else {
 			if body == "" {
-				return doc, nil, &RuleError{InvalidInput, "Reply body is required."}
+				return doc, CommentEdit{}, &RuleError{InvalidInput, "Reply body is required."}
 			}
 			c.Replies[i].Body = body
 			c.Replies[i].UpdatedAt = now
+			edit.Reply = c.Replies[i]
 		}
 	default:
-		return doc, nil, &RuleError{UnknownOperation, "Unknown comment operation."}
+		return doc, CommentEdit{}, &RuleError{UnknownOperation, "Unknown comment operation."}
 	}
 	c.UpdatedAt = now
 	doc.Comments[index] = c
-	if operation == "DeleteReply" {
-		return doc, struct{}{}, nil
-	}
-	if !c.Stale && doc.SourceSnapshot != nil {
-		c.CurrentSourceText = RangeText(*doc.SourceSnapshot, c.StartLine, c.EndLine)
-	}
-	return doc, c, nil
-}
-
-// TrimSpace follows ECMAScript String.trim, including BOM and excluding NEL.
-// Persisted CLI bodies must match the text produced by the original runtime.
-func TrimSpace(value string) string {
-	return strings.TrimFunc(value, func(r rune) bool {
-		return r == '\uFEFF' || r == '\u0009' || r == '\u000B' || r == '\u000C' || r == '\u0020' || r == '\u00A0' || r == '\u1680' || (r >= '\u2000' && r <= '\u200A') || r == '\u202F' || r == '\u205F' || r == '\u3000' || r == '\n' || r == '\r' || r == '\u2028' || r == '\u2029'
-	})
+	edit.Comment = c
+	return doc, edit, nil
 }
