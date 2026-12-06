@@ -41,13 +41,9 @@ func (s *Session) UpdateDocumentTitle(ctx context.Context, id int64, titleInput 
 	if err != nil {
 		return model.Document{}, err
 	}
-	if strings.ContainsAny(titleInput, "\r\n\x00") {
-		return model.Document{}, usecase.Fail("invalid_argument", "Enter a single-line title.")
-	}
-	title := model.TrimSpace(titleInput)
-	var value *string
-	if title != "" {
-		value = &title
+	value, err := model.NormalizeDisplayTitle(titleInput)
+	if err != nil {
+		return model.Document{}, usecase.FromModelError(err)
 	}
 	if err = s.Repository.SetTitle(ctx, id, value); err != nil {
 		return model.Document{}, err
@@ -171,8 +167,10 @@ func (s *Session) CreateDocument(ctx context.Context, directory, filename, title
 	if !s.CanCreate || (s.directoryStatus != nil && s.directoryStatus.State != "ready") {
 		return model.Document{}, usecase.Fail("failed_precondition", "File creation is unavailable in this preview.")
 	}
-	name, title := model.TrimSpace(filename), model.TrimSpace(titleInput)
-	invalid := name == "" || name == "." || name == ".." || invalidFilename.MatchString(name) || reservedFilename.MatchString(name) || strings.HasSuffix(name, ".") || strings.HasSuffix(name, " ") || strings.ContainsAny(title, "\r\n\x00")
+	name := model.TrimSpace(filename)
+	// Preview creation has historically accepted surrounding line breaks.
+	title, titleErr := model.NormalizeDisplayTitle(model.TrimSpace(titleInput))
+	invalid := name == "" || name == "." || name == ".." || invalidFilename.MatchString(name) || reservedFilename.MatchString(name) || strings.HasSuffix(name, ".") || strings.HasSuffix(name, " ") || titleErr != nil
 	if directory != "" {
 		for _, part := range strings.Split(directory, "/") {
 			if part == "" || part == "." || part == ".." || invalidDirectoryComponent.MatchString(part) {
@@ -212,10 +210,7 @@ func (s *Session) CreateDocument(ctx context.Context, directory, filename, title
 	if err != nil {
 		return model.Document{}, createdDocumentRegistrationFailure()
 	}
-	doc.DisplayTitle = nil
-	if title != "" {
-		doc.DisplayTitle = &title
-	}
+	doc.DisplayTitle = title
 	if err = s.Repository.SetTitle(ctx, doc.ID, doc.DisplayTitle); err != nil {
 		return model.Document{}, createdDocumentRegistrationFailure()
 	}
