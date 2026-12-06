@@ -156,6 +156,7 @@ export const DocumentPreviewPage = ({
           <Box className="document-preview-content" ref={previewRef}>
             <MarkdownPreviewPage
               linkedCommentId={linkedCommentId}
+              inlineComments={settings.inlineComments}
               documentId={documentId}
               documentPath={documentPath}
               key={`${documentId}-${settings.theme}-${settings.fontScale}`}

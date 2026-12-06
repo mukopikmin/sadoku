@@ -16,7 +16,7 @@ import {
 import type { CommentRange } from "./commentRanges";
 import { useCommentComposer } from "./useCommentComposer";
 
-export const MarginCommentForm = ({
+export const NewCommentForm = ({
   range,
   anchorLine,
 }: {

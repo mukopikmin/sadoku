@@ -21,23 +21,31 @@ export const CommentableTableRow = ({
   if (!sourceRange || ancestors.has(sourceRange.startLine)) {
     return <MarkdownTableRow {...props}>{children}</MarkdownTableRow>;
   }
+  const cells = Children.toArray(children).filter(isValidElement);
   return (
     <CommentableBlock
       {...getCommentableBlockProps(context, sourceRange)}
-      renderLayout={({ blockProps, content, anchor, contentProps }) =>
-        content(
-          anchor(
-            <MarkdownTableRow
-              {...props}
-              {...blockProps}
-              className={`${blockProps.className} commentable-content`}
-              {...contentProps}
-            >
-              {Children.toArray(children).filter(isValidElement)}
-            </MarkdownTableRow>,
-          ),
-        )
-      }
+      renderLayout={({ blockProps, content, anchor, contentProps, thread }) => (
+        <>
+          {content(
+            anchor(
+              <MarkdownTableRow
+                {...props}
+                {...blockProps}
+                className={`${blockProps.className} commentable-content`}
+                {...contentProps}
+              >
+                {cells}
+              </MarkdownTableRow>,
+            ),
+          )}
+          {thread && (
+            <MarkdownTableRow>
+              <Table.Cell colSpan={cells.length}>{thread}</Table.Cell>
+            </MarkdownTableRow>
+          )}
+        </>
+      )}
     >
       {children}
     </CommentableBlock>

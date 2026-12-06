@@ -15,7 +15,7 @@ import {
   formatRangeLabel,
   useCommentRenderingContext,
 } from "../../markdown/commentable/commentRendering";
-import { MarginCommentForm } from "../../markdown/commentable/MarginCommentForm";
+import { NewCommentForm } from "../../markdown/commentable/NewCommentForm";
 import { useCommentMarginLayout } from "./useCommentMarginLayout";
 
 export const CommentMargin = memo(function CommentMargin({
@@ -130,7 +130,7 @@ export const CommentMargin = memo(function CommentMargin({
                 </Box>
               ))}
               {composing && activeRange && (
-                <MarginCommentForm
+                <NewCommentForm
                   key={activeRange.startLine}
                   anchorLine={line}
                   range={activeRange}

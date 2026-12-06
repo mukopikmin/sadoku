@@ -84,6 +84,7 @@ const page = (
       showHtmlComments: true,
       wideLayout: false,
       wideTables: false,
+      inlineComments: false,
       theme: "light",
     }}
     staleCommentCount={0}

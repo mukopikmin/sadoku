@@ -83,6 +83,50 @@ describe("MarkdownPreview comments", () => {
     ).toBe("5");
   });
 
+  it("renders comments and replies under their passage in inline mode", async () => {
+    const reply = createCommentReply({ body: "Inline reply." });
+    const comment = createComment({
+      startLine: 3,
+      endLine: 3,
+      replies: [reply],
+    });
+    if (comment.state !== "active")
+      throw new Error("Expected an active comment");
+    const onCreateComment = vi.fn(async () => {});
+    const props = {
+      actions: createCommentActions({ onCreateComment }),
+      comments: [comment],
+      markdown: "# Title\n\nBody\n\nNext",
+      showHtmlComments: false,
+      theme: "default" as const,
+    };
+    const { container, rerender } = render(
+      <MarkdownPreview {...props} inlineComments />,
+    );
+    const body = screen.getByText("Body");
+    const block = body.closest('[data-source-line="3"]');
+    expect(block?.contains(screen.getByText(comment.body))).toBe(true);
+    expect(block?.contains(screen.getByText(reply.body))).toBe(true);
+    expect(
+      screen.queryByRole("complementary", { name: "Comments" }),
+    ).toBeNull();
+    fireEvent.click(body);
+    fireEvent.click(screen.getByLabelText("Add comment on line 3"));
+    const editor = screen.getByRole("textbox", { name: "Comment body" });
+    expect(block?.contains(editor)).toBe(true);
+    fireEvent.change(editor, { target: { value: "New inline comment" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add comment$/ }));
+    await waitFor(() =>
+      expect(onCreateComment).toHaveBeenCalledWith(3, "New inline comment", 3),
+    );
+    rerender(<MarkdownPreview {...props} />);
+    expect(
+      container
+        .querySelector(".markdown-preview")
+        ?.contains(screen.getByText(comment.body)),
+    ).toBe(false);
+  });
+
   it("uses the side rail at a desktop width only when Wide layout is enabled", () => {
     const media = window.matchMedia;
     const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({

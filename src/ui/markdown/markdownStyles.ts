@@ -77,6 +77,29 @@ export const markdownStyles = `
     max-inline-size: calc(100% + var(--preview-table-extra-width, 0px));
   }
 
+  [data-inline-comments] > .document-paper > .markdown-preview > .markdown-table,
+  [data-inline-comments] > .document-paper > .markdown-preview > .document-diff-addition > .markdown-table,
+  [data-inline-comments] > .document-paper > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
+    align-self: center;
+    max-inline-size: calc(100% + 2 * var(--preview-table-extra-width, 0px));
+  }
+
+  .comment-thread {
+    margin: var(--chakra-spacing-2) 0 var(--chakra-spacing-3);
+    margin-left: calc(0em - var(--comment-indent-offset, 0em));
+  }
+
+  .comment-thread[data-comment-navigation-current],
+  .commentable-block:has(> .comment-thread[data-comment-navigation-current]) > .commentable-content,
+  .document-diff-deletion:has(.comment-thread[data-comment-navigation-current]) {
+    outline: 2px solid var(--chakra-colors-accent);
+    outline-offset: 2px;
+  }
+
+  [data-document-diff] .comment-thread {
+    background: var(--chakra-colors-canvas);
+  }
+
   .review-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

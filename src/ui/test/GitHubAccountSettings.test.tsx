@@ -19,6 +19,7 @@ const settings = {
   theme: "light" as const,
   wideLayout: false,
   wideTables: false,
+  inlineComments: false,
 };
 
 it("shows the GitHub CLI authenticated account in settings", async () => {
@@ -52,6 +53,7 @@ it("shows the GitHub CLI authenticated account in settings", async () => {
       onThemeModeChange={vi.fn()}
       onWideLayoutChange={vi.fn()}
       onWideTablesChange={vi.fn()}
+      onInlineCommentsChange={vi.fn()}
       open
       settingsState={{ status: "ready", settings }}
     />,

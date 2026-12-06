@@ -20,6 +20,7 @@ import { CommentMargin } from "./CommentMargin";
 
 export type MarkdownPreviewProps = {
   linkedCommentId?: number;
+  inlineComments?: boolean;
   actions: CommentActions;
   comments: UnresolvedComment[];
   documentPath?: string;
@@ -33,6 +34,7 @@ export type MarkdownPreviewProps = {
 
 export const MarkdownPreview = ({
   linkedCommentId,
+  inlineComments = false,
   actions,
   comments,
   documentPath,
@@ -45,6 +47,7 @@ export const MarkdownPreview = ({
 }: MarkdownPreviewProps) => {
   const preview = useMarkdownPreview({
     linkedCommentId,
+    inlineComments,
     actions,
     comments,
     documentPath,
@@ -67,7 +70,11 @@ export const MarkdownPreview = ({
 
   return (
     <CommentRenderingContext.Provider value={commentRenderingContext}>
-      <Box className="review-layout" data-wide-review={wideLayout || undefined}>
+      <Box
+        className="review-layout"
+        data-wide-review={(wideLayout && !inlineComments) || undefined}
+        data-inline-comments={inlineComments || undefined}
+      >
         <RawMarkdownDialog
           markdown={markdown}
           onOpenChange={(open) => {
@@ -146,13 +153,15 @@ export const MarkdownPreview = ({
             </CommentableMarkdown>
           </InteractivePreview>
         </Box>
-        <CommentMargin
-          inspectedId={preview.inspectedId}
-          wideLayout={wideLayout}
-          inspectComment={preview.inspectComment}
-          previewRef={previewRef}
-          deleted={deletedCommentsByLine}
-        />
+        {!inlineComments && (
+          <CommentMargin
+            inspectedId={preview.inspectedId}
+            wideLayout={wideLayout}
+            inspectComment={preview.inspectComment}
+            previewRef={previewRef}
+            deleted={deletedCommentsByLine}
+          />
+        )}
       </Box>
     </CommentRenderingContext.Provider>
   );

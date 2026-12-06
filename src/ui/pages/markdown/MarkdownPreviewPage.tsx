@@ -8,6 +8,7 @@ import { memo } from "react";
 type MarkdownPreviewPageProps = Pick<
   MarkdownPreviewProps,
   | "linkedCommentId"
+  | "inlineComments"
   | "documentPath"
   | "markdown"
   | "previousMarkdown"
@@ -20,6 +21,7 @@ type MarkdownPreviewPageProps = Pick<
 export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   documentId,
   linkedCommentId,
+  inlineComments,
   documentPath,
   markdown,
   previousMarkdown,
@@ -39,6 +41,7 @@ export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
     <TableLayoutContext.Provider value={tableLayouts}>
       <MarkdownPreview
         linkedCommentId={linkedCommentId}
+        inlineComments={inlineComments}
         actions={actions}
         comments={unresolvedComments}
         documentPath={documentPath}

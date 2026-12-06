@@ -4,12 +4,16 @@ import {
   IconButton,
   Popover,
   Portal,
+  Stack,
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { CodeXml, Link, Plus, RotateCcw } from "lucide-react";
 import { useContext, useMemo } from "react";
 import { TableResizeControllerContext } from "../tableResizeControllerContext";
 import type React from "react";
+import type { ActiveComment } from "../../models/comment";
+import { CommentItem } from "../../components/comments/CommentItem";
+import { NewCommentForm } from "./NewCommentForm";
 import { Tooltip } from "../../components/ui/tooltip";
 import {
   MarkdownListDepthContext,
@@ -32,6 +36,7 @@ export type CommentableBlockLayout = {
   };
   content: (children: React.ReactNode) => React.ReactNode;
   anchor: (element: React.ReactElement) => React.ReactNode;
+  thread: React.ReactNode;
   contentProps: Pick<
     React.HTMLAttributes<HTMLElement>,
     "onClick" | "onMouseDown"
@@ -40,6 +45,8 @@ export type CommentableBlockLayout = {
 
 type CommentableBlockProps = CommentControlProps & {
   children: React.ReactNode;
+  inlineComments?: boolean;
+  inlineThreadComments?: ActiveComment[];
   className?: string;
   hasRangeHighlight: boolean;
   headingId?: string;
@@ -57,8 +64,11 @@ const isCommentRangeTarget = (target: EventTarget): target is Element =>
   );
 
 export const CommentableBlock = ({
+  actions,
   activeRange,
   children,
+  inlineComments,
+  inlineThreadComments,
   className,
   hasRangeHighlight,
   headingId,
@@ -228,16 +238,38 @@ export const CommentableBlock = ({
       <Box className="comment-markdown-body">{content(children)}</Box>
     </Box>
   );
+  const showComposer = inlineComments && isAdding && activeRange;
+  const thread = (showComposer || Boolean(inlineThreadComments?.length)) && (
+    <Stack className="comment-thread" gap="3">
+      {inlineThreadComments?.map((comment) => (
+        <CommentItem
+          actions={actions}
+          key={comment.id}
+          comment={comment}
+          lineLabel={formatRangeLabel(comment).replace("line", "Line")}
+        />
+      ))}
+      {showComposer && (
+        <NewCommentForm
+          key={activeRange.startLine}
+          range={activeRange}
+          anchorLine={sourceRange.startLine}
+        />
+      )}
+    </Stack>
+  );
   const layout = renderLayout ? (
     renderLayout({
       blockProps,
       content,
       anchor,
       contentProps,
+      thread,
     })
   ) : (
     <Box {...blockProps}>
       {useSelectionBounds ? blockContent : anchor(blockContent)}
+      {thread}
     </Box>
   );
   return (

@@ -4,10 +4,11 @@ import { previewClient } from "./connect";
 
 type SettingsUpdate = Omit<
   ResolvedPreviewSettings,
-  "wideLayout" | "wideTables"
+  "wideLayout" | "wideTables" | "inlineComments"
 > & {
   wideLayout?: boolean;
   wideTables?: boolean;
+  inlineComments?: boolean;
 };
 
 const toPreviewSettings = (response: Settings): PreviewSettings => {
@@ -69,6 +70,7 @@ const toPreviewSettings = (response: Settings): PreviewSettings => {
     theme,
     wideLayout: response.wideLayout ?? false,
     wideTables: response.wideTables ?? false,
+    inlineComments: response.inlineComments ?? false,
   };
 };
 

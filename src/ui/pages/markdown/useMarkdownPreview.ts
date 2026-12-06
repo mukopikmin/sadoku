@@ -15,6 +15,7 @@ import { groupDeletedComments } from "../../markdown/commentable/deletedComments
 
 export const useMarkdownPreview = ({
   linkedCommentId,
+  inlineComments,
   actions,
   comments,
   documentPath,
@@ -124,6 +125,8 @@ export const useMarkdownPreview = ({
       actionLine,
       activeRange,
       commentsByLine,
+      inlineComments,
+      inlineDeletedComments: inlineComments ? deletedCommentsByLine : undefined,
       drafts,
       markdown,
       rangeHighlights,
@@ -140,6 +143,8 @@ export const useMarkdownPreview = ({
       activeRange,
       closeCommentForm,
       commentsByLine,
+      deletedCommentsByLine,
+      inlineComments,
       drafts,
       markdown,
       openCommentForm,
