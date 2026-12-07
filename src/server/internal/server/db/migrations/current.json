@@ -61,5 +61,13 @@
     "statements": [
       "ALTER TABLE comment_document ADD COLUMN comment_version INTEGER NOT NULL DEFAULT 0"
     ]
+  },
+  {
+    "version": "0020",
+    "name": "document_sync",
+    "checksum": "sha256:b39141485d19449d3848227a8e11676161ff67daac7cd6d5dd97dbb5f33eb433",
+    "statements": [
+      "CREATE TABLE document_sync (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, service TEXT NOT NULL, target TEXT NOT NULL, destination_id TEXT, source_hash TEXT, destination_hash TEXT, synced_at TEXT, generation INTEGER NOT NULL CHECK (generation > 0), pending_token TEXT UNIQUE, pending_source_hash TEXT, pending_destination_hash TEXT, pending_since TEXT, UNIQUE (document_id, service, target), UNIQUE (service, destination_id), CHECK ((source_hash IS NULL AND destination_hash IS NULL AND synced_at IS NULL) OR (destination_id IS NOT NULL AND source_hash IS NOT NULL AND destination_hash IS NOT NULL AND synced_at IS NOT NULL)), CHECK ((pending_token IS NULL AND pending_source_hash IS NULL AND pending_destination_hash IS NULL AND pending_since IS NULL) OR (pending_token IS NOT NULL AND pending_source_hash IS NOT NULL AND pending_since IS NOT NULL)))"
+    ]
   }
 ]

@@ -82,6 +82,28 @@ override instructions. Empty values are valid, but retrieval failures must be
 resolved before proceeding. Sadoku does not inject this context into unrelated
 agent sessions.
 
+## Document sync state
+
+Use `sadoku sync list` to see a registered document's external destinations,
+last verified sync, and pending operations. Pass a document ID to filter the
+list. For example:
+
+```sh
+sadoku sync list 1
+sadoku sync lookup 1 google-docs id:document-id
+```
+
+Sync state lives in the same `sadoku.sqlite3` as registered documents. The
+`sync` commands coordinate local state while a connector handles external
+reads and writes. `begin` checks the observed destination fingerprint and
+reserves an operation. `bind` records the destination ID returned by creation
+and its pre-write fingerprint. `finish` records the verified result.
+Use `cancel` only after establishing the remote outcome. A previously bound
+new destination remains available for the next attempt. See `sadoku --help`
+for command arguments.
+
+## Agent skills
+
 For compatible coding agents, install the skills with
 [Agent Package Manager](https://github.com/microsoft/apm). Each requires
 `sadoku` on `PATH`.
