@@ -15,13 +15,15 @@ import (
 const syncColumns = `id, document_id, service, target, COALESCE(destination_id, ''),
 	COALESCE(source_hash, ''), COALESCE(destination_hash, ''), COALESCE(synced_at, ''), generation,
 	COALESCE(pending_token, ''), COALESCE(pending_source_hash, ''),
-	COALESCE(pending_destination_hash, ''), COALESCE(pending_since, '')`
+	COALESCE(pending_destination_hash, ''), COALESCE(pending_since, ''),
+	COALESCE(creation_name, ''), COALESCE(creation_title, ''), COALESCE(pending_operation_id, '')`
 
 func scanDocumentSync(row interface{ Scan(...any) error }) (*model.DocumentSync, error) {
 	var sync model.DocumentSync
 	err := row.Scan(&sync.ID, &sync.DocumentID, &sync.Service, &sync.Target, &sync.DestinationID,
 		&sync.SourceHash, &sync.DestinationHash, &sync.SyncedAt, &sync.Generation, &sync.PendingToken,
-		&sync.PendingSourceHash, &sync.PendingDestinationHash, &sync.PendingSince)
+		&sync.PendingSourceHash, &sync.PendingDestinationHash, &sync.PendingSince,
+		&sync.CreationName, &sync.CreationTitle, &sync.PendingOperationID)
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +127,36 @@ func (r *Repository) BeginDocumentSync(ctx context.Context, key model.DocumentSy
 	return model.DocumentSyncResult{Status: "ready", Mapping: sync}, err
 }
 
+// PrepareDocumentSyncCreate durably records the name used to rediscover a
+// create request, and the title to apply once the destination ID is saved.
+func (r *Repository) PrepareDocumentSyncCreate(ctx context.Context, token, title string) (model.DocumentSyncResult, error) {
+	sync, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `UPDATE document_sync
+		SET creation_name = ?, creation_title = ?
+		WHERE pending_token = ? AND destination_id IS NULL AND creation_name IS NULL
+		RETURNING `+syncColumns, "Sadoku sync "+rand.Text(), title, token))
+	if !errors.Is(err, sql.ErrNoRows) {
+		return model.DocumentSyncResult{Status: "create-ready", Mapping: sync}, err
+	}
+	sync, err = scanDocumentSync(r.DB.QueryRowContext(ctx, `SELECT `+syncColumns+` FROM document_sync
+		WHERE pending_token = ? AND destination_id IS NULL AND creation_title = ?`, token, title))
+	if errors.Is(err, sql.ErrNoRows) {
+		err = usecase.Fail("conflict", "Cannot prepare creation. Check the token, destination, and intended title.")
+	}
+	return model.DocumentSyncResult{Status: "create-prepared", Mapping: sync}, err
+}
+
+func (r *Repository) RecordDocumentSyncCreateOperation(ctx context.Context, token, operationID string) (model.DocumentSyncResult, error) {
+	sync, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `UPDATE document_sync
+		SET pending_operation_id = ?
+		WHERE pending_token = ? AND destination_id IS NULL AND creation_name IS NOT NULL
+		AND (pending_operation_id IS NULL OR pending_operation_id = ?)
+		RETURNING `+syncColumns, operationID, token, operationID))
+	if errors.Is(err, sql.ErrNoRows) {
+		err = usecase.Fail("conflict", "Cannot record the create operation. Check the token and operation ID.")
+	}
+	return model.DocumentSyncResult{Status: "create-recorded", Mapping: sync}, err
+}
+
 func (r *Repository) BindDocumentSync(ctx context.Context, token, destinationID, destinationHash string) (model.DocumentSyncResult, error) {
 	sync, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `UPDATE document_sync
 		SET destination_id = ?, pending_destination_hash = COALESCE(pending_destination_hash, NULLIF(?, ''))
@@ -142,7 +174,8 @@ func (r *Repository) BindDocumentSync(ctx context.Context, token, destinationID,
 func (r *Repository) FinishDocumentSync(ctx context.Context, token, destinationHash string) (model.DocumentSyncResult, error) {
 	sync, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `UPDATE document_sync
 		SET source_hash = pending_source_hash, destination_hash = ?, synced_at = ?,
-			pending_token = NULL, pending_source_hash = NULL, pending_destination_hash = NULL, pending_since = NULL
+			pending_token = NULL, pending_source_hash = NULL, pending_destination_hash = NULL, pending_since = NULL,
+			creation_name = NULL, creation_title = NULL, pending_operation_id = NULL
 		WHERE pending_token = ? AND destination_id IS NOT NULL AND pending_destination_hash IS NOT NULL
 		RETURNING `+syncColumns, destinationHash, db.Now(), token))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -161,7 +194,8 @@ func (r *Repository) CancelDocumentSync(ctx context.Context, token string) error
 		return err
 	}
 	updated, err := r.DB.ExecContext(ctx, `UPDATE document_sync SET
-		pending_token = NULL, pending_source_hash = NULL, pending_destination_hash = NULL, pending_since = NULL
+		pending_token = NULL, pending_source_hash = NULL, pending_destination_hash = NULL, pending_since = NULL,
+		pending_operation_id = NULL
 		WHERE pending_token = ?`, token)
 	if err != nil {
 		return err
@@ -171,4 +205,19 @@ func (r *Repository) CancelDocumentSync(ctx context.Context, token string) error
 		return usecase.Fail("not_found", "Pending sync operation not found.")
 	}
 	return err
+}
+
+// ForgetDocumentSync detaches an idle mapping. It does not access the remote
+// document, and the expected generation and ID protect against a stale lookup.
+func (r *Repository) ForgetDocumentSync(ctx context.Context, mappingID, generation int64, destinationID string) error {
+	result, err := r.DB.ExecContext(ctx, `DELETE FROM document_sync
+		WHERE id = ? AND generation = ? AND destination_id = ? AND pending_token IS NULL`,
+		mappingID, generation, destinationID)
+	if err != nil {
+		return err
+	}
+	if count, err := result.RowsAffected(); err != nil || count == 1 {
+		return err
+	}
+	return usecase.Fail("conflict", "Cannot forget the mapping. Check the mapping ID, destination ID, and generation, and resolve any pending operation first.")
 }

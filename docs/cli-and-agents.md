@@ -96,11 +96,16 @@ sadoku sync lookup 1 google-docs id:document-id
 Sync state lives in the same `sadoku.sqlite3` as registered documents. The
 `sync` commands coordinate local state while a connector handles external
 reads and writes. `begin` checks the observed destination fingerprint and
-reserves an operation. `bind` records the destination ID returned by creation
-and its pre-write fingerprint. `finish` records the verified result.
+reserves an operation. Before creating a document, `prepare-create` saves a
+unique temporary name and the intended title. `record-create` saves a provider
+operation ID when available. `bind` records the destination ID and pre-write
+fingerprint. `finish` records the verified result.
+
 Use `cancel` only after establishing the remote outcome. A previously bound
-new destination remains available for the next attempt. See `sadoku --help`
-for command arguments.
+new destination remains available for the next attempt. Use `forget` with the
+mapping ID, generation, and destination ID to remove an idle mapping locally,
+for example after the external document has been deleted. This leaves the
+external document untouched. See `sadoku --help` for command arguments.
 
 ## Agent skills
 

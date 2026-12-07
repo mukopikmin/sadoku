@@ -43,6 +43,9 @@ const Usage = `Usage:
   sadoku sync list [<document-id>]
   sadoku sync lookup <document-id> <service> <target>
   sadoku sync begin <document-id> <service> <target> <generation> <source-hash> [<destination-hash>]
+  sadoku sync prepare-create <token> <final-title>
+  sadoku sync record-create <token> <provider-operation-id>
+  sadoku sync forget <mapping-id> <generation> <destination-id>
   sadoku sync bind <token> <destination-id> [<pre-write-hash>]
   sadoku sync finish <token> <verified-destination-hash>
   sadoku sync cancel <token>

@@ -19,11 +19,13 @@ var syncServiceName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 type syncCommand struct {
 	action          string
 	key             model.DocumentSyncKey
+	mappingID       int64
 	generation      int64
 	sourceHash      string
 	destinationHash string
 	token           string
 	destinationID   string
+	creationValue   string
 	file            string
 }
 
@@ -83,6 +85,24 @@ func parseSyncCommand(words []string) (syncCommand, error) {
 				c.destinationHash = args[5]
 			}
 		}
+	case "forget":
+		if len(args) != 3 || !validValue(args[2]) {
+			return c, invalid
+		}
+		id, err := number(args[0], "Mapping ID", 1)
+		if err != nil {
+			return c, err
+		}
+		generation, err := number(args[1], "Generation", 1)
+		if err != nil {
+			return c, err
+		}
+		c.mappingID, c.generation, c.destinationID = id, generation, args[2]
+	case "prepare-create", "record-create":
+		if len(args) != 2 || !validValue(args[0]) || !validValue(args[1]) {
+			return c, invalid
+		}
+		c.token, c.creationValue = args[0], args[1]
 	case "bind", "finish", "cancel":
 		if len(args) == 0 || !validValue(args[0]) {
 			return c, invalid
@@ -150,6 +170,13 @@ func executeSync(ctx context.Context, repo *repository.Repository, cmd syncComma
 		result, err = repo.LookupDocumentSync(ctx, cmd.key)
 	case "begin":
 		result, err = repo.BeginDocumentSync(ctx, cmd.key, cmd.generation, cmd.sourceHash, cmd.destinationHash)
+	case "prepare-create":
+		result, err = repo.PrepareDocumentSyncCreate(ctx, cmd.token, cmd.creationValue)
+	case "record-create":
+		result, err = repo.RecordDocumentSyncCreateOperation(ctx, cmd.token, cmd.creationValue)
+	case "forget":
+		err = repo.ForgetDocumentSync(ctx, cmd.mappingID, cmd.generation, cmd.destinationID)
+		result.Status = "forgotten"
 	case "bind":
 		result, err = repo.BindDocumentSync(ctx, cmd.token, cmd.destinationID, cmd.destinationHash)
 	case "finish":
