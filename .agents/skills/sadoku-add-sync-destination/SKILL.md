@@ -33,16 +33,16 @@ when implementing sync. Communicate in the user's language.
 2. Specify how Markdown is converted, how material loss is identified, and how
    to verify the written result. Cover create, update, and ambiguous outcomes for
    the operations exposed. Preserve content and settings outside the managed
-   body. For sync creation, document how to retrieve a recorded operation or
+   body. For sync creation, document how to check a provider operation or
    find an exact temporary name in the intended parent. Check the first body
    read for independent edits before writing.
 3. For sync support, choose a lowercase service key and canonical destination
    IDs and parent keys. Include the workspace in any identifier the provider
    can reuse across workspaces. Specify the exact data to hash, retaining
-   meaningful edits and omitting volatile metadata. Use the existing `sadoku sync` commands to reserve, bind, and verify
-   the baseline. Describe how the provider handles conflicts and the limits of
-   its write guard. Preserve existing keys and fingerprint rules so saved
-   mappings remain usable.
+   meaningful edits and omitting volatile metadata. Use `sadoku sync lookup`
+   to read the last verified record and `sadoku sync record` after the connector
+   confirms the result. Describe conflict detection and the limits of the
+   provider's write guard. Preserve keys and fingerprint rules for saved records.
 4. Update the supported destinations in `docs/cli-and-agents.md` and apply the
    APM package versioning rule in `AGENTS.md` to the distributed skill changes.
 
@@ -51,9 +51,10 @@ when implementing sync. Communicate in the user's language.
 - Check skill metadata, the root route, and local reference links. Trace the
   requested operation from the user's prompt through the service procedure to
   verified output. Check that unsupported operations produce a clear result.
-- For sync, exercise first creation and binding, repeat with identical content,
+- For sync, exercise first creation, repeat with identical content,
   a source-only update, a manual destination edit, and interruption after
-  creation. Exercise the Sadoku CLI with fixture fingerprints.
+  creation. Use fixture fingerprints to verify that the CLI records only the
+  result after the connector read-back.
 - Use an authorized disposable destination for live connector checks when
   available. Report the operations actually exercised and any limits still
   unverified in the live service.

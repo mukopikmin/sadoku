@@ -130,7 +130,7 @@ update global instructions to save supported changes. Existing comments and
 replies are enough to start. Include decision notes if already available.
 
 Document transfer uses the destination's connected tools. Sync also requires
-a Sadoku binary with `sadoku sync` and a registered source document. Name the
+a Sadoku binary with `sadoku sync record` and a registered source document. Name the
 local Markdown file and the destination document or parent. For example, ask
 “Sync `docs/notes.md` to this Notion page” and provide the page URL.
-Use `sadoku sync list` to inspect saved destinations and pending operations.
+Use `sadoku sync list` to inspect saved destinations and the last verified sync.

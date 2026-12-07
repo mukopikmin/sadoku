@@ -42,34 +42,28 @@ identity before attempting another create. A copy does not create a sync baselin
 
 ## Sync one-way
 
-Read [sync state](references/sync-state.md) for the Sadoku CLI, fingerprint rules,
-and recovery protocol. Use a Sadoku version with `sadoku sync` and register the
-source document once. Sadoku stores the IDs and hashes in its normal database.
+Read [sync records](references/sync-state.md). Use a Sadoku version with
+`sadoku sync record` and the registered source document's ID. Inspect the last
+verified record before choosing a provider operation.
 
-1. Look up the mapping by source and target. Reuse its destination ID. Read the
-   complete managed body and calculate its fingerprint when a destination exists.
-   If this is the first run against an existing nonempty document, establish
-   which content the user wants the source to replace. An already matching body
-   can be adopted by verification alone.
-2. Reserve the operation with the observed source and destination fingerprints.
-   If Sadoku reports `conflict`, show the destination link and which side
-   changed. Leave the previous baseline intact. If it reports `unchanged`, report
-   the result without writing. Recover a pending operation before starting a
-   second one for the same mapping.
-3. For a new destination, follow the create recovery protocol. Record its ID
-   before reading the body. Continue only if the first read shows an empty body
-   or a body that already matches the intended conversion. If it shows other
-   content, report a conflict before changing the body or title. Apply the same
-   check to an unverified document recovered after creation. Record the pre-write
-   fingerprint from the read that passed the check.
-4. Apply the snapshot using the service procedure or verify the existing body
-   if it already matches. Read back the result. For a document created by this
-   sync, resolve its temporary title before completing the reservation with the
-   verified destination fingerprint. A failed or uncertain write leaves the
-   baseline available for recovery. Report a missing destination as a conflict
-   and follow the detach procedure only when the user wants to remove its local
-   mapping. Source deletion never propagates.
+1. Resolve and read the live destination. If its managed body differs from the
+   recorded fingerprint or the destination was removed, report a conflict and
+   leave the record available for inspection. If the source and destination
+   both match, report no change. For an existing destination with no baseline,
+   verify that its body already matches or establish what the user wants to
+   replace before writing.
+2. Create a destination only when the request calls for creation and any earlier
+   attempt has been resolved. Follow the service's recovery procedure for an
+   uncertain create. If the first read of a newly created or recovered document
+   finds unexpected body content, report a conflict before changing the body or
+   title.
+3. Apply the snapshot using the service's write guard. Read the result back and
+   verify it against the planned conversion. Save the record with both
+   fingerprints. For a new document, finish the title change after the record
+   is saved. Report the destination URL and whether the body was created,
+   updated, unchanged, or conflicted. If a remote outcome or a local record
+   update is uncertain, identify the affected document and reconcile before
+   trying another write.
 
-Report whether each destination was created, updated, unchanged, conflicted, or
-failed. Include its URL when known and identify any incomplete operation that
-must be recovered before retrying. Use the same Sadoku database for future runs.
+Keep source deletion local. Detach a record only when the user asks to remove
+the association. Use the same Sadoku database for repeat runs.

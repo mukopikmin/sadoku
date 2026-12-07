@@ -11,8 +11,8 @@ outside this workflow.
 1. For an existing document, read `get_document` with tab content, including
    `revisionId`. Check for exactly one tab. Resolve its body and tab ID from the
    response. For a new document, use `create_file` with the native Docs MIME
-   type and the resolved parent folder. In sync mode, use the saved
-   `creationName` as the title and bind the returned ID before reading the body.
+   type and the resolved parent folder. In sync mode, use the unique temporary
+   title from the sync workflow. Read the returned document before editing.
 2. Plan the conversion from the Markdown snapshot. Preserve paragraph text and
    headings, code text, and links. Use native paragraph/text styles and lists
    where supported by the planned batch. Keep literal code and Mermaid source
@@ -21,7 +21,7 @@ outside this workflow.
    local files or guess a public link.
 3. If the current body differs from the planned result, use
    `batch_update_document` with `write_control.requiredRevisionId` set to the
-   revision from the same read that supplied the sync fingerprint. Use one
+   revision from the same read used for the sync comparison. Use one
    batch for body replacement and styles. Set `tabId` in every relevant Docs
    range or location. Keep the last structural newline of the body when
    deleting the old range. Use the service's UTF-16 indices for insertion and
@@ -42,9 +42,8 @@ decline sync for that destination until a suitable destination is available.
 
 ## Recover and finalize a created document
 
-Search Drive for the saved `creationName`. Filter by exact name, resolved parent,
-native Docs MIME type, and `trashed = false`. Follow the result's pagination and
-verify the single candidate's ID and parent. After binding that ID and verifying
-the body, use `update_file` to rename the file to `creationTitle` only if its
-current name still equals `creationName`. See the common recovery procedure for
-an ambiguous result or an independently edited title.
+Recover the temporary title from the original create request. Search Drive
+with filters for that exact name, resolved parent, native Docs MIME type, and
+`trashed = false`. Follow pagination and verify the candidate's ID and parent.
+After saving the verified sync record, use `update_file` to apply the intended
+title while the current name still equals the temporary title.
