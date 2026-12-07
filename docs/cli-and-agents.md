@@ -84,20 +84,23 @@ agent sessions.
 
 ## Document sync records
 
-Use `sadoku sync list` to see verified sync results for registered documents.
-Pass a document ID to filter the list. For example:
+Use `sadoku sync list` to see verified sync results. Filter by document,
+service, or target to find a record and its current generation.
 
 ```sh
-sadoku sync list 1
-sadoku sync lookup 1 google-docs id:document-id
+sadoku sync list --document 1 --service google-docs --target new:folder-id
+sadoku sync list --service google-docs --target id:document-id
 ```
 
-Records live in the same `sadoku.sqlite3` as registered documents. A connector
-reads and writes the external document. After verifying the result,
-`sadoku sync record` saves both fingerprints and the time of verification.
-Supply the current mapping ID and generation to update an existing record.
-Use `sadoku sync forget` with the mapping ID, generation, and destination ID
-to remove a record locally. See `sadoku --help` for command arguments.
+An `id:` selector also matches a record originally created with a `new:` parent
+selector. Omitting `--document` shows whether a destination belongs to another
+source. The result is a JSON array.
+
+Records live in the same `sadoku.sqlite3` as registered documents. After a
+connector verifies the live result, `sadoku sync add` saves the first record
+and `sadoku sync update` saves later verified fingerprints. Use the record's
+`id` and `generation` for update and delete. `sadoku sync delete` removes the
+local record. See `sadoku --help` for command arguments.
 
 ## Agent skills
 

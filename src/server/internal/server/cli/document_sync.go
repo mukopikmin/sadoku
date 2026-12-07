@@ -4,8 +4,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
@@ -13,83 +15,93 @@ import (
 )
 
 var syncServiceName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
+var syncValueOptions = []string{"service", "target", "destination", "source-hash", "destination-hash", "generation"}
 
 type syncCommand struct {
 	action string
 	record model.DocumentSync
 }
 
-func parseSyncCommand(words []string) (syncCommand, error) {
-	if len(words) < 2 {
+func parseSyncCommand(o Options) (syncCommand, error) {
+	if len(o.Words) < 2 {
 		return syncCommand{}, usageError("Specify a sync command.")
 	}
-	command := syncCommand{action: words[1]}
-	args := words[2:]
+	command := syncCommand{action: o.Words[1]}
 	record := &command.record
+	values := o.Values
 	invalid := usageError("Invalid sync %s arguments. See sadoku --help.", command.action)
 	switch command.action {
-	case "list":
-		if len(args) > 1 {
+	case "list", "add":
+		allowed := []string{"document", "service", "target"}
+		if command.action == "add" {
+			allowed = append(allowed, "destination", "source-hash", "destination-hash")
+		}
+		if len(o.Words) != 2 || !syncOptionsAllowed(values, allowed...) {
 			return command, invalid
 		}
-		if len(args) == 1 {
-			id, err := number(args[0], "Document ID", 1)
+		if document, present := values["document"]; present {
+			id, err := number(document, "Document ID", 1)
 			if err != nil {
 				return command, err
 			}
 			record.DocumentID = id
 		}
-	case "lookup", "record":
-		if (command.action == "lookup" && len(args) != 3) ||
-			(command.action == "record" && len(args) != 6 && len(args) != 8) {
+		record.Service, record.Target = values["service"], values["target"]
+		if _, present := values["service"]; present && !syncServiceName.MatchString(record.Service) {
+			return command, usageError("Use a lowercase hyphenated sync service key.")
+		}
+		kind, identifier, _ := strings.Cut(record.Target, ":")
+		if _, present := values["target"]; present && ((kind != "id" && kind != "new") || !validSyncID(identifier)) {
+			return command, usageError("Use an id:<destination-id> or new:<parent-key> sync target.")
+		}
+		if command.action == "add" {
+			if record.DocumentID == 0 || record.Service == "" || record.Target == "" {
+				return command, usageError("sync add requires --document, --service, and --target.")
+			}
+			record.DestinationID = values["destination"]
+			if _, present := values["destination"]; !present && kind == "id" {
+				record.DestinationID = identifier
+			}
+			if !validSyncID(record.DestinationID) || (kind == "id" && identifier != record.DestinationID) {
+				return command, usageError("Supply a verified --destination ID that matches any id: target.")
+			}
+		}
+	case "update", "delete":
+		allowed := []string{"generation"}
+		if command.action == "update" {
+			allowed = append(allowed, "source-hash", "destination-hash")
+		}
+		if len(o.Words) != 3 || !syncOptionsAllowed(values, allowed...) {
 			return command, invalid
 		}
-		id, err := number(args[0], "Document ID", 1)
+		id, err := number(o.Words[2], "Sync record ID", 1)
 		if err != nil {
 			return command, err
 		}
-		kind, destination, _ := strings.Cut(args[2], ":")
-		if !syncServiceName.MatchString(args[1]) || (kind != "id" && kind != "new") || !validSyncID(destination) {
-			return command, usageError("Use a lowercase hyphenated service key and an id:<destination-id> or new:<parent-key> target.")
+		generation, err := number(values["generation"], "Generation", 1)
+		if err != nil {
+			return command, err
 		}
-		record.DocumentID, record.Service, record.Target = id, args[1], args[2]
-		if command.action == "record" {
-			if !validSyncID(args[3]) || (kind == "id" && destination != args[3]) {
-				return command, usageError("Use the verified destination ID. It must match an id: target.")
-			}
-			if !validSyncDigest(args[4]) || !validSyncDigest(args[5]) {
-				return command, usageError("Sync fingerprints must be lowercase SHA-256 digests.")
-			}
-			record.DestinationID, record.SourceHash, record.DestinationHash = args[3], args[4], args[5]
-			if len(args) == 8 {
-				versionErr := parseSyncVersion(record, args[6], args[7])
-				return command, versionErr
-			}
-		}
-	case "forget":
-		if len(args) != 3 || !validSyncID(args[2]) {
-			return command, invalid
-		}
-		record.DestinationID = args[2]
-		err := parseSyncVersion(record, args[0], args[1])
-		return command, err
+		record.ID, record.Generation = id, generation
 	default:
 		return command, usageError("Unknown sync command: %s.", command.action)
+	}
+	if command.action == "add" || command.action == "update" {
+		record.SourceHash, record.DestinationHash = values["source-hash"], values["destination-hash"]
+		if !validSyncDigest(record.SourceHash) || !validSyncDigest(record.DestinationHash) {
+			return command, usageError("Sync fingerprints must be lowercase SHA-256 digests.")
+		}
 	}
 	return command, nil
 }
 
-func parseSyncVersion(record *model.DocumentSync, mappingID, generation string) error {
-	id, err := number(mappingID, "Mapping ID", 1)
-	if err != nil {
-		return err
+func syncOptionsAllowed(values map[string]string, allowed ...string) bool {
+	for name := range values {
+		if !slices.Contains(allowed, name) {
+			return false
+		}
 	}
-	version, err := number(generation, "Generation", 1)
-	if err != nil {
-		return err
-	}
-	record.ID, record.Generation = id, version
-	return nil
+	return true
 }
 
 func validSyncID(value string) bool {
@@ -110,19 +122,22 @@ func executeSync(ctx context.Context, repo *repository.Repository, cmd syncComma
 	var err error
 	switch cmd.action {
 	case "list":
-		result, err = repo.DocumentSyncs(ctx, record.DocumentID)
-	case "lookup":
-		result, err = repo.LookupDocumentSync(ctx, model.DocumentSyncKey{
+		result, err = repo.DocumentSyncs(ctx, model.DocumentSyncFilter{
 			DocumentID: record.DocumentID, Service: record.Service, Target: record.Target,
 		})
-	case "record":
-		result, err = repo.RecordDocumentSync(ctx, record)
-	case "forget":
-		err = repo.ForgetDocumentSync(ctx, record.ID, record.Generation, record.DestinationID)
-		result = map[string]string{"status": "forgotten"}
+	case "add":
+		result, err = repo.AddDocumentSync(ctx, record)
+	case "update":
+		result, err = repo.UpdateDocumentSync(ctx, record)
+	case "delete":
+		if err := repo.DeleteDocumentSync(ctx, record.ID, record.Generation); err != nil {
+			return err
+		}
+		_, err := fmt.Fprintf(out, "Deleted sync record %d.\n", record.ID)
+		return err
 	}
 	if err != nil {
-		return commandError("sync", err)
+		return err
 	}
 	return printJSON(out, result)
 }

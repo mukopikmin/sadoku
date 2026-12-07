@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,14 +29,23 @@ func TestDocumentSyncCLI(t *testing.T) {
 		}
 		return out
 	}
-	read := func(args ...string) *model.DocumentSync {
+	read := func(args ...string) model.DocumentSync {
 		t.Helper()
 		out := run(append([]string{"sync"}, args...)...)
-		var record *model.DocumentSync
+		var record model.DocumentSync
 		if err := json.Unmarshal([]byte(out), &record); err != nil {
 			t.Fatalf("invalid record JSON: %s (%v)", out, err)
 		}
 		return record
+	}
+	list := func(args ...string) []model.DocumentSync {
+		t.Helper()
+		out := run(append([]string{"sync", "list"}, args...)...)
+		var records []model.DocumentSync
+		if err := json.Unmarshal([]byte(out), &records); err != nil || records == nil {
+			t.Fatalf("expected a JSON array: %s (%v)", out, err)
+		}
+		return records
 	}
 	reject := func(args ...string) {
 		t.Helper()
@@ -45,35 +55,52 @@ func TestDocumentSyncCLI(t *testing.T) {
 	}
 	run("document", "add", filepath.Join(directory, "draft.md"), "--create")
 	run("document", "add", filepath.Join(directory, "second.md"), "--create")
-	if first := read("lookup", "1", "google-docs", "new:folder"); first != nil {
-		t.Fatalf("unexpected record: %+v", first)
-	}
-	if list := run("sync", "list"); strings.TrimSpace(list) != "[]" {
-		t.Fatalf("unexpected records: %s", list)
+	if records := list("--document", "1", "--service", "google-docs", "--target", "new:folder"); len(records) != 0 {
+		t.Fatalf("unexpected records: %+v", records)
 	}
 	source, destination, updated := strings.Repeat("a", 64), strings.Repeat("b", 64), strings.Repeat("c", 64)
-	reject("record", "1", "google-docs", "id:doc", "some-other-id", source, destination)
-	reject("record", "1", "google-docs", "id:doc", "doc", "bad-hash", destination)
+	fingerprints := []string{"--source-hash", source, "--destination-hash", destination}
+	google := []string{"--document", "1", "--service", "google-docs", "--target", "new:folder", "--destination", "doc"}
+	reject(append([]string{"add", "--document", "1", "--service", "google-docs", "--target", "id:doc", "--destination", "other-id"}, fingerprints...)...)
+	reject("list", "--target", "id:")
+	reject("list", "--document", "0")
+	reject("list", "--destination", "doc")
+	if _, err := execute("document", "list", "--service", "google-docs"); err == nil {
+		t.Fatal("accepted a sync-only option on document list")
+	}
 
-	first := read("record", "1", "google-docs", "new:folder", "doc", source, destination)
-	if first == nil || first.Generation != 1 || first.SourceHash != source || first.DestinationHash != destination || first.SyncedAt == "" {
+	first := read(append(append([]string{"add"}, google...), fingerprints...)...)
+	if first.ID == 0 || first.Generation != 1 || first.SourceHash != source || first.DestinationHash != destination || first.SyncedAt == "" {
 		t.Fatalf("wrong verified record: %+v", first)
 	}
-	mappingID := strconv.FormatInt(first.ID, 10)
-	alias := read("lookup", "1", "google-docs", "id:doc")
-	if alias == nil || *alias != *first {
-		t.Fatalf("destination lookup did not find the same record: %+v", alias)
+	recordID := strconv.FormatInt(first.ID, 10)
+	notion := read(append([]string{"add", "--document", "2", "--service", "notion", "--target", "id:doc"}, fingerprints...)...)
+	if notion.DestinationID != "doc" {
+		t.Fatalf("destination ID was not inferred: %+v", notion)
 	}
-	reject("lookup", "2", "google-docs", "id:doc")
-	reject("record", "2", "google-docs", "new:folder", "doc", source, destination)
-	reject("record", "1", "google-docs", "id:doc", "doc", source, updated)
-	reject("record", "1", "google-docs", "new:another-folder", "doc", source, updated, mappingID, "1")
+	if records := list("--document", "1", "--service", "google-docs", "--target", "new:folder"); !slices.Equal(records, []model.DocumentSync{first}) {
+		t.Fatalf("wrong parent filter: %+v", records)
+	}
+	if records := list("--service", "google-docs", "--target", "id:doc"); !slices.Equal(records, []model.DocumentSync{first}) {
+		t.Fatalf("destination filter missed a record created by parent: %+v", records)
+	}
+	if records := list("--document", "2", "--target", "id:doc"); !slices.Equal(records, []model.DocumentSync{notion}) {
+		t.Fatalf("wrong document filter: %+v", records)
+	}
+	if records := list("--target", "id:doc"); !slices.Equal(records, []model.DocumentSync{first, notion}) {
+		t.Fatalf("destination filter dropped a matching service: %+v", records)
+	}
+	reject(append(append([]string{"add"}, google...), fingerprints...)...)
+	reject(append([]string{"add", "--document", "2", "--service", "google-docs", "--target", "id:doc"}, fingerprints...)...)
+	reject("update", recordID, "--source-hash", source, "--destination-hash", updated)
+	reject("update", recordID, "--generation", "1", "--source-hash", "bad-hash", "--destination-hash", updated)
+	reject(append([]string{"update", recordID, "--generation", "1", "--destination", "other-id"}, fingerprints...)...)
 
 	var callers sync.WaitGroup
 	results := make(chan model.DocumentSync, 6)
 	for range 6 {
 		callers.Go(func() {
-			out, err := execute("sync", "record", "1", "google-docs", "id:doc", "doc", source, updated, mappingID, "1")
+			out, err := execute("sync", "update", recordID, "--generation", "1", "--source-hash", source, "--destination-hash", updated)
 			if err != nil {
 				if !strings.Contains(err.Error(), "has changed") {
 					t.Errorf("unexpected record error: %v", err)
@@ -91,24 +118,20 @@ func TestDocumentSyncCLI(t *testing.T) {
 	callers.Wait()
 	close(results)
 	result, ok := <-results
-	if !ok || result.ID != first.ID || result.Generation != 2 || result.Target != "new:folder" || result.DestinationHash != updated {
+	if !ok || result.ID != first.ID || result.Generation != 2 || result.Target != first.Target || result.DestinationID != first.DestinationID || result.DestinationHash != updated {
 		t.Fatalf("wrong update result: %+v", result)
 	}
 	if _, ok := <-results; ok {
 		t.Fatal("a stale competing update succeeded")
 	}
-	var records []model.DocumentSync
-	if out := run("sync", "list", "1"); json.Unmarshal([]byte(out), &records) != nil || len(records) != 1 || records[0] != result {
-		t.Fatalf("unexpected records: %s", out)
+	reject("delete", recordID, "--generation", "1")
+	run("sync", "delete", recordID, "--generation", "2")
+	if records := list("--service", "google-docs", "--target", "id:doc"); len(records) != 0 {
+		t.Fatalf("deleted record remained visible: %+v", records)
 	}
-	reject("forget", mappingID, "1", "doc")
-	reject("forget", mappingID, "2", "other")
-	run("sync", "forget", mappingID, "2", "doc")
-	if found := read("lookup", "1", "google-docs", "new:folder"); found != nil {
-		t.Fatalf("forgotten record remained visible: %+v", found)
+	replacement := read(append(append([]string{"add"}, google...), fingerprints...)...)
+	if replacement.ID == first.ID {
+		t.Fatalf("replacement reused the old record ID: %+v", replacement)
 	}
-	replacement := read("record", "1", "google-docs", "new:folder", "new-doc", source, destination)
-	if replacement == nil || replacement.ID == first.ID {
-		t.Fatalf("replacement reused the old mapping ID: %+v", replacement)
-	}
+	reject("delete", recordID, "--generation", "1")
 }
