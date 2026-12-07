@@ -64,36 +64,10 @@
   },
   {
     "version": "0020",
-    "name": "document_sync",
-    "checksum": "sha256:b39141485d19449d3848227a8e11676161ff67daac7cd6d5dd97dbb5f33eb433",
-    "statements": [
-      "CREATE TABLE document_sync (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, service TEXT NOT NULL, target TEXT NOT NULL, destination_id TEXT, source_hash TEXT, destination_hash TEXT, synced_at TEXT, generation INTEGER NOT NULL CHECK (generation > 0), pending_token TEXT UNIQUE, pending_source_hash TEXT, pending_destination_hash TEXT, pending_since TEXT, UNIQUE (document_id, service, target), UNIQUE (service, destination_id), CHECK ((source_hash IS NULL AND destination_hash IS NULL AND synced_at IS NULL) OR (destination_id IS NOT NULL AND source_hash IS NOT NULL AND destination_hash IS NOT NULL AND synced_at IS NOT NULL)), CHECK ((pending_token IS NULL AND pending_source_hash IS NULL AND pending_destination_hash IS NULL AND pending_since IS NULL) OR (pending_token IS NOT NULL AND pending_source_hash IS NOT NULL AND pending_since IS NOT NULL)))"
-    ]
-  },
-  {
-    "version": "0021",
-    "name": "document_sync_create_recovery",
-    "checksum": "sha256:98a81cc4566a42bb3ee255a5bb9e992e6ad7bfdc2608138efea7ea4997a896cb",
-    "statements": [
-      "ALTER TABLE document_sync ADD COLUMN creation_name TEXT",
-      "ALTER TABLE document_sync ADD COLUMN creation_title TEXT",
-      "ALTER TABLE document_sync ADD COLUMN pending_operation_id TEXT"
-    ]
-  },
-  {
-    "version": "0022",
     "name": "document_sync_records",
-    "checksum": "sha256:40b25deb54d7a78111f160cf99e3dae7896920154e7233f01e2d030f6a4f8868",
-    "rebuild": true,
+    "checksum": "sha256:cef2969e35e7c6f84c479c6d8e93ee9ff062d0448b9807b40996158ac9465868",
     "statements": [
-      "CREATE TABLE document_sync_migration_guard (has_unverified_records INTEGER NOT NULL CONSTRAINT resolve_pre_release_sync_operations CHECK (has_unverified_records = 0))",
-      "INSERT INTO document_sync_migration_guard SELECT EXISTS (SELECT 1 FROM document_sync WHERE pending_token IS NOT NULL OR synced_at IS NULL)",
-      "CREATE TABLE document_sync_new (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, service TEXT NOT NULL, target TEXT NOT NULL, destination_id TEXT NOT NULL, source_hash TEXT NOT NULL, destination_hash TEXT NOT NULL, synced_at TEXT NOT NULL, generation INTEGER NOT NULL CHECK (generation > 0), UNIQUE (document_id, service, target), UNIQUE (service, destination_id))",
-      "INSERT INTO document_sync_new (id, document_id, service, target, destination_id, source_hash, destination_hash, synced_at, generation) SELECT id, document_id, service, target, destination_id, source_hash, destination_hash, synced_at, generation FROM document_sync",
-      "UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'document_sync'), 0)) WHERE name = 'document_sync_new'",
-      "DROP TABLE document_sync",
-      "ALTER TABLE document_sync_new RENAME TO document_sync",
-      "DROP TABLE document_sync_migration_guard"
+      "CREATE TABLE document_sync (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, service TEXT NOT NULL, target TEXT NOT NULL, destination_id TEXT NOT NULL, source_hash TEXT NOT NULL, destination_hash TEXT NOT NULL, synced_at TEXT NOT NULL, generation INTEGER NOT NULL CHECK (generation > 0), UNIQUE (document_id, service, target), UNIQUE (service, destination_id))"
     ]
   }
 ]
