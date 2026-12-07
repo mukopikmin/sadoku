@@ -24,9 +24,17 @@ func scanDocumentSync(row interface{ Scan(...any) error }) (*model.DocumentSync,
 	return &record, nil
 }
 
-func (r *Repository) DocumentSyncs(ctx context.Context, documentID int64) ([]model.DocumentSync, error) {
+func (r *Repository) DocumentSyncs(ctx context.Context, filter model.DocumentSyncFilter) ([]model.DocumentSync, error) {
+	destination, direct := strings.CutPrefix(filter.Target, "id:")
+	if !direct {
+		destination = ""
+	}
 	rows, err := r.DB.QueryContext(ctx, `SELECT `+syncColumns+` FROM document_sync
-		WHERE (? = 0 OR document_id = ?) ORDER BY document_id, service, target`, documentID, documentID)
+		WHERE (? = 0 OR document_id = ?) AND (? = '' OR service = ?)
+			AND (? = '' OR target = ? OR destination_id = NULLIF(?, ''))
+		ORDER BY document_id, service, target`,
+		filter.DocumentID, filter.DocumentID, filter.Service, filter.Service,
+		filter.Target, filter.Target, destination)
 	if err != nil {
 		return nil, err
 	}
@@ -42,59 +50,39 @@ func (r *Repository) DocumentSyncs(ctx context.Context, documentID int64) ([]mod
 	return records, rows.Err()
 }
 
-func (r *Repository) LookupDocumentSync(ctx context.Context, key model.DocumentSyncKey) (*model.DocumentSync, error) {
-	destination, direct := strings.CutPrefix(key.Target, "id:")
-	if !direct {
-		destination = ""
-	}
-	record, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `SELECT `+syncColumns+` FROM document_sync
-		WHERE service = ? AND ((document_id = ? AND target = ?) OR destination_id = ?)`,
-		key.Service, key.DocumentID, key.Target, destination))
+func (r *Repository) AddDocumentSync(ctx context.Context, record model.DocumentSync) (*model.DocumentSync, error) {
+	result, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `INSERT INTO document_sync
+		(document_id, service, target, destination_id, source_hash, destination_hash, synced_at, generation)
+		VALUES (?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT DO NOTHING RETURNING `+syncColumns,
+		record.DocumentID, record.Service, record.Target, record.DestinationID, record.SourceHash, record.DestinationHash, db.Now()))
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if record.DocumentID != key.DocumentID {
-		return nil, usecase.Fail("conflict", "Destination is already recorded for another document.")
-	}
-	return record, nil
-}
-
-// RecordDocumentSync creates a verified record or updates the version the
-// caller read. The conditional update protects local records from stale results.
-func (r *Repository) RecordDocumentSync(ctx context.Context, record model.DocumentSync) (*model.DocumentSync, error) {
-	var row *sql.Row
-	if record.ID == 0 {
-		row = r.DB.QueryRowContext(ctx, `INSERT INTO document_sync
-			(document_id, service, target, destination_id, source_hash, destination_hash, synced_at, generation)
-			VALUES (?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT DO NOTHING RETURNING `+syncColumns,
-			record.DocumentID, record.Service, record.Target, record.DestinationID, record.SourceHash, record.DestinationHash, db.Now())
-	} else {
-		row = r.DB.QueryRowContext(ctx, `UPDATE document_sync
-			SET source_hash = ?, destination_hash = ?, synced_at = ?, generation = generation + 1
-			WHERE id = ? AND generation = ? AND document_id = ? AND service = ?
-				AND destination_id = ? AND (target = ? OR ? = 'id:' || destination_id)
-			RETURNING `+syncColumns, record.SourceHash, record.DestinationHash, db.Now(),
-			record.ID, record.Generation, record.DocumentID, record.Service, record.DestinationID, record.Target, record.Target)
-	}
-	result, err := scanDocumentSync(row)
-	if errors.Is(err, sql.ErrNoRows) {
-		err = usecase.Fail("conflict", "Sync record already exists or has changed. Look it up again and verify the live destination.")
+		err = usecase.Fail("conflict", "A sync record already exists for this target or destination.")
 	}
 	return result, err
 }
 
-func (r *Repository) ForgetDocumentSync(ctx context.Context, mappingID, generation int64, destinationID string) error {
-	result, err := r.DB.ExecContext(ctx, `DELETE FROM document_sync
-		WHERE id = ? AND generation = ? AND destination_id = ?`,
-		mappingID, generation, destinationID)
+func (r *Repository) UpdateDocumentSync(ctx context.Context, record model.DocumentSync) (*model.DocumentSync, error) {
+	result, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `UPDATE document_sync
+		SET source_hash = ?, destination_hash = ?, synced_at = ?, generation = generation + 1
+		WHERE id = ? AND generation = ? RETURNING `+syncColumns,
+		record.SourceHash, record.DestinationHash, db.Now(), record.ID, record.Generation))
+	if errors.Is(err, sql.ErrNoRows) {
+		err = syncRecordChanged()
+	}
+	return result, err
+}
+
+func (r *Repository) DeleteDocumentSync(ctx context.Context, id, generation int64) error {
+	result, err := r.DB.ExecContext(ctx, `DELETE FROM document_sync WHERE id = ? AND generation = ?`, id, generation)
 	if err != nil {
 		return err
 	}
 	if count, err := result.RowsAffected(); err != nil || count == 1 {
 		return err
 	}
-	return usecase.Fail("conflict", "Sync record has changed or is missing. Check the mapping ID, destination ID, and generation.")
+	return syncRecordChanged()
+}
+
+func syncRecordChanged() error {
+	return usecase.Fail("conflict", "Sync record has changed or is missing. List it again to verify its ID and generation.")
 }
