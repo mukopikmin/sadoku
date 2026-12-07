@@ -83,8 +83,8 @@ resolved before proceeding. Sadoku does not inject this context into unrelated
 agent sessions.
 
 For compatible coding agents, install the skills with
-[Agent Package Manager](https://github.com/microsoft/apm). Each requires
-`sadoku` on `PATH`.
+[Agent Package Manager](https://github.com/microsoft/apm). The initialization
+and review-related skills require `sadoku` on `PATH`.
 
 | Workflow | Skill | Behavior |
 | --- | --- | --- |
@@ -92,12 +92,14 @@ For compatible coding agents, install the skills with
 | AI reviews and comments | `sadoku-review` | Read an existing document and post AI-authored findings without editing the body. |
 | AI acts on human comments | `sadoku-address-comments` | Apply human feedback, including human replies to AI findings, and reply for human confirmation. |
 | Carry recurring feedback forward | `sadoku-refine-instructions` | Review existing comment threads and turn durable preferences into shared Sadoku instructions. |
+| Copy or sync a document | `sadoku-document-sync` | Copy local Markdown to Google Docs or Notion, or update the same destination with one-way sync. |
 
 ```sh
 apm install mukopikmin/sadoku --skill sadoku-init
 apm install mukopikmin/sadoku --skill sadoku-review
 apm install mukopikmin/sadoku --skill sadoku-address-comments
 apm install mukopikmin/sadoku --skill sadoku-refine-instructions
+apm install mukopikmin/sadoku --skill sadoku-document-sync
 ```
 
 Review findings and comment-response threads remain open for human confirmation.
@@ -107,3 +109,9 @@ When using `sadoku-refine-instructions`, specify relevant documents or supply
 example comment threads. Ask for a proposal to preview the edits, or ask to
 update global instructions to save supported changes. Existing comments and
 replies are enough to start. Include decision notes if already available.
+
+Document transfer uses the destination's connected tools. Sync also requires
+Python 3 and persistent local state in the user's state directory. Name the
+local Markdown file and the destination document or parent. An example request
+is “Sync `docs/notes.md` to this Notion page” followed by the page URL. Later
+runs reuse the destination and report changes made there since the previous sync.

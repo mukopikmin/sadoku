@@ -1,0 +1,58 @@
+---
+name: sadoku-add-sync-destination
+description: Add support for an external document destination to Sadoku's document sync skill. Use when asked to implement a new service or connector for Markdown transfer or one-way sync in this repository.
+---
+
+# Add a Sadoku document sync destination
+
+Read the repository instructions and [the document sync skill](../../../skills/sadoku-document-sync/SKILL.md).
+Use the existing service procedures as examples of how the runtime skill uses
+connected tools. Read the [sync state contract](../../../skills/sadoku-document-sync/references/sync-state.md)
+when implementing sync. Communicate in the user's language.
+
+## Establish the service capabilities
+
+1. Identify the service, intended destination object, and requested operations.
+   Inspect the available connector's tool definitions or the provider's official
+   documentation for the supported integration. Check how it resolves the
+   account or workspace, destination ID, parent, and edit access.
+2. Verify support separately for creating a document, updating an existing body,
+   reading it back, and handling conflicts. Offer repeatable sync only when the
+   managed body has a stable identity and a complete, repeatable fingerprint.
+   Use a conditional write or a targeted edit that preserves or rejects
+   concurrent changes. If the provider only supports a single transfer, expose
+   the copy workflow for that service.
+
+## Wire the destination into the workflow
+
+1. Add a service procedure under `skills/sadoku-document-sync/references/` and
+   link it from the runtime `SKILL.md`. Add the service to the runtime skill
+   description and name the supported operations in the route. Keep tool names,
+   IDs and URLs, creation and edit steps, write guards, and format limitations in
+   the service procedure. Reuse the root workflow for shared decisions.
+2. Specify how Markdown is converted, how material loss is identified, and how
+   to verify the written result. Cover create, update, and ambiguous outcomes for
+   the operations exposed. Preserve content and settings outside the managed
+   body. Document when to reuse a known document ID and how to disambiguate an
+   uncertain create before retrying.
+3. For sync support, add the service key to the existing helper's accepted
+   `SERVICE` values. Define canonical destination IDs and stable parent keys
+   that distinguish workspaces where necessary. Specify the exact data to hash,
+   excluding volatile metadata while retaining meaningful edits. Use the existing
+   reservation, binding, and verified baseline protocol. Describe how the
+   provider handles conflicts, including the limits of any write guard. Preserve
+   existing service keys and fingerprint rules so saved mappings remain usable.
+4. Update the supported destinations in `docs/cli-and-agents.md` and apply the
+   APM package versioning rule in `AGENTS.md` to the distributed skill changes.
+
+## Verify before reporting
+
+- Check skill metadata, the root route, and local reference links. Trace the
+  requested operation from the user's prompt through the service procedure to
+  verified output. Check that unsupported operations produce a clear result.
+- For sync, exercise first creation and binding, repeat with identical content,
+  a source-only update, a manual destination edit, and interruption after
+  creation. Use fixtures for the state helper and for any added runtime code.
+- Use an authorized disposable destination for live connector checks when
+  available. Report the operations actually exercised and any limits still
+  unverified in the live service.
