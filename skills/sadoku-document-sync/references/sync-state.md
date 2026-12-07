@@ -43,8 +43,9 @@ be visible before changing the record. For an uncertain outcome or a different
 body, report the discrepancy and retain the last verified record until it can
 be reconciled. On a repeat run, compare all managed content, including formatting
 and references. If it exactly matches the planned conversion, save the verified
-baseline even if the last record still has older fingerprints. A live body that
-matches neither the planned conversion nor the last record is a conflict.
+baseline even if the last record still has older fingerprints. If a record
+exists and the live body matches neither the conversion nor that record, report
+a conflict. Follow the root workflow for adopting a destination without a record.
 
 After verifying the result, save it with the appropriate command:
 
@@ -66,9 +67,12 @@ first create, choose a unique temporary title with a random suffix and include
 it in the provider request. Put the intended body in the same create request
 when the provider supports it. Keep the response's document ID or async task
 ID in the tool context. Read the resulting body before any separate edit.
-An empty body or one that already matches the intended conversion can proceed.
-If other content is present, report the conflict before editing. When the provider lacks an idempotent create,
-start only one first create per source and parent at a time.
+If the create included the converted body, verify it through reads and report
+an unverified outcome if it fails to appear. If the provider created an empty
+document, proceed with a separate write only while the live body remains empty.
+In either case, an exact match can be recorded and unexpected content is a
+conflict. When the provider lacks an idempotent create, start only one first
+create per source and parent at a time.
 
 If a create may have succeeded, check its operation status and look for the
 exact temporary title from that request in the intended provider scope. Use a

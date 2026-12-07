@@ -52,10 +52,11 @@ when implementing sync. Communicate in the user's language.
 - Check skill metadata, the root route, and local reference links. Trace the
   requested operation from the user's prompt through the service procedure to
   verified output. Check that unsupported operations produce a clear result.
-- For sync, exercise first creation, repeat with identical content,
-  a source-only update, a manual destination edit, and interruption after
-  creation or after a remote write but before saving its record. Trace whether
-  the verified body can be recorded without another provider write.
+- For sync, trace a status-only check, first creation, an identical repeat, an
+  update, a manual destination edit, and interruption before saving the record.
+  Check that status ends after the reads. If creation includes the body,
+  verify that delayed visibility leads to another read. Trace how the verified
+  body is recorded after an interruption.
 - Use an authorized disposable destination for live connector checks when
   available. Report the operations actually exercised and any limits still
   unverified in the live service.

@@ -17,8 +17,12 @@ procedure for the data source and its properties.
 2. For a new page, use `create_pages` with the converted body in `content`
    and the resolved parent `page_id` or `creation_mode: draft`. In sync mode,
    use the unique temporary title. Poll any returned task ID with
-   `get_async_task` and verify the resulting body before recording it. When
-   the tool calls for showing the new page, follow its current instructions.
+   `get_async_task`. If the fetched page is empty while the request supplied a
+   nonempty body, retry the read within the tool's time budget. Report an
+   unverified outcome if the body fails to appear. Use reads for this check
+   and reserve the existing-page edit path for a separate, authorized update.
+   Record the result only after verifying the created body. Follow the tool's
+   instructions when showing the new page.
 3. When editing an existing page, fetch the complete body immediately before
    writing and compare it with the inspected body. Stop if it changed. For
    replacement, use `update_page` with `command: update_content` and one
@@ -27,8 +31,8 @@ procedure for the data source and its properties.
    `insert_content` only when that page has a single writer for this operation.
    The connector provides no page-level revision precondition. Use a dedicated
    page and avoid runs concurrent with other editors. Reconcile an ambiguous
-   match or a rejected edit with a fresh read. Keep child pages, databases, and other
-   independently managed blocks outside the replacement. If they prevent an
+   match or a rejected edit with a fresh read. Keep child pages, databases, and
+   other independently managed blocks outside the replacement. If they prevent an
    exact guarded edit, use a dedicated page for sync. Never enable deletion of
    child content to force an update.
 4. Wait for any asynchronous update to complete and report connector warnings.
