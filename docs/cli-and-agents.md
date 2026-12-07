@@ -133,7 +133,7 @@ update global instructions to save supported changes. Existing comments and
 replies are enough to start. Include decision notes if already available.
 
 Document transfer uses the destination's connected tools. Sync also requires
-Python 3 and persistent local state in the user's state directory. Name the
-local Markdown file and the destination document or parent. An example request
-is “Sync `docs/notes.md` to this Notion page” followed by the page URL. Later
-runs reuse the destination and report changes made there since the previous sync.
+a Sadoku binary with `sadoku sync` and a registered source document. Name the
+local Markdown file and the destination document or parent. For example, ask
+“Sync `docs/notes.md` to this Notion page” and provide the page URL.
+Use `sadoku sync list` to inspect saved destinations and pending operations.

@@ -42,9 +42,9 @@ identity before attempting another create. A copy does not create a sync baselin
 
 ## Sync one-way
 
-Read [sync state](references/sync-state.md) for the bundled helper, fingerprint
-rules, and recovery protocol. The helper stores IDs and hashes locally. It never
-contacts a service.
+Read [sync state](references/sync-state.md) for the Sadoku CLI, fingerprint rules,
+and recovery protocol. Use a Sadoku version with `sadoku sync` and register the
+source document once. Sadoku stores the IDs and hashes in its normal database.
 
 1. Look up the mapping by source and target. Reuse its destination ID. Read the
    complete managed body and calculate its fingerprint when a destination exists.
@@ -52,7 +52,7 @@ contacts a service.
    which content the user wants the source to replace. An already matching body
    can be adopted by verification alone.
 2. Reserve the operation with the observed source and destination fingerprints.
-   If the helper reports `conflict`, show the destination link and which side
+   If Sadoku reports `conflict`, show the destination link and which side
    changed. Leave the previous baseline intact. If it reports `unchanged`, report
    the result without writing. Recover a pending operation before starting a
    second one for the same mapping.
@@ -68,4 +68,4 @@ contacts a service.
 
 Report whether each destination was created, updated, unchanged, conflicted, or
 failed. Include its URL when known and identify any incomplete operation that
-must be recovered before retrying. Use the same state store for future runs.
+must be recovered before retrying. Use the same Sadoku database for future runs.

@@ -1,76 +1,76 @@
 # One-way sync state
 
-Run `python3 <skill-dir>/scripts/sync_state.py`. The default database is
-`$XDG_STATE_HOME/sadoku/document-sync.sqlite3` or
-`~/.local/state/sadoku/document-sync.sqlite3` when `XDG_STATE_HOME` is unset.
-Use `--state /absolute/path/to/database.sqlite3` before the subcommand when the
-default cannot be written or retained across sessions. Keep one persistent,
-private database for the same set of syncs. The database stores canonical local
-paths, remote IDs, hashes, and pending operations.
+Use the installed Sadoku CLI. Confirm `sadoku sync` is available before a sync
+write. Its state is stored in the configured `sadoku.sqlite3`, alongside the
+registered source documents. Use the same database for repeat runs.
 
 ## Identify and fingerprint
 
-- `SOURCE` is the Markdown file path, resolved by the helper. Moving the file
-  or changing to another checkout changes its identity.
+- `DOC_ID` is the registered local source document ID. Find it with
+  `sadoku document list` and reuse it. For an unregistered file, use
+  `sadoku document add <markdown-path>` and use the returned ID. If another
+  process registered the current file first, recheck the list.
 - `SERVICE` is `google-docs` or `notion`. `TARGET` is `id:<document-id>` for an
-  existing document, or `new:<parent-key>` for a document managed in a given
-  parent. Use the service reference's stable parent key. Once a new document's
-  ID is bound, lookup by that ID resolves to the same mapping. Use the same new
-  target key on future runs when the destination is given by its parent.
-- `digest FILE` prints a lowercase SHA-256 digest. Use it on the exact source
-  snapshot and on the canonical service representation of the managed body.
-  Serialize structured destination snapshots as UTF-8 JSON with sorted keys and
-  fixed separators. Use the same representation on each run. Exclude wrapper
-  metadata and transient identifiers. If a complete, stable fingerprint cannot
-  be obtained, stop that sync before writing.
+  existing destination or `new:<parent-key>` for a new document managed in a
+  parent. Use the stable parent key from the service reference. After Sadoku
+  records the new document's ID, lookup by ID resolves to the same mapping.
+- `sadoku sync digest FILE` prints a lowercase SHA-256 digest. Hash the exact
+  source snapshot and the canonical service representation of the managed
+  body. Serialize structured snapshots as UTF-8 JSON with sorted keys and fixed
+  separators. Exclude wrapper metadata and volatile identifiers. Reuse the
+  same representation on each run. Stop before writing if a complete, stable
+  fingerprint cannot be obtained.
 
 ## Reserve and complete
 
-The following commands are arguments to the helper. Except for `digest`, they
-return JSON with `status` and `mapping` fields. A nonzero exit signals an error.
+Run these commands with the arguments in the listed order. `lookup` and the
+operation commands return JSON with `status` and `mapping` fields. A nonzero
+exit signals an error. Use `sadoku sync list [DOC_ID]` to inspect the saved
+mappings, including the last successful sync and pending operations.
 
-1. `lookup SOURCE SERVICE TARGET` returns the saved mapping or `unmapped`.
-   Read the live mapped destination before deciding what to write. Check for a
-   pending token even if the latest source still matches the previous baseline.
-2. `begin SOURCE SERVICE TARGET --generation N --source-hash HASH` reserves a
-   write. Supply `--destination-hash HASH` whenever the destination already
-   exists. Use the lookup's generation or `0` for an unmapped target. Only
-   `ready` authorizes the next remote write. Start again from lookup and a fresh
-   read on `stale`. Handle `pending` under recovery. `destination-unavailable`
-   means the helper expects a live destination and requires a valid fingerprint.
-3. For a newly created remote document, run `bind TOKEN DOCUMENT_ID` immediately
-   after getting its ID. Use the returned `pending_token` as `TOKEN`. Read and
-   fingerprint the new body, then run `bind TOKEN DOCUMENT_ID --destination-hash HASH`
-   before any body write. The helper preserves the first pre-write fingerprint.
-   For a known destination, `begin` already records the ID and fingerprint.
-4. After verifying the body in the service, run `finish TOKEN DESTINATION_HASH`.
-   This records the source snapshot reserved in step 2 and the verified remote
-   fingerprint. The source file may have changed since the snapshot was taken.
+1. `sadoku sync lookup DOC_ID SERVICE TARGET` returns the mapping or `unmapped`.
+   Read the live destination. Check for a `pendingToken` even if the source
+   still matches the last verified baseline.
+2. Run `sadoku sync begin DOC_ID SERVICE TARGET GENERATION SOURCE_HASH [DESTINATION_HASH]`.
+   Use the mapping's `generation` or `0` for an unmapped target. Supply the
+   observed destination hash whenever the destination exists. Only `ready`
+   authorizes the next remote write. Start from lookup and a fresh read on
+   `stale`. Handle `pending` under recovery. `destination-unavailable` means
+   a live destination fingerprint is required.
+3. After a successful create, run `sadoku sync bind TOKEN DESTINATION_ID` with
+   `pendingToken` and the returned ID. Read and fingerprint the new body, then
+   run `sadoku sync bind TOKEN DESTINATION_ID PRE_WRITE_HASH` before writing it.
+   Sadoku preserves the first pre-write fingerprint and rejects a different
+   one for that token. For an existing destination, `begin` records both its ID
+   and pre-write fingerprint.
+4. Read back the managed body. After verifying the result, run
+   `sadoku sync finish TOKEN VERIFIED_DESTINATION_HASH`. This records the
+   reserved source snapshot and the verified destination fingerprint.
 
 ## Recover a pending operation
 
-If the prior run or its asynchronous service request is still active, leave
-its reservation alone. Once it has ended, use its operation status and the live
-service state to recover:
+Leave active runs and asynchronous service requests alone. Once the previous
+run and request have ended, use their status and the live service state:
 
 - If the ID is missing, resolve the original create using a returned operation
   ID or other authoritative service evidence. Bind the verified document ID
-  before making another write. A same-title search result alone is ambiguous.
-  If the original attempt certainly did not create a document, cancel it with
-  `cancel TOKEN`, then start from lookup. Otherwise keep the reservation and
-  ask for the original document URL or other evidence that can disambiguate.
-- If the ID is known, read the same document. When the live body matches the
-  intended conversion of the reserved snapshot, finish with its live digest.
-  Only use a source snapshot whose digest matches `pending_source_hash` for
-  this verification.
-- If the body is still at `pending_destination_hash`, or the write was never
-  attempted or definitively rejected before applying, `cancel TOKEN` releases
-  the reservation without advancing the baseline. A new document whose ID was
-  bound remains mapped. Start again from lookup. If the body differs from both
-  the pre-write fingerprint and the verified intended conversion, report the
-  conflict and retain the reservation. For a normal conflict without a pending
-  reservation, the user can restore the last synced body or choose another
-  destination.
+  before making another write. A same-title result alone is ambiguous. Cancel
+  with `sadoku sync cancel TOKEN` only if the attempt certainly did not create
+  a destination. Otherwise retain the reservation and seek the document URL
+  or other evidence that can disambiguate.
+- If the ID is known, read that document. If its body matches the intended
+  conversion, finish with the live digest. Verify against a source snapshot
+  whose digest matches `pendingSourceHash`. When no pre-write fingerprint was
+  recorded, the protocol has not started the body write. If the freshly read
+  body already matches the snapshot, bind its digest and finish.
+- If the body still matches `pendingDestinationHash`, or the write was never
+  attempted or definitively rejected before applying, `sadoku sync cancel TOKEN`
+  releases the reservation while preserving the previous baseline. A new
+  document whose ID was bound remains mapped. Start from lookup. If the live
+  body matches neither the pre-write fingerprint nor the intended conversion,
+  report the conflict and retain the reservation. For a conflict without a
+  pending reservation, the user can restore the last synced body or choose
+  another destination.
 
-Reservations prevent competing runs that share this database from writing the
-same destination. Service-specific write guards handle edits made outside it.
+Reservations coordinate runs using the same Sadoku database. Follow the service
+procedure to guard against edits made outside Sadoku.

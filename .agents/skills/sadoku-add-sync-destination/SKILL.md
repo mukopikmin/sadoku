@@ -35,13 +35,13 @@ when implementing sync. Communicate in the user's language.
    the operations exposed. Preserve content and settings outside the managed
    body. Document when to reuse a known document ID and how to disambiguate an
    uncertain create before retrying.
-3. For sync support, add the service key to the existing helper's accepted
-   `SERVICE` values. Define canonical destination IDs and stable parent keys
-   that distinguish workspaces where necessary. Specify the exact data to hash,
-   excluding volatile metadata while retaining meaningful edits. Use the existing
-   reservation, binding, and verified baseline protocol. Describe how the
-   provider handles conflicts, including the limits of any write guard. Preserve
-   existing service keys and fingerprint rules so saved mappings remain usable.
+3. For sync support, choose a lowercase service key and canonical destination
+   IDs and parent keys. Include the workspace in any identifier the provider
+   can reuse across workspaces. Specify the exact data to hash, retaining
+   meaningful edits and omitting volatile metadata. Use the existing `sadoku sync` commands to reserve, bind, and verify
+   the baseline. Describe how the provider handles conflicts and the limits of
+   its write guard. Preserve existing keys and fingerprint rules so saved
+   mappings remain usable.
 4. Update the supported destinations in `docs/cli-and-agents.md` and apply the
    APM package versioning rule in `AGENTS.md` to the distributed skill changes.
 
@@ -52,7 +52,7 @@ when implementing sync. Communicate in the user's language.
   verified output. Check that unsupported operations produce a clear result.
 - For sync, exercise first creation and binding, repeat with identical content,
   a source-only update, a manual destination edit, and interruption after
-  creation. Use fixtures for the state helper and for any added runtime code.
+  creation. Exercise the Sadoku CLI with fixture fingerprints.
 - Use an authorized disposable destination for live connector checks when
   available. Report the operations actually exercised and any limits still
   unverified in the live service.
