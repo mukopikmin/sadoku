@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
+
+	"github.com/mattn/go-sqlite3"
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
@@ -57,6 +60,9 @@ func (r *Repository) AddDocumentSync(ctx context.Context, record model.DocumentS
 		record.DocumentID, record.Service, record.Target, record.DestinationID, record.SourceHash, record.DestinationHash, db.Now()))
 	if errors.Is(err, sql.ErrNoRows) {
 		err = usecase.Fail("conflict", "A sync record already exists for this target or destination.")
+	}
+	if sqliteErr, ok := errors.AsType[sqlite3.Error](err); ok && sqliteErr.ExtendedCode == sqlite3.ErrConstraintForeignKey {
+		err = usecase.Fail("not_found", fmt.Sprintf("Document %d not found. Register the source with sadoku document add.", record.DocumentID))
 	}
 	return result, err
 }

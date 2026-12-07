@@ -63,12 +63,23 @@ func TestDocumentSyncCLI(t *testing.T) {
 	google := []string{"--document", "1", "--service", "google-docs", "--target", "new:folder", "--destination", "doc"}
 	reject(append([]string{"add", "--document", "1", "--service", "google-docs", "--target", "id:doc", "--destination", "other-id"}, fingerprints...)...)
 	reject("list", "--target", "id:")
+	reject("list", "--target", "id: doc")
+	reject("list", "--target", "new:folder ")
+	reject("list", "--target", "new:folder\tname")
+	reject(append([]string{"add", "--document", "1", "--service", "google-docs", "--target", "new:folder", "--destination", " doc "}, fingerprints...)...)
+	if _, err := execute(append([]string{"sync", "add", "--document", "99", "--service", "google-docs", "--target", "id:doc"}, fingerprints...)...); err == nil ||
+		!strings.Contains(err.Error(), "Document 99 not found. Register the source with sadoku document add.") {
+		t.Fatalf("expected an actionable error for an unregistered document, got %v", err)
+	}
 	reject("list", "--document", "0")
 	reject("list", "--destination", "doc")
 	if _, err := execute("document", "list", "--service", "google-docs"); err == nil {
 		t.Fatal("accepted a sync-only option on document list")
 	}
 
+	if records := list(); len(records) != 0 {
+		t.Fatalf("invalid input created a record: %+v", records)
+	}
 	first := read(append(append([]string{"add"}, google...), fingerprints...)...)
 	if first.ID == 0 || first.Generation != 1 || first.SourceHash != source || first.DestinationHash != destination || first.SyncedAt == "" {
 		t.Fatalf("wrong verified record: %+v", first)
