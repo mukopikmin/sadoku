@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -55,7 +56,29 @@ func TestDocumentSyncCLI(t *testing.T) {
 	pending := state("ready", "begin", "1", "google-docs", "new:folder", "0", digest)
 	state("stale", "begin", "1", "google-docs", "new:folder", "0", digest)
 	state("pending", "begin", "1", "google-docs", "new:folder", "1", digest)
+	prepared := state("create-ready", "prepare-create", pending.PendingToken, "Source title")
+	if prepared.CreationName == "" || prepared.CreationTitle != "Source title" || strings.Contains(prepared.CreationName, pending.PendingToken) {
+		t.Fatalf("wrong recovery identity: %+v", prepared)
+	}
+	if again := state("create-prepared", "prepare-create", pending.PendingToken, "Source title"); again.CreationName != prepared.CreationName {
+		t.Fatalf("creation marker changed on retry: %+v", again)
+	}
+	if _, err := execute("sync", "prepare-create", pending.PendingToken, "Different title"); err == nil {
+		t.Fatal("replaced the intended title of a prepared create")
+	}
+	state("create-recorded", "record-create", pending.PendingToken, "provider-task")
+	state("create-recorded", "record-create", pending.PendingToken, "provider-task")
+	if _, err := execute("sync", "record-create", pending.PendingToken, "different-task"); err == nil {
+		t.Fatal("replaced the ID of an outstanding provider create")
+	}
+	if recovery := state("found", "lookup", "1", "google-docs", "new:folder"); recovery.PendingOperationID != "provider-task" || recovery.CreationName != prepared.CreationName {
+		t.Fatalf("creation recovery was lost across CLI calls: %+v", recovery)
+	}
 	state("bound", "bind", pending.PendingToken, "doc-id")
+	mappingID := strconv.FormatInt(pending.ID, 10)
+	if _, err := execute("sync", "forget", mappingID, "1", "doc-id"); err == nil {
+		t.Fatal("forgot a pending mapping")
+	}
 	if _, err := execute("sync", "finish", pending.PendingToken, remote); err == nil {
 		t.Fatal("finished before recording the pre-write fingerprint")
 	}
@@ -71,12 +94,14 @@ func TestDocumentSyncCLI(t *testing.T) {
 	}
 	state("cancelled", "cancel", pending.PendingToken)
 	found := state("found", "lookup", "1", "google-docs", "new:folder")
-	if found.DestinationID != "doc-id" || found.PendingToken != "" || found.SyncedAt != "" {
+	if found.DestinationID != "doc-id" || found.PendingToken != "" || found.SyncedAt != "" ||
+		found.PendingOperationID != "" || found.CreationName != prepared.CreationName || found.CreationTitle != "Source title" {
 		t.Fatalf("cancellation after creation lost the ID or advanced the baseline: %+v", found)
 	}
 	pending = state("ready", "begin", "1", "google-docs", "id:doc-id", "1", digest, blank)
 	done := state("finished", "finish", pending.PendingToken, remote)
-	if done.SourceHash != digest || done.DestinationHash != remote || done.SyncedAt == "" || done.PendingToken != "" {
+	if done.SourceHash != digest || done.DestinationHash != remote || done.SyncedAt == "" || done.PendingToken != "" ||
+		done.CreationName != "" || done.CreationTitle != "" || done.PendingOperationID != "" {
 		t.Fatalf("wrong verified baseline: %+v", done)
 	}
 	state("unchanged", "begin", "1", "google-docs", "id:doc-id", "2", digest, remote)
@@ -95,6 +120,23 @@ func TestDocumentSyncCLI(t *testing.T) {
 	if err := json.Unmarshal([]byte(list), &mappings); err != nil || len(mappings) != 1 || mappings[0].DestinationHash != changed {
 		t.Fatalf("unexpected mappings: %s (%v)", list, err)
 	}
+
+	for _, args := range [][]string{
+		{"sync", "forget", mappingID, "3", "doc-id"},
+		{"sync", "forget", mappingID, "4", "other-id"},
+	} {
+		if _, err := execute(args...); err == nil {
+			t.Fatalf("forgot a mapping with stale arguments: %v", args)
+		}
+	}
+	state("forgotten", "forget", mappingID, "4", "doc-id")
+	state("unmapped", "lookup", "1", "google-docs", "new:folder")
+	replacement := state("ready", "begin", "1", "google-docs", "new:folder", "0", digest)
+	newCreate := state("create-ready", "prepare-create", replacement.PendingToken, "Source title")
+	if newCreate.ID == done.ID || newCreate.CreationName == prepared.CreationName {
+		t.Fatal("a replacement reused the previous creation marker")
+	}
+	state("cancelled", "cancel", replacement.PendingToken)
 
 	var callers sync.WaitGroup
 	reservations := make(chan model.DocumentSync, 6)
