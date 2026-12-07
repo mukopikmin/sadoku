@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/mattn/go-sqlite3"
-
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
@@ -56,15 +54,21 @@ func (r *Repository) DocumentSyncs(ctx context.Context, filter model.DocumentSyn
 func (r *Repository) AddDocumentSync(ctx context.Context, record model.DocumentSync) (*model.DocumentSync, error) {
 	result, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `INSERT INTO document_sync
 		(document_id, service, target, destination_id, source_hash, destination_hash, synced_at, generation)
-		VALUES (?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT DO NOTHING RETURNING `+syncColumns,
-		record.DocumentID, record.Service, record.Target, record.DestinationID, record.SourceHash, record.DestinationHash, db.Now()))
-	if errors.Is(err, sql.ErrNoRows) {
-		err = usecase.Fail("conflict", "A sync record already exists for this target or destination.")
+		SELECT id, ?, ?, ?, ?, ?, ?, 1 FROM comment_document WHERE id = ?
+		ON CONFLICT DO NOTHING RETURNING `+syncColumns,
+		record.Service, record.Target, record.DestinationID, record.SourceHash, record.DestinationHash, db.Now(), record.DocumentID))
+	if !errors.Is(err, sql.ErrNoRows) {
+		return result, err
 	}
-	if sqliteErr, ok := errors.AsType[sqlite3.Error](err); ok && sqliteErr.ExtendedCode == sqlite3.ErrConstraintForeignKey {
-		err = usecase.Fail("not_found", fmt.Sprintf("Document %d not found. Register the source with sadoku document add.", record.DocumentID))
+	var registered bool
+	if err := r.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM comment_document WHERE id = ?)`,
+		record.DocumentID).Scan(&registered); err != nil {
+		return nil, err
 	}
-	return result, err
+	if !registered {
+		return nil, usecase.Fail("not_found", fmt.Sprintf("Document %d not found. Register the source with sadoku document add.", record.DocumentID))
+	}
+	return nil, usecase.Fail("conflict", "A sync record already exists for this target or destination.")
 }
 
 func (r *Repository) UpdateDocumentSync(ctx context.Context, record model.DocumentSync) (*model.DocumentSync, error) {
