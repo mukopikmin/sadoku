@@ -56,15 +56,19 @@ source document once. Sadoku stores the IDs and hashes in its normal database.
    changed. Leave the previous baseline intact. If it reports `unchanged`, report
    the result without writing. Recover a pending operation before starting a
    second one for the same mapping.
-3. If creating a document, save its returned ID and pre-write fingerprint as
-   described in sync state before writing its body. Apply the snapshot using the
-   service procedure. If the body already matches the conversion, use the
-   verified read without writing.
-4. Read the result back and verify it against the planned conversion. Complete
-   the reservation with the observed destination fingerprint only after verifying
-   the result. A failed or uncertain write leaves the baseline available for
-   recovery. A missing destination is a conflict to resolve, including when the
-   source is unchanged. Source deletion never propagates.
+3. For a new destination, follow the create recovery protocol. Record its ID
+   before reading the body. Continue only if the first read shows an empty body
+   or a body that already matches the intended conversion. If it shows other
+   content, report a conflict before changing the body or title. Apply the same
+   check to an unverified document recovered after creation. Record the pre-write
+   fingerprint from the read that passed the check.
+4. Apply the snapshot using the service procedure or verify the existing body
+   if it already matches. Read back the result. For a document created by this
+   sync, resolve its temporary title before completing the reservation with the
+   verified destination fingerprint. A failed or uncertain write leaves the
+   baseline available for recovery. Report a missing destination as a conflict
+   and follow the detach procedure only when the user wants to remove its local
+   mapping. Source deletion never propagates.
 
 Report whether each destination was created, updated, unchanged, conflicted, or
 failed. Include its URL when known and identify any incomplete operation that

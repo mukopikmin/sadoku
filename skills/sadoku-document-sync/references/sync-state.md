@@ -1,8 +1,8 @@
 # One-way sync state
 
-Use the installed Sadoku CLI. Confirm `sadoku sync` is available before a sync
-write. Its state is stored in the configured `sadoku.sqlite3`, alongside the
-registered source documents. Use the same database for repeat runs.
+Use the installed Sadoku CLI. Confirm `sadoku --help` lists the sync commands
+used here before a sync write. State lives in the configured `sadoku.sqlite3`
+alongside the registered source documents. Use the same database for repeat runs.
 
 ## Identify and fingerprint
 
@@ -15,62 +15,85 @@ registered source documents. Use the same database for repeat runs.
   parent. Use the stable parent key from the service reference. After Sadoku
   records the new document's ID, lookup by ID resolves to the same mapping.
 - `sadoku sync digest FILE` prints a lowercase SHA-256 digest. Hash the exact
-  source snapshot and the canonical service representation of the managed
-  body. Serialize structured snapshots as UTF-8 JSON with sorted keys and fixed
+  source snapshot and canonical service representation of the managed body.
+  Serialize structured snapshots as UTF-8 JSON with sorted keys and fixed
   separators. Exclude wrapper metadata and volatile identifiers. Reuse the
   same representation on each run. Stop before writing if a complete, stable
   fingerprint cannot be obtained.
 
 ## Reserve and complete
 
-Run these commands with the arguments in the listed order. `lookup` and the
-operation commands return JSON with `status` and `mapping` fields. A nonzero
-exit signals an error. Use `sadoku sync list [DOC_ID]` to inspect the saved
+`lookup` and the operation commands return JSON with `status` and `mapping`.
+A nonzero exit signals an error. Use `sadoku sync list [DOC_ID]` to inspect
 mappings, including the last successful sync and pending operations.
 
-1. `sadoku sync lookup DOC_ID SERVICE TARGET` returns the mapping or `unmapped`.
-   Read the live destination. Check for a `pendingToken` even if the source
-   still matches the last verified baseline.
+1. Run `sadoku sync lookup DOC_ID SERVICE TARGET`. Check for a `pendingToken`
+   and recover it before attempting a new write. If a destination already
+   exists, read it and calculate its current fingerprint.
 2. Run `sadoku sync begin DOC_ID SERVICE TARGET GENERATION SOURCE_HASH [DESTINATION_HASH]`.
    Use the mapping's `generation` or `0` for an unmapped target. Supply the
    observed destination hash whenever the destination exists. Only `ready`
-   authorizes the next remote write. Start from lookup and a fresh read on
-   `stale`. Handle `pending` under recovery. `destination-unavailable` means
-   a live destination fingerprint is required.
-3. After a successful create, run `sadoku sync bind TOKEN DESTINATION_ID` with
-   `pendingToken` and the returned ID. Read and fingerprint the new body, then
-   run `sadoku sync bind TOKEN DESTINATION_ID PRE_WRITE_HASH` before writing it.
-   Sadoku preserves the first pre-write fingerprint and rejects a different
-   one for that token. For an existing destination, `begin` records both its ID
-   and pre-write fingerprint.
-4. Read back the managed body. After verifying the result, run
-   `sadoku sync finish TOKEN VERIFIED_DESTINATION_HASH`. This records the
-   reserved source snapshot and the verified destination fingerprint.
+   authorizes the next remote write. For a mapped target, also verify that the
+   returned `mappingId` and `destinationId` still match the one you read. If
+   either changed, cancel this fresh reservation before any write and start
+   from a new lookup. On `stale`, look up and read again. Handle `pending`
+   under recovery. `destination-unavailable` means a live hash is required.
+3. If creation is needed, run `sadoku sync prepare-create TOKEN FINAL_TITLE`
+   with the returned `pendingToken`. Only `create-ready` may dispatch a create.
+   Use the returned `creationName` as the remote title so the result remains
+   discoverable even if the create response is lost. On `create-prepared`,
+   recover the existing attempt. If creation returns an operation ID, save it
+   immediately with `sadoku sync record-create TOKEN OPERATION_ID` before polling.
+   Once a document ID is known, run `sadoku sync bind TOKEN DESTINATION_ID`
+   before any other remote write.
+4. Read the new document and establish that its body is empty or already
+   matches the intended conversion. If other content is present, stop and
+   report a conflict. The ID is already bound, so the reservation can be
+   cancelled once it is clear no body write occurred. When continuing, record
+   the pre-write fingerprint from that read with
+   `sadoku sync bind TOKEN DESTINATION_ID PRE_WRITE_HASH`. Preserve the first
+   fingerprint for the operation. For an existing destination, `begin` records
+   its ID and the pre-write fingerprint.
+5. Verify the live body against the intended conversion. If the mapping has a
+   `creationName`, read the current title and rename according to the service
+   procedure only while it still matches that temporary name. If it already
+   matches `creationTitle`, no rename is needed. Preserve and report an
+   independently changed title. Verify a rename or reconcile an uncertain
+   response before completing the reservation. Then run
+   `sadoku sync finish TOKEN VERIFIED_DESTINATION_HASH`.
 
 ## Recover a pending operation
 
-Leave active runs and asynchronous service requests alone. Once the previous
-run and request have ended, use their status and the live service state:
+Allow active runs and asynchronous service requests to finish. Once the
+previous run has ended, look up the mapping and reconcile the remote state.
 
-- If the ID is missing, resolve the original create using a returned operation
-  ID or other authoritative service evidence. Bind the verified document ID
-  before making another write. A same-title result alone is ambiguous. Cancel
-  with `sadoku sync cancel TOKEN` only if the attempt certainly did not create
-  a destination. Otherwise retain the reservation and seek the document URL
-  or other evidence that can disambiguate.
-- If the ID is known, read that document. If its body matches the intended
-  conversion, finish with the live digest. Verify against a source snapshot
-  whose digest matches `pendingSourceHash`. When no pre-write fingerprint was
-  recorded, the protocol has not started the body write. If the freshly read
-  body already matches the snapshot, bind its digest and finish.
-- If the body still matches `pendingDestinationHash`, or the write was never
-  attempted or definitively rejected before applying, `sadoku sync cancel TOKEN`
-  releases the reservation while preserving the previous baseline. A new
-  document whose ID was bound remains mapped. Start from lookup. If the live
-  body matches neither the pre-write fingerprint nor the intended conversion,
-  report the conflict and retain the reservation. For a conflict without a
-  pending reservation, the user can restore the last synced body or choose
-  another destination.
+- If the ID is missing, check `pendingOperationId` when present. Otherwise, or
+  when the operation returned no document ID, use the service procedure to
+  look for the exact `creationName` in the intended parent or private account.
+  Bind the ID only after verifying one result or receiving an authoritative
+  create response. An empty search result can reflect delayed indexing. Keep
+  the reservation on ambiguity and ask for the original URL or other evidence.
+  Cancel an unbound reservation only when there is evidence creation never
+  reached the service or definitively produced no document.
+- If the ID is known, read that destination. When its body matches the
+  intended conversion of the reserved snapshot, finish after resolving the
+  temporary title. Use only a source snapshot whose digest matches
+  `pendingSourceHash`. If no earlier pre-write fingerprint exists, record the
+  verified live digest before finishing.
+- If a known destination has neither a completed write nor an active request,
+  use `sadoku sync cancel TOKEN` when the body still matches
+  `pendingDestinationHash` or when the write was never attempted or was
+  definitively rejected before applying. This preserves the previous baseline,
+  any bound new destination, and the pending title change for that destination.
+  Start again from lookup. If a write was attempted and the body matches
+  neither the pre-write fingerprint nor the intended conversion, report the
+  conflict and keep the reservation.
 
-Reservations coordinate runs using the same Sadoku database. Follow the service
-procedure to guard against edits made outside Sadoku.
+## Detach a destination
+
+When the user asks to remove an idle mapping, look it up and run
+`sadoku sync forget MAPPING_ID GENERATION DESTINATION_ID` with the current
+`mappingId`, `generation`, and `destinationId`. This deletes the local
+association and baseline. Resolve any pending operation first. A replacement
+sync starts from lookup and establishes its own baseline. A failed read or
+missing destination alone is insufficient evidence to detach automatically.

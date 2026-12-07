@@ -33,8 +33,9 @@ when implementing sync. Communicate in the user's language.
 2. Specify how Markdown is converted, how material loss is identified, and how
    to verify the written result. Cover create, update, and ambiguous outcomes for
    the operations exposed. Preserve content and settings outside the managed
-   body. Document when to reuse a known document ID and how to disambiguate an
-   uncertain create before retrying.
+   body. For sync creation, document how to retrieve a recorded operation or
+   find an exact temporary name in the intended parent. Check the first body
+   read for independent edits before writing.
 3. For sync support, choose a lowercase service key and canonical destination
    IDs and parent keys. Include the workspace in any identifier the provider
    can reuse across workspaces. Specify the exact data to hash, retaining

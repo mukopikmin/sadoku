@@ -11,8 +11,8 @@ outside this workflow.
 1. For an existing document, read `get_document` with tab content, including
    `revisionId`. Check for exactly one tab. Resolve its body and tab ID from the
    response. For a new document, use `create_file` with the native Docs MIME
-   type and the resolved parent folder. In sync mode, bind the returned ID
-   before reading or writing its body.
+   type and the resolved parent folder. In sync mode, use the saved
+   `creationName` as the title and bind the returned ID before reading the body.
 2. Plan the conversion from the Markdown snapshot. Preserve paragraph text and
    headings, code text, and links. Use native paragraph/text styles and lists
    where supported by the planned batch. Keep literal code and Mermaid source
@@ -39,3 +39,12 @@ referenced lists or embedded objects. Exclude positional indices and revision
 IDs. Resolve any referenced object IDs to their semantic values. If the body
 includes constructs that cannot be read completely and represented stably,
 decline sync for that destination until a suitable destination is available.
+
+## Recover and finalize a created document
+
+Search Drive for the saved `creationName`. Filter by exact name, resolved parent,
+native Docs MIME type, and `trashed = false`. Follow the result's pagination and
+verify the single candidate's ID and parent. After binding that ID and verifying
+the body, use `update_file` to rename the file to `creationTitle` only if its
+current name still equals `creationName`. See the common recovery procedure for
+an ambiguous result or an independently edited title.
