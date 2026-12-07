@@ -39,10 +39,11 @@ when implementing sync. Communicate in the user's language.
 3. For sync support, choose a lowercase service key and canonical destination
    IDs and parent keys. Include the workspace in any identifier the provider
    can reuse across workspaces. Specify the exact data to hash, retaining
-   meaningful edits and omitting volatile metadata. Use `sadoku sync lookup`
-   to read the last verified record and `sadoku sync record` after the connector
-   confirms the result. Describe conflict detection and the limits of the
-   provider's write guard. Preserve keys and fingerprint rules for saved records.
+   meaningful edits and omitting volatile metadata. Use `sadoku sync list`
+   to find the last verified record and `add` or `update` after the connector
+   confirms the body. Describe conflict detection, the limits of the provider's
+   write guard, and delayed read-back. Preserve keys and fingerprint rules for
+   saved records.
 4. Update the supported destinations in `docs/cli-and-agents.md` and apply the
    APM package versioning rule in `AGENTS.md` to the distributed skill changes.
 

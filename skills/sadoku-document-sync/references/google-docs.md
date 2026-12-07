@@ -27,11 +27,14 @@ outside this workflow.
    deleting the old range. Use the service's UTF-16 indices for insertion and
    styling, accounting for changes such as list indentation removed by bullet
    creation. Apply explicit styles as needed to prevent old styles from being
-   inherited. Preserve unrelated Drive metadata. A missing or rejected revision
-   guard requires a fresh read and comparison before any retry.
+   inherited. Preserve unrelated Drive metadata. If the revision is missing
+   or the batch rejects it, fetch the tab and compare its body again before
+   deciding whether to retry. Retry only with the revision from that fresh read
+   and while the body still satisfies the write conditions.
 4. Read back the tab and compare its body against the planned text and styles.
-   Include only verified results in the sync baseline. Report conversions and
-   provide the Docs link.
+   If it still shows the previous body, retry the read within the tool's time
+   budget. Save the fingerprint only after observing the expected body. Report
+   conversions and provide the Docs link.
 
 For fingerprinting, use the managed tab's body content with its ordered
 paragraphs, tables, runs, text and paragraph styles, and semantic properties of

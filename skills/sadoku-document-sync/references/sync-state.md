@@ -1,40 +1,60 @@
 # One-way sync records
 
-Use a Sadoku binary whose help includes `sadoku sync record`. Use the same
-configured Sadoku database on later runs.
+Use a Sadoku binary with `sadoku sync list`, `add`, `update`, and `delete`.
+Use the same configured Sadoku database on later runs.
 
 ## Identify the source and destination
 
-- `DOC_ID` is the local registered document ID. Find it with
+- `DOC_ID` is the registered local document ID. Find it with
   `sadoku document list` or register the existing file with
   `sadoku document add <markdown-path>`. Recheck the list after an
   already-registered error.
 - Use `google-docs` or `notion` as `SERVICE`. An explicit document uses
   `id:<destination-id>` as `TARGET`. A request to sync to a new document uses
   `new:<parent-key>` with the stable parent key from the service procedure.
-  Once recorded, the destination can also be found by its ID.
-- Run `sadoku sync lookup DOC_ID SERVICE TARGET`. The output is the saved
-  record or JSON `null`. Use the record's `destinationId` for the service read.
-  With a parent selector and no record, follow the creation procedure below.
+- For a parent selector, run
+  `sadoku sync list --document DOC_ID --service SERVICE --target TARGET`.
+  Use the record's `destinationId` when present. With an empty result, follow
+  the creation procedure.
+- Before writing to a known, created, or recovered document, run
+  `sadoku sync list --service SERVICE --target id:DESTINATION_ID` without a
+  document filter. This also finds records created with a parent selector.
+  Stop if another source owns the destination. A matching record for this
+  source is its baseline. The list always returns a JSON array.
 
-## Save a verified result
+## Hash and save a verified result
 
-Hash the exact UTF-8 source snapshot and the stable destination representation
-from its service procedure. Use lowercase SHA-256 digests, for example with
-`sha256sum` or `shasum -a 256`. On PowerShell, use `Get-FileHash -Algorithm SHA256`
-and lowercase the hex value. Serialize structured snapshots as UTF-8 JSON with
-sorted keys and fixed separators. Reuse the representation on every run.
+Hash the bytes read directly from the source file for this run. Hash the
+destination's stable managed body as described in its service procedure.
+Use lowercase SHA-256, for example `sha256sum` or `shasum -a 256`. In
+PowerShell, use `Get-FileHash -Algorithm SHA256` and lowercase the hex value.
+Serialize structured snapshots as UTF-8 JSON with sorted keys and fixed
+separators. Reuse the representation on later runs.
 
-Verify the live result with the connector, then run:
+When the provider supports a revision precondition, use the revision ID from
+the same live read as the destination hash to guard the write. A rejected
+revision means re-reading the destination and checking for changes. Provider
+revision IDs and Sadoku's document revisions serve their respective edit
+workflows. Use the file and body hashes as the sync baseline.
+
+Read back the body after a write. If it still has the pre-write content, retry
+the read within the available tool time. Wait for the planned conversion to
+be visible before changing the record. For an uncertain outcome or a different
+body, report the discrepancy and retain the last verified record until it can
+be reconciled.
+
+After verifying the result, save it with the appropriate command:
 
 ```text
-sadoku sync record DOC_ID SERVICE TARGET DESTINATION_ID SOURCE_HASH DESTINATION_HASH [MAPPING_ID GENERATION]
+sadoku sync add --document DOC_ID --service SERVICE --target TARGET --destination DESTINATION_ID --source-hash SOURCE_HASH --destination-hash DESTINATION_HASH
+sadoku sync update RECORD_ID --generation GENERATION --source-hash SOURCE_HASH --destination-hash DESTINATION_HASH
 ```
 
-Omit the final pair for a first record. For an update, supply the `mappingId`
-and `generation` observed before the operation. If another run changed the
-record, inspect the latest record and live destination again before deciding
-whether to record or write. A rejected record does not undo any remote write.
+For `add`, the `id:` form already supplies the destination ID, so
+`--destination` is optional there. For `update`, use the `id` and
+`generation` from the record read before the operation. If the record changed,
+list it again and verify the live destination before deciding whether to save
+or write. A rejected record leaves the remote write as it was.
 
 ## Check initial creation and recover its result
 
@@ -63,7 +83,7 @@ title. The saved record already contains the destination ID for later runs.
 
 ## Remove a record
 
-When asked to detach a destination, look up its current record and run
-`sadoku sync forget MAPPING_ID GENERATION DESTINATION_ID`. This removes its
+When asked to detach a destination, list its current record and run
+`sadoku sync delete RECORD_ID --generation GENERATION`. This removes its
 local association and fingerprints. Treat a failed read as a reason to check
 the destination before deciding whether to detach.
