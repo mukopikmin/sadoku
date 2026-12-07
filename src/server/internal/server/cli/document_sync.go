@@ -4,9 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"io"
-	"os"
 	"regexp"
 	"strings"
 
@@ -17,173 +15,111 @@ import (
 var syncServiceName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 
 type syncCommand struct {
-	action          string
-	key             model.DocumentSyncKey
-	mappingID       int64
-	generation      int64
-	sourceHash      string
-	destinationHash string
-	token           string
-	destinationID   string
-	creationValue   string
-	file            string
+	action string
+	record model.DocumentSync
 }
 
 func parseSyncCommand(words []string) (syncCommand, error) {
 	if len(words) < 2 {
 		return syncCommand{}, usageError("Specify a sync command.")
 	}
-	c := syncCommand{action: words[1]}
+	command := syncCommand{action: words[1]}
 	args := words[2:]
-	validValue := func(value string) bool {
-		return strings.TrimSpace(value) != "" && !strings.ContainsAny(value, "\r\n\x00")
-	}
-	validDigest := func(value string) bool {
-		if len(value) != sha256.Size*2 || value != strings.ToLower(value) {
-			return false
-		}
-		_, err := hex.DecodeString(value)
-		return err == nil
-	}
-	invalid := usageError("Invalid sync %s arguments. See sadoku --help.", c.action)
-	switch c.action {
+	record := &command.record
+	invalid := usageError("Invalid sync %s arguments. See sadoku --help.", command.action)
+	switch command.action {
 	case "list":
 		if len(args) > 1 {
-			return c, invalid
+			return command, invalid
 		}
 		if len(args) == 1 {
 			id, err := number(args[0], "Document ID", 1)
 			if err != nil {
-				return c, err
+				return command, err
 			}
-			c.key.DocumentID = id
+			record.DocumentID = id
 		}
-	case "lookup", "begin":
-		if (c.action == "lookup" && len(args) != 3) ||
-			(c.action == "begin" && (len(args) < 5 || len(args) > 6)) {
-			return c, invalid
+	case "lookup", "record":
+		if (command.action == "lookup" && len(args) != 3) ||
+			(command.action == "record" && len(args) != 6 && len(args) != 8) {
+			return command, invalid
 		}
 		id, err := number(args[0], "Document ID", 1)
 		if err != nil {
-			return c, err
+			return command, err
 		}
-		kind, identifier, _ := strings.Cut(args[2], ":")
-		if !syncServiceName.MatchString(args[1]) || (kind != "id" && kind != "new") || !validValue(identifier) {
-			return c, usageError("Use a lowercase hyphenated service key and an id:<destination-id> or new:<parent-key> target.")
+		kind, destination, _ := strings.Cut(args[2], ":")
+		if !syncServiceName.MatchString(args[1]) || (kind != "id" && kind != "new") || !validSyncID(destination) {
+			return command, usageError("Use a lowercase hyphenated service key and an id:<destination-id> or new:<parent-key> target.")
 		}
-		c.key = model.DocumentSyncKey{DocumentID: id, Service: args[1], Target: args[2]}
-		if c.action == "begin" {
-			generation, err := number(args[3], "Generation", 0)
-			if err != nil {
-				return c, err
+		record.DocumentID, record.Service, record.Target = id, args[1], args[2]
+		if command.action == "record" {
+			if !validSyncID(args[3]) || (kind == "id" && destination != args[3]) {
+				return command, usageError("Use the verified destination ID. It must match an id: target.")
 			}
-			if !validDigest(args[4]) || (len(args) == 6 && !validDigest(args[5])) {
-				return c, usageError("Sync fingerprints must be lowercase SHA-256 digests.")
+			if !validSyncDigest(args[4]) || !validSyncDigest(args[5]) {
+				return command, usageError("Sync fingerprints must be lowercase SHA-256 digests.")
 			}
-			c.generation, c.sourceHash = generation, args[4]
-			if len(args) == 6 {
-				c.destinationHash = args[5]
+			record.DestinationID, record.SourceHash, record.DestinationHash = args[3], args[4], args[5]
+			if len(args) == 8 {
+				versionErr := parseSyncVersion(record, args[6], args[7])
+				return command, versionErr
 			}
 		}
 	case "forget":
-		if len(args) != 3 || !validValue(args[2]) {
-			return c, invalid
+		if len(args) != 3 || !validSyncID(args[2]) {
+			return command, invalid
 		}
-		id, err := number(args[0], "Mapping ID", 1)
-		if err != nil {
-			return c, err
-		}
-		generation, err := number(args[1], "Generation", 1)
-		if err != nil {
-			return c, err
-		}
-		c.mappingID, c.generation, c.destinationID = id, generation, args[2]
-	case "prepare-create", "record-create":
-		if len(args) != 2 || !validValue(args[0]) || !validValue(args[1]) {
-			return c, invalid
-		}
-		c.token, c.creationValue = args[0], args[1]
-	case "bind", "finish", "cancel":
-		if len(args) == 0 || !validValue(args[0]) {
-			return c, invalid
-		}
-		c.token = args[0]
-		switch c.action {
-		case "bind":
-			if len(args) < 2 || len(args) > 3 || !validValue(args[1]) {
-				return c, invalid
-			}
-			c.destinationID = args[1]
-			if len(args) == 3 {
-				if !validDigest(args[2]) {
-					return c, usageError("Sync fingerprints must be lowercase SHA-256 digests.")
-				}
-				c.destinationHash = args[2]
-			}
-		case "finish":
-			if len(args) != 2 || !validDigest(args[1]) {
-				return c, invalid
-			}
-			c.destinationHash = args[1]
-		case "cancel":
-			if len(args) != 1 {
-				return c, invalid
-			}
-		}
-	case "digest":
-		if len(args) != 1 || args[0] == "" {
-			return c, invalid
-		}
-		c.file = args[0]
+		record.DestinationID = args[2]
+		err := parseSyncVersion(record, args[0], args[1])
+		return command, err
 	default:
-		return c, usageError("Unknown sync command: %s.", c.action)
+		return command, usageError("Unknown sync command: %s.", command.action)
 	}
-	return c, nil
+	return command, nil
 }
 
-func printSyncDigest(out io.Writer, path string) error {
-	file, err := os.Open(path)
+func parseSyncVersion(record *model.DocumentSync, mappingID, generation string) error {
+	id, err := number(mappingID, "Mapping ID", 1)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
-	digest := sha256.New()
-	if _, err := io.Copy(digest, file); err != nil {
+	version, err := number(generation, "Generation", 1)
+	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "%x\n", digest.Sum(nil))
-	return err
+	record.ID, record.Generation = id, version
+	return nil
+}
+
+func validSyncID(value string) bool {
+	return strings.TrimSpace(value) != "" && !strings.ContainsAny(value, "\r\n\x00")
+}
+
+func validSyncDigest(value string) bool {
+	if len(value) != sha256.Size*2 || value != strings.ToLower(value) {
+		return false
+	}
+	_, err := hex.DecodeString(value)
+	return err == nil
 }
 
 func executeSync(ctx context.Context, repo *repository.Repository, cmd syncCommand, out io.Writer) error {
-	if cmd.action == "list" {
-		mappings, err := repo.DocumentSyncs(ctx, cmd.key.DocumentID)
-		if err != nil {
-			return commandError("sync", err)
-		}
-		return printJSON(out, mappings)
-	}
-	var result model.DocumentSyncResult
+	record := cmd.record
+	var result any
 	var err error
 	switch cmd.action {
+	case "list":
+		result, err = repo.DocumentSyncs(ctx, record.DocumentID)
 	case "lookup":
-		result, err = repo.LookupDocumentSync(ctx, cmd.key)
-	case "begin":
-		result, err = repo.BeginDocumentSync(ctx, cmd.key, cmd.generation, cmd.sourceHash, cmd.destinationHash)
-	case "prepare-create":
-		result, err = repo.PrepareDocumentSyncCreate(ctx, cmd.token, cmd.creationValue)
-	case "record-create":
-		result, err = repo.RecordDocumentSyncCreateOperation(ctx, cmd.token, cmd.creationValue)
+		result, err = repo.LookupDocumentSync(ctx, model.DocumentSyncKey{
+			DocumentID: record.DocumentID, Service: record.Service, Target: record.Target,
+		})
+	case "record":
+		result, err = repo.RecordDocumentSync(ctx, record)
 	case "forget":
-		err = repo.ForgetDocumentSync(ctx, cmd.mappingID, cmd.generation, cmd.destinationID)
-		result.Status = "forgotten"
-	case "bind":
-		result, err = repo.BindDocumentSync(ctx, cmd.token, cmd.destinationID, cmd.destinationHash)
-	case "finish":
-		result, err = repo.FinishDocumentSync(ctx, cmd.token, cmd.destinationHash)
-	case "cancel":
-		err = repo.CancelDocumentSync(ctx, cmd.token)
-		result.Status = "cancelled"
+		err = repo.ForgetDocumentSync(ctx, record.ID, record.Generation, record.DestinationID)
+		result = map[string]string{"status": "forgotten"}
 	}
 	if err != nil {
 		return commandError("sync", err)

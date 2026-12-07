@@ -79,5 +79,21 @@
       "ALTER TABLE document_sync ADD COLUMN creation_title TEXT",
       "ALTER TABLE document_sync ADD COLUMN pending_operation_id TEXT"
     ]
+  },
+  {
+    "version": "0022",
+    "name": "document_sync_records",
+    "checksum": "sha256:40b25deb54d7a78111f160cf99e3dae7896920154e7233f01e2d030f6a4f8868",
+    "rebuild": true,
+    "statements": [
+      "CREATE TABLE document_sync_migration_guard (has_unverified_records INTEGER NOT NULL CONSTRAINT resolve_pre_release_sync_operations CHECK (has_unverified_records = 0))",
+      "INSERT INTO document_sync_migration_guard SELECT EXISTS (SELECT 1 FROM document_sync WHERE pending_token IS NOT NULL OR synced_at IS NULL)",
+      "CREATE TABLE document_sync_new (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, service TEXT NOT NULL, target TEXT NOT NULL, destination_id TEXT NOT NULL, source_hash TEXT NOT NULL, destination_hash TEXT NOT NULL, synced_at TEXT NOT NULL, generation INTEGER NOT NULL CHECK (generation > 0), UNIQUE (document_id, service, target), UNIQUE (service, destination_id))",
+      "INSERT INTO document_sync_new (id, document_id, service, target, destination_id, source_hash, destination_hash, synced_at, generation) SELECT id, document_id, service, target, destination_id, source_hash, destination_hash, synced_at, generation FROM document_sync",
+      "UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'document_sync'), 0)) WHERE name = 'document_sync_new'",
+      "DROP TABLE document_sync",
+      "ALTER TABLE document_sync_new RENAME TO document_sync",
+      "DROP TABLE document_sync_migration_guard"
+    ]
   }
 ]
