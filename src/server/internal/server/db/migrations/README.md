@@ -91,3 +91,13 @@ rows, and repair them only using trusted saved metadata; then reopen to retry.
 If the required information is unavailable, retain the database and use the
 previous version until it can be recovered. Do not substitute the current file
 for an unknown comparison snapshot or delete the database to bypass migration.
+
+## Sync records (0022)
+
+The migration preserves verified sync records and removes the prerelease
+operation fields. If a database from a prerelease build still has an unfinished
+sync or an unverified mapping, the migration rolls back. Use that build to
+reconcile the external operation and finish or cancel it. If an unverified
+mapping remains after cancellation, retain its destination ID for verification
+and remove the local mapping with that build's `sadoku sync forget`. Reopen
+with the new build to retry the migration.

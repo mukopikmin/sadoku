@@ -82,30 +82,22 @@ override instructions. Empty values are valid, but retrieval failures must be
 resolved before proceeding. Sadoku does not inject this context into unrelated
 agent sessions.
 
-## Document sync state
+## Document sync records
 
-Use `sadoku sync list` to see a registered document's external destinations,
-last verified sync, and pending operations. Pass a document ID to filter the
-list. For example:
+Use `sadoku sync list` to see verified sync results for registered documents.
+Pass a document ID to filter the list. For example:
 
 ```sh
 sadoku sync list 1
 sadoku sync lookup 1 google-docs id:document-id
 ```
 
-Sync state lives in the same `sadoku.sqlite3` as registered documents. The
-`sync` commands coordinate local state while a connector handles external
-reads and writes. `begin` checks the observed destination fingerprint and
-reserves an operation. Before creating a document, `prepare-create` saves a
-unique temporary name and the intended title. `record-create` saves a provider
-operation ID when available. `bind` records the destination ID and pre-write
-fingerprint. `finish` records the verified result.
-
-Use `cancel` only after establishing the remote outcome. A previously bound
-new destination remains available for the next attempt. Use `forget` with the
-mapping ID, generation, and destination ID to remove an idle mapping locally,
-for example after the external document has been deleted. This leaves the
-external document untouched. See `sadoku --help` for command arguments.
+Records live in the same `sadoku.sqlite3` as registered documents. A connector
+reads and writes the external document. After verifying the result,
+`sadoku sync record` saves both fingerprints and the time of verification.
+Supply the current mapping ID and generation to update an existing record.
+Use `sadoku sync forget` with the mapping ID, generation, and destination ID
+to remove a record locally. See `sadoku --help` for command arguments.
 
 ## Agent skills
 
