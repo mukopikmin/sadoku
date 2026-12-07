@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
@@ -105,7 +106,7 @@ func syncOptionsAllowed(values map[string]string, allowed ...string) bool {
 }
 
 func validSyncID(value string) bool {
-	return strings.TrimSpace(value) != "" && !strings.ContainsAny(value, "\r\n\x00")
+	return value != "" && strings.TrimSpace(value) == value && strings.IndexFunc(value, unicode.IsControl) == -1
 }
 
 func validSyncDigest(value string) bool {
