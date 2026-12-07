@@ -14,20 +14,20 @@ procedure for the data source and its properties.
    fallbacks such as complex tables, local images, or relative links before
    writing. Keep the document title in the page properties, and preserve
    existing page properties.
-2. For a new page, use `create_pages` with the resolved parent `page_id`, or
-   `creation_mode: draft` for the intended private draft. In sync mode, create
-   with the unique temporary title from the sync workflow. Poll any returned
-   async task ID with `get_async_task` and read the resulting page before
-   editing. When the tool calls for showing the new page, follow its current
-   instructions. For a one-time copy the initial create can include the body.
-3. Use the complete fetched Markdown body both for the fingerprint and as the
-   basis of a guarded edit. When replacing an existing managed body, use
-   `update_page` with `command: update_content` and one `content_updates` entry.
-   Set `old_str` to the exact, unique fetched body and `new_str` to the conversion.
-   For an empty page, re-read immediately before using `insert_content`. The connector
-   provides no page-level revision precondition, so use a dedicated page and
-   avoid runs concurrent with other editors. Reconcile an ambiguous match or a
-   rejected edit with a fresh read. Keep child pages, databases, and other
+2. For a new page, use `create_pages` with the converted body in `content`
+   and the resolved parent `page_id` or `creation_mode: draft`. In sync mode,
+   use the unique temporary title. Poll any returned task ID with
+   `get_async_task` and verify the resulting body before recording it. When
+   the tool calls for showing the new page, follow its current instructions.
+3. When editing an existing page, fetch the complete body immediately before
+   writing and compare it with the inspected body. Stop if it changed. For
+   replacement, use `update_page` with `command: update_content` and one
+   `content_updates` entry. Use the exact, unique fetched body as `old_str`
+   and the conversion as `new_str`. For an existing empty page, use
+   `insert_content` only when that page has a single writer for this operation.
+   The connector provides no page-level revision precondition. Use a dedicated
+   page and avoid runs concurrent with other editors. Reconcile an ambiguous
+   match or a rejected edit with a fresh read. Keep child pages, databases, and other
    independently managed blocks outside the replacement. If they prevent an
    exact guarded edit, use a dedicated page for sync. Never enable deletion of
    child content to force an update.

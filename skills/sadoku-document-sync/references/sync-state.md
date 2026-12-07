@@ -16,7 +16,7 @@ Use the same configured Sadoku database on later runs.
   `sadoku sync list --document DOC_ID --service SERVICE --target TARGET`.
   Use the record's `destinationId` when present. With an empty result, follow
   the creation procedure.
-- Before writing to a known, created, or recovered document, run
+- Before writing to or recording a known, created, or recovered document, run
   `sadoku sync list --service SERVICE --target id:DESTINATION_ID` without a
   document filter. This also finds records created with a parent selector.
   Stop if another source owns the destination. A matching record for this
@@ -41,7 +41,10 @@ Read back the body after a write. If it still has the pre-write content, retry
 the read within the available tool time. Wait for the planned conversion to
 be visible before changing the record. For an uncertain outcome or a different
 body, report the discrepancy and retain the last verified record until it can
-be reconciled.
+be reconciled. On a repeat run, compare all managed content, including formatting
+and references. If it exactly matches the planned conversion, save the verified
+baseline even if the last record still has older fingerprints. A live body that
+matches neither the planned conversion nor the last record is a conflict.
 
 After verifying the result, save it with the appropriate command:
 
@@ -60,10 +63,11 @@ or write. A rejected record leaves the remote write as it was.
 
 Check the original create request and response when resuming. For a confirmed
 first create, choose a unique temporary title with a random suffix and include
-it in the provider request. Keep the response's document ID or async task ID
-in the tool context. Read the new body before editing. Only an empty body or
-one that already matches the intended conversion may proceed without authorizing
-replacement of existing content. When the provider lacks an idempotent create,
+it in the provider request. Put the intended body in the same create request
+when the provider supports it. Keep the response's document ID or async task
+ID in the tool context. Read the resulting body before any separate edit.
+An empty body or one that already matches the intended conversion can proceed.
+If other content is present, report the conflict before editing. When the provider lacks an idempotent create,
 start only one first create per source and parent at a time.
 
 If a create may have succeeded, check its operation status and look for the

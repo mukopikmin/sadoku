@@ -46,25 +46,27 @@ Read [sync records](references/sync-state.md). Use the registered source
 document's ID with `sadoku sync list` to find the last verified record before
 choosing a provider operation.
 
-1. Resolve and read the live destination. If its managed body differs from the
-   recorded fingerprint or the destination was removed, report a conflict and
-   leave the record available for inspection. If the source and destination
-   both match, report no change. For an existing destination with no baseline,
-   verify that its body already matches or establish what the user wants to
-   replace before writing.
-2. Create a destination only when the request calls for creation and any earlier
-   attempt has been resolved. Follow the service's recovery procedure for an
-   uncertain create. If the first read of a newly created or recovered document
-   finds unexpected body content, report a conflict before changing the body or
-   title.
-3. Apply the snapshot using the service's write guard. Read the body back and
-   compare it with the planned conversion. A stale read may still return the
-   previous body. Recheck through reads and save the fingerprints only when the
-   live content is verified. For a new document, finish the title change after
-   saving the record. Report the destination URL and whether the body was created,
-   updated, unchanged, or conflicted. If a remote outcome or a local record
-   update is uncertain, identify the affected document and reconcile before
-   trying another write.
+1. Resolve the destination, read the live body, and prepare the conversion
+   from the source snapshot. If the recorded destination cannot be read,
+   report the blocker and retain its record. Create only for a request that
+   calls for creation, with no existing record or unresolved create attempt.
+   Follow the provider procedure for an uncertain create.
+2. If the entire managed body already matches the planned conversion, verify
+   it as the current result. Skip the remote body write. Add or update the
+   local record if it is missing or its fingerprints differ. This also
+   recovers a completed write whose record was never saved.
+3. If the body differs from the conversion, compare its fingerprint to the
+   previous record before editing. An unexpected change is a conflict.
+   A newly created or recovered body with
+   unexpected content is also a conflict. For an existing destination with
+   no record and a nonempty body, establish what the user wants to replace.
+4. Apply a needed change using the service's write guard. Read back the
+   result and recheck through reads if it still shows the previous body.
+   Save a record only after verifying the expected content. If the write
+   or record update is uncertain, reconcile the outcome before another write.
 
+Once the result is verified and recorded, finish any temporary title change
+that can be verified from the original create request, including on a repeat
+run. Report the destination URL and the body and record outcomes.
 Keep source deletion local. Detach a record only when the user asks to remove
 the association. Use the same Sadoku database for repeat runs.

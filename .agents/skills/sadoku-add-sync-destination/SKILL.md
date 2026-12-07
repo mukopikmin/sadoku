@@ -54,8 +54,8 @@ when implementing sync. Communicate in the user's language.
   verified output. Check that unsupported operations produce a clear result.
 - For sync, exercise first creation, repeat with identical content,
   a source-only update, a manual destination edit, and interruption after
-  creation. Use fixture fingerprints to verify that the CLI records only the
-  result after the connector read-back.
+  creation or after a remote write but before saving its record. Trace whether
+  the verified body can be recorded without another provider write.
 - Use an authorized disposable destination for live connector checks when
   available. Report the operations actually exercised and any limits still
   unverified in the live service.
