@@ -40,6 +40,13 @@ const Usage = `Usage:
   sadoku comment reply add (--document <id> | --source <file.md|url>) --comment <id> --body <text> [--as-bot] [--request-review]
   sadoku comment reply update <reply-id> (--document <id> | --source <file.md|url>) --comment <id> --body <text>
   sadoku comment reply delete <reply-id> (--document <id> | --source <file.md|url>) --comment <id>
+  sadoku sync list [<document-id>]
+  sadoku sync lookup <document-id> <service> <target>
+  sadoku sync begin <document-id> <service> <target> <generation> <source-hash> [<destination-hash>]
+  sadoku sync bind <token> <destination-id> [<pre-write-hash>]
+  sadoku sync finish <token> <verified-destination-hash>
+  sadoku sync cancel <token>
+  sadoku sync digest <snapshot-file>
   sadoku update [--channel stable|nightly]
 
 Options:
@@ -236,6 +243,16 @@ func Execute(ctx context.Context, args []string, out io.Writer, start Start) err
 		}
 		return Update(ctx, o.Values["channel"], out)
 	}
+	var sync syncCommand
+	if command == "sync" {
+		sync, err = parseSyncCommand(words)
+		if err != nil {
+			return err
+		}
+		if sync.action == "digest" {
+			return printSyncDigest(out, sync.file)
+		}
+	}
 	directory, err := config.CommentsDirectory()
 	if err != nil {
 		return err
@@ -247,6 +264,9 @@ func Execute(ctx context.Context, args []string, out io.Writer, start Start) err
 	}
 	defer func() { _ = database.Close() }()
 	repo := &repository.Repository{DB: database, Path: path}
+	if command == "sync" {
+		return executeSync(ctx, repo, sync, out)
+	}
 	printJSON := func(value any) error { return printJSON(out, value) }
 	if command == "document" && len(words) >= 2 {
 		switch words[1] {

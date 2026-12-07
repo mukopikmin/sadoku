@@ -103,6 +103,11 @@ func validate(o Options) error {
 		return nil
 	}
 	switch word(0) {
+	case "sync":
+		if len(o.Values) != 0 || commentOptions {
+			return usageError("Sync commands accept positional arguments only.")
+		}
+		return nil
 	case "tag":
 		if commentOptions || content || has("channel") {
 			return usageError("tag commands do not accept document, comment, content, or update options.")
