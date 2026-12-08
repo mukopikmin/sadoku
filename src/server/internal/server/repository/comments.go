@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -155,9 +156,38 @@ func (r *Repository) writeComments(ctx context.Context, id, version int64, snaps
 	return r.notifyCommentsChanged(notificationCtx, source)
 }
 
-// The filename matches the original TypeScript backend, so changes made by
-// another process (including an older installed CLI) reach the same stream.
-func (r *Repository) CommentsNotificationSourcePath(ctx context.Context, source string) (string, error) {
+func (r *Repository) CommentProgress(ctx context.Context, ids []int64) (map[int64]model.CommentProgress, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	// Pass the IDs together to keep the query scoped to the session without a
+	// separate round trip per document or a bound parameter for every ID.
+	encodedIDs, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.DB.QueryContext(ctx, `
+		SELECT document_id, COUNT(*), COUNT(*) FILTER (WHERE resolved = 1)
+		FROM comment
+		WHERE document_id IN (SELECT value FROM json_each(?))
+		GROUP BY document_id`, string(encodedIDs))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	counts := make(map[int64]model.CommentProgress)
+	for rows.Next() {
+		var id int64
+		var progress model.CommentProgress
+		if err := rows.Scan(&id, &progress.Total, &progress.Resolved); err != nil {
+			return nil, err
+		}
+		counts[id] = progress
+	}
+	return counts, rows.Err()
+}
+
+func (r *Repository) CommentsNotificationDirectory(ctx context.Context) (string, error) {
 	databasePath := r.Path
 	if databasePath == "" {
 		var sequence int
@@ -168,6 +198,16 @@ func (r *Repository) CommentsNotificationSourcePath(ctx context.Context, source 
 	}
 	directory := filepath.Join(filepath.Dir(databasePath), "notifications")
 	if err := os.MkdirAll(directory, 0700); err != nil {
+		return "", err
+	}
+	return directory, nil
+}
+
+// The filename matches the original TypeScript backend, so changes made by
+// another process (including an older installed CLI) reach the same stream.
+func (r *Repository) CommentsNotificationSourcePath(ctx context.Context, source string) (string, error) {
+	directory, err := r.CommentsNotificationDirectory(ctx)
+	if err != nil {
 		return "", err
 	}
 	return filepath.Join(directory, model.HashSource(source)+".changed"), nil
