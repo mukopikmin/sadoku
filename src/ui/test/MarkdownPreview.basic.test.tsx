@@ -229,11 +229,27 @@ Footnote-looking text stays plain.[^note]
   });
 
   it("autolinks plain urls", () => {
-    renderMarkdown("Visit https://example.com/path?q=1.");
-
-    expect(screen.getByRole("link").getAttribute("href")).toBe(
-      "https://example.com/path?q=1",
+    renderMarkdown(
+      "Visit https://example.com/path?q=1 or <https://docs.example.com>. See www.example.com and [the guide](https://example.com/guide).",
     );
+
+    for (const [label, href] of [
+      ["https://example.com/path?q=1", "https://example.com/path?q=1"],
+      ["https://docs.example.com", "https://docs.example.com"],
+      ["www.example.com", "http://www.example.com"],
+    ]) {
+      const link = screen.getByRole("link", { name: label });
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.getAttribute("title")).toBe(label);
+      expect(
+        link.lastElementChild
+          ?.querySelector("svg:last-child")
+          ?.getAttribute("aria-hidden"),
+      ).toBe("true");
+    }
+    expect(
+      screen.getByRole("link", { name: "the guide" }).querySelector("svg"),
+    ).toBeNull();
   });
 
   it("renders markdown tables", () => {

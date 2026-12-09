@@ -1,0 +1,100 @@
+import { chakra, Icon } from "@chakra-ui/react";
+import { ExternalLink } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { fitMarkdownUrl, type MarkdownUrl } from "./urlLabel";
+
+const iconSize = "0.875em";
+const iconGap = "0.25em";
+const iconSpace = `calc(${iconSize} + ${iconGap})`;
+
+const findLineContainer = (link: HTMLElement): HTMLElement | null => {
+  let parent = link.parentElement;
+  while (parent) {
+    const { display } = getComputedStyle(parent);
+    if (display !== "inline" && display !== "contents") return parent;
+    parent = parent.parentElement;
+  }
+  return null;
+};
+
+const useMarkdownUrlLabel = (url: MarkdownUrl) => {
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const measurementRef = useRef<HTMLSpanElement>(null);
+  const [label, setLabel] = useState(url.label);
+
+  useLayoutEffect(() => {
+    const element = labelRef.current;
+    const measurement = measurementRef.current;
+    const container = element && findLineContainer(element);
+    if (!container || !measurement) return;
+
+    const update = () => {
+      const style = getComputedStyle(container);
+      const width =
+        container.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      if (!(width > 0)) return;
+      const fitted = fitMarkdownUrl(url, (candidate) => {
+        measurement.textContent = candidate;
+        return measurement.getBoundingClientRect().width <= width;
+      });
+      measurement.textContent = "";
+      setLabel(fitted);
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    const fonts = container.ownerDocument.fonts;
+    fonts?.addEventListener("loadingdone", update);
+    return () => {
+      observer.disconnect();
+      fonts?.removeEventListener("loadingdone", update);
+    };
+  }, [url]);
+
+  return { label, labelRef, measurementRef };
+};
+
+export const MarkdownUrlLabel = ({ url }: { url: MarkdownUrl }) => {
+  const { label, labelRef, measurementRef } = useMarkdownUrlLabel(url);
+  return (
+    <chakra.span
+      ref={labelRef}
+      display="inline-block"
+      maxW="100%"
+      position="relative"
+      verticalAlign="top"
+      dir="ltr"
+    >
+      <chakra.span
+        position="absolute"
+        inset="0"
+        overflow="hidden"
+        visibility="hidden"
+        aria-hidden="true"
+      >
+        <chakra.span
+          ref={measurementRef}
+          display="inline-block"
+          whiteSpace="nowrap"
+          pe={iconSpace}
+        />
+      </chakra.span>
+      <chakra.span overflowWrap="anywhere">
+        {label}
+        <Icon
+          asChild
+          display="inline-block"
+          boxSize={iconSize}
+          ms={iconGap}
+          verticalAlign="-0.125em"
+          aria-hidden="true"
+        >
+          <ExternalLink />
+        </Icon>
+      </chakra.span>
+    </chakra.span>
+  );
+};

@@ -63,6 +63,9 @@ can be commented on individually or selected as a range. Raw HTML is escaped;
 footnotes, definition lists, and math/LaTeX are not supported.
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
+Web URLs displayed as links have an external-link icon. Long URLs are shortened
+to fit while keeping the full hostname visible. Hover over a URL to see the full
+address, or use the browser’s link menu to copy it.
 Table columns can be resized by dragging or using the arrow keys on a focused
 header boundary. Widths are saved; use **Reset column widths** for automatic sizing.
 Standalone tables can extend past the text column and scroll horizontally when

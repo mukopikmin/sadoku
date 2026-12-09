@@ -1,5 +1,8 @@
 import { Link } from "@chakra-ui/react";
+import { useMemo } from "react";
 import type { MarkdownComponentProps } from "../rendererTypes";
+import { getMarkdownUrl } from "./urlLabel";
+import { MarkdownUrlLabel } from "./urlLink";
 
 export const MarkdownLink = ({
   children,
@@ -9,19 +12,27 @@ export const MarkdownLink = ({
 }: MarkdownComponentProps<"a">) => {
   const isHeadingAnchor =
     className?.split(/\s+/).includes("heading-anchor") ?? false;
+  const { href, title } = props;
+  const url = useMemo(
+    () => (isHeadingAnchor ? undefined : getMarkdownUrl(children, href)),
+    [children, href, isHeadingAnchor],
+  );
+
   return (
     <Link
       className={className}
       color={isHeadingAnchor ? "inherit" : "link"}
-      display={isHeadingAnchor ? "inline" : undefined}
+      display={isHeadingAnchor || url ? "inline" : undefined}
       draggable={isHeadingAnchor ? false : undefined}
       rel={isHeadingAnchor ? undefined : "noopener noreferrer"}
       target={isHeadingAnchor ? undefined : "_blank"}
       textDecoration="none"
       _hover={isHeadingAnchor ? undefined : { textDecoration: "underline" }}
       {...props}
+      aria-label={url?.label ?? props["aria-label"]}
+      title={title ?? url?.label}
     >
-      {children}
+      {url ? <MarkdownUrlLabel url={url} /> : children}
     </Link>
   );
 };
