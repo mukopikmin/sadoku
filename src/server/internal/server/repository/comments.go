@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -34,7 +35,7 @@ func (r *Repository) ReadComments(ctx context.Context, id int64) (model.Comments
 		return doc, err
 	}
 	defer func() { _ = rows.Close() }()
-	ids := []int64{}
+	commentIndex := make(map[int64]int)
 	for rows.Next() {
 		var c model.Comment
 		var internal int64
@@ -47,7 +48,7 @@ func (r *Repository) ReadComments(ctx context.Context, id int64) (model.Comments
 			c.ResolvedBy = &model.Author{Type: *resolver}
 		}
 		c.Replies = []model.Reply{}
-		ids = append(ids, internal)
+		commentIndex[internal] = len(doc.Comments)
 		doc.Comments = append(doc.Comments, c)
 	}
 	err = rows.Err()
@@ -55,29 +56,67 @@ func (r *Repository) ReadComments(ctx context.Context, id int64) (model.Comments
 	if err != nil {
 		return doc, err
 	}
-	for i, internal := range ids {
-		if err := func() error {
-			replies, err := tx.QueryContext(ctx, "SELECT local_id,body,author_type,created_at,updated_at,review_requested FROM comment_reply WHERE comment_id=? ORDER BY local_id", internal)
-			if err != nil {
-				return err
+	if len(doc.Comments) != 0 {
+		replies, err := tx.QueryContext(ctx, `SELECT r.comment_id,r.local_id,r.body,r.author_type,r.created_at,r.updated_at,r.review_requested
+			FROM comment c JOIN comment_reply r ON r.comment_id=c.id
+			WHERE c.document_id=? ORDER BY c.local_id,r.local_id`, id)
+		if err != nil {
+			return doc, err
+		}
+		defer func() { _ = replies.Close() }()
+		for replies.Next() {
+			var internal int64
+			var reply model.Reply
+			if err = replies.Scan(&internal, &reply.ID, &reply.Body, &reply.Author.Type, &reply.CreatedAt, &reply.UpdatedAt, &reply.ReviewRequested); err != nil {
+				return doc, err
 			}
-			defer func() { _ = replies.Close() }()
-			for replies.Next() {
-				var reply model.Reply
-				if err := replies.Scan(&reply.ID, &reply.Body, &reply.Author.Type, &reply.CreatedAt, &reply.UpdatedAt, &reply.ReviewRequested); err != nil {
-					return err
-				}
-				doc.Comments[i].Replies = append(doc.Comments[i].Replies, reply)
-			}
-			return replies.Err()
-		}(); err != nil {
+			c := &doc.Comments[commentIndex[internal]]
+			c.Replies = append(c.Replies, reply)
+		}
+		if err := replies.Err(); err != nil {
 			return doc, err
 		}
 	}
 	return doc, tx.Commit()
 }
-
 func (r *Repository) SaveComments(ctx context.Context, id int64, doc model.Comments) error {
+	return r.writeComments(ctx, id, doc.Version, doc.SourceSnapshot, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM comment WHERE document_id=?", id); err != nil {
+			return err
+		}
+		for _, c := range doc.Comments {
+			internal, err := insertComment(ctx, tx, id, c)
+			if err != nil {
+				return err
+			}
+			for _, reply := range c.Replies {
+				if err := insertReply(ctx, tx, internal, reply); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
+func insertComment(ctx context.Context, tx *sql.Tx, id int64, c model.Comment) (int64, error) {
+	var resolver *string
+	if c.ResolvedBy != nil {
+		resolver = &c.ResolvedBy.Type
+	}
+	res, e := tx.ExecContext(ctx, `INSERT INTO comment(document_id,local_id,body,author_type,start_line,end_line,original_start_line,original_end_line,created_at,updated_at,resolved,stale,resolved_at,resolved_by_type,source_hash,source_text,source_deleted) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, id, c.ID, c.Body, c.Author.Type, c.StartLine, c.EndLine, c.OriginalStartLine, c.OriginalEndLine, c.CreatedAt, c.UpdatedAt, c.Resolved, c.Stale, c.ResolvedAt, resolver, c.SourceHash, c.SourceText, c.SourceDeleted)
+	if e != nil {
+		return 0, e
+	}
+	return res.LastInsertId()
+}
+
+func insertReply(ctx context.Context, tx *sql.Tx, internal int64, reply model.Reply) error {
+	_, err := tx.ExecContext(ctx, "INSERT INTO comment_reply(comment_id,local_id,body,author_type,created_at,updated_at,review_requested) VALUES(?,?,?,?,?,?,?)", internal, reply.ID, reply.Body, reply.Author.Type, reply.CreatedAt, reply.UpdatedAt, reply.ReviewRequested)
+	return err
+}
+
+func (r *Repository) writeComments(ctx context.Context, id, version int64, snapshot *string, write func(*sql.Tx) error) error {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -85,49 +124,27 @@ func (r *Repository) SaveComments(ctx context.Context, id int64, doc model.Comme
 	defer func() { _ = tx.Rollback() }()
 	var source string
 	var old *string
-	// Acquire the write lock and compare the version before replacing any rows.
+	// Acquire the write lock and compare the version before changing any rows.
 	err = tx.QueryRowContext(ctx, `UPDATE comment_document
-		SET comment_version=comment_version+1
+		SET comment_version=comment_version+1,updated_at=?
 		WHERE id=? AND comment_version=?
-		RETURNING file_path,(SELECT markdown FROM document_revision WHERE id=source_revision_id)`, id, doc.Version).Scan(&source, &old)
+		RETURNING file_path,(SELECT markdown FROM document_revision WHERE id=source_revision_id)`, db.Now(), id, version).Scan(&source, &old)
 	if errors.Is(err, sql.ErrNoRows) {
 		return usecase.Fail("aborted", "Comments changed. Reload them and retry.")
 	}
 	if err != nil {
 		return err
 	}
-	if doc.SourceSnapshot != nil && (old == nil || *old != *doc.SourceSnapshot) {
-		revID, e := record(ctx, tx, id, *doc.SourceSnapshot)
-		if e != nil {
-			return e
+	if snapshot != nil && (old == nil || *snapshot != *old) {
+		revID, err := record(ctx, tx, id, *snapshot)
+		if err != nil {
+			return err
 		}
 		if _, err = tx.ExecContext(ctx, "UPDATE comment_document SET previous_source_revision_id=source_revision_id,source_revision_id=? WHERE id=?", revID, id); err != nil {
 			return err
 		}
 	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM comment WHERE document_id=?", id); err != nil {
-		return err
-	}
-	for _, c := range doc.Comments {
-		var resolver *string
-		if c.ResolvedBy != nil {
-			resolver = &c.ResolvedBy.Type
-		}
-		res, e := tx.ExecContext(ctx, `INSERT INTO comment(document_id,local_id,body,author_type,start_line,end_line,original_start_line,original_end_line,created_at,updated_at,resolved,stale,resolved_at,resolved_by_type,source_hash,source_text,source_deleted) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, id, c.ID, c.Body, c.Author.Type, c.StartLine, c.EndLine, c.OriginalStartLine, c.OriginalEndLine, c.CreatedAt, c.UpdatedAt, c.Resolved, c.Stale, c.ResolvedAt, resolver, c.SourceHash, c.SourceText, c.SourceDeleted)
-		if e != nil {
-			return e
-		}
-		internal, e := res.LastInsertId()
-		if e != nil {
-			return e
-		}
-		for _, reply := range c.Replies {
-			if _, err = tx.ExecContext(ctx, "INSERT INTO comment_reply(comment_id,local_id,body,author_type,created_at,updated_at,review_requested) VALUES(?,?,?,?,?,?,?)", internal, reply.ID, reply.Body, reply.Author.Type, reply.CreatedAt, reply.UpdatedAt, reply.ReviewRequested); err != nil {
-				return err
-			}
-		}
-	}
-	if _, err = tx.ExecContext(ctx, "UPDATE comment_document SET updated_at=? WHERE id=?", db.Now(), id); err != nil {
+	if err := write(tx); err != nil {
 		return err
 	}
 	if err = tx.Commit(); err != nil {
@@ -139,9 +156,38 @@ func (r *Repository) SaveComments(ctx context.Context, id int64, doc model.Comme
 	return r.notifyCommentsChanged(notificationCtx, source)
 }
 
-// The filename matches the original TypeScript backend, so changes made by
-// another process (including an older installed CLI) reach the same stream.
-func (r *Repository) CommentsNotificationSourcePath(ctx context.Context, source string) (string, error) {
+func (r *Repository) CommentProgress(ctx context.Context, ids []int64) (map[int64]model.CommentProgress, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	// Pass the IDs together to keep the query scoped to the session without a
+	// separate round trip per document or a bound parameter for every ID.
+	encodedIDs, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.DB.QueryContext(ctx, `
+		SELECT document_id, COUNT(*), COUNT(*) FILTER (WHERE resolved = 1)
+		FROM comment
+		WHERE document_id IN (SELECT value FROM json_each(?))
+		GROUP BY document_id`, string(encodedIDs))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	counts := make(map[int64]model.CommentProgress)
+	for rows.Next() {
+		var id int64
+		var progress model.CommentProgress
+		if err := rows.Scan(&id, &progress.Total, &progress.Resolved); err != nil {
+			return nil, err
+		}
+		counts[id] = progress
+	}
+	return counts, rows.Err()
+}
+
+func (r *Repository) CommentsNotificationDirectory(ctx context.Context) (string, error) {
 	databasePath := r.Path
 	if databasePath == "" {
 		var sequence int
@@ -152,6 +198,16 @@ func (r *Repository) CommentsNotificationSourcePath(ctx context.Context, source 
 	}
 	directory := filepath.Join(filepath.Dir(databasePath), "notifications")
 	if err := os.MkdirAll(directory, 0700); err != nil {
+		return "", err
+	}
+	return directory, nil
+}
+
+// The filename matches the original TypeScript backend, so changes made by
+// another process (including an older installed CLI) reach the same stream.
+func (r *Repository) CommentsNotificationSourcePath(ctx context.Context, source string) (string, error) {
+	directory, err := r.CommentsNotificationDirectory(ctx)
+	if err != nil {
 		return "", err
 	}
 	return filepath.Join(directory, model.HashSource(source)+".changed"), nil
