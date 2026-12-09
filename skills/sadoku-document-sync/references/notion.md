@@ -24,11 +24,13 @@ procedure for the data source and its properties.
    Record the result only after verifying the created body. Follow the tool's
    instructions when showing the new page.
 3. When editing an existing page, fetch the complete body immediately before
-   writing and compare it with the inspected body. Stop if it changed. For
-   replacement, use `update_page` with `command: update_content` and one
-   `content_updates` entry. Use the exact, unique fetched body as `old_str`
-   and the conversion as `new_str`. For an existing empty page, use
-   `insert_content` only when that page has a single writer for this operation.
+   writing and compare it with the inspected body. Stop if it changed. Apply
+   the [comment-preservation check](#preserve-destination-comments) before
+   changing any existing block. For replacement, use `update_page` with
+   `command: update_content` and exact, unique matches. Use the smallest eligible
+   range of the fetched body as `old_str` and its conversion as `new_str`.
+   For an existing empty page, use `insert_content` only when that page has a
+   single writer for this operation.
    The connector provides no page-level revision precondition. Use a dedicated
    page and avoid runs concurrent with other editors. Reconcile an ambiguous
    match or a rejected edit with a fresh read. Keep child pages, databases, and
@@ -45,6 +47,26 @@ tags. Keep semantic whitespace and formatting. Keep the default
 `include_file_urls: false` to retain stable file references. Check `truncated`,
 `unknown_block_count`, and `unknown_block_ids` for omitted text or blocks. Stop
 sync before writing if the body cannot be read completely.
+
+## Preserve destination comments
+
+This check applies to both one-time copy and sync on an existing page. Before
+replacing, deleting, or recreating blocks, fetch with `include_discussions: true`
+to locate inline discussion anchors. Use `get_comments` with
+`include_resolved: true` to account for resolved threads as well. Check the
+blocks the operation can touch, including descendants of any replaced parent.
+Fetch omitted discussions as needed to verify all affected anchors. Use a
+clean body read for hashes and `old_str` so discussion annotations stay out of
+the comparison and replacement text.
+
+Keep each commented block and its ancestors outside any replacement range
+that could recreate the block. Comment anchors depend on the original block
+identity. Proceed with a targeted edit only when
+its scope can be verified and it still produces the intended result. If a
+required edit would touch a protected block, or permissions, truncation, or
+an ambiguous anchor prevent verifying the scope, stop before writing. Report
+the page and affected blocks or discussion links when known, and retain the
+previous sync record. A whole-page replacement is subject to the same check.
 
 ## Recover and finalize a created page
 
