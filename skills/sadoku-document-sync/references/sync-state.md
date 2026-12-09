@@ -9,15 +9,15 @@ Use the same configured Sadoku database on later runs.
   `sadoku document list` or register the existing file with
   `sadoku document add <markdown-path>`. Recheck the list after an
   already-registered error.
-- Use `google-docs` or `notion` as `SERVICE`. An explicit document uses
-  `id:<destination-id>` as `TARGET`. A request to sync to a new document uses
-  `new:<parent-key>` with the stable parent key from the service procedure.
+- Use `notion` as the service. An explicit page uses `id:<page-id>` as
+  `TARGET`. A request to sync to a new page uses `new:<parent-key>` with the
+  stable parent key from the [Notion procedure](notion.md).
 - For a parent selector, run
-  `sadoku sync list --document DOC_ID --service SERVICE --target TARGET`.
+  `sadoku sync list --document DOC_ID --service notion --target TARGET`.
   Use the record's `destinationId` when present. With an empty result, follow
   the creation procedure.
 - Before writing to or recording a known, created, or recovered document, run
-  `sadoku sync list --service SERVICE --target id:DESTINATION_ID` without a
+  `sadoku sync list --service notion --target id:DESTINATION_ID` without a
   document filter. This also finds records created with a parent selector.
   Stop if another source owns the destination. A matching record for this
   source is its baseline. The list always returns a JSON array.
@@ -25,17 +25,11 @@ Use the same configured Sadoku database on later runs.
 ## Hash and save a verified result
 
 Hash the bytes read directly from the source file for this run. Hash the
-destination's stable managed body as described in its service procedure.
+Notion page's managed Markdown as described in the [Notion procedure](notion.md).
 Use lowercase SHA-256, for example `sha256sum` or `shasum -a 256`. In
 PowerShell, use `Get-FileHash -Algorithm SHA256` and lowercase the hex value.
-Serialize structured snapshots as UTF-8 JSON with sorted keys and fixed
-separators. Reuse the representation on later runs.
-
-When the provider supports a revision precondition, use the revision ID from
-the same live read as the destination hash to guard the write. A rejected
-revision means re-reading the destination and checking for changes. Provider
-revision IDs and Sadoku's document revisions serve their respective edit
-workflows. Use the file and body hashes as the sync baseline.
+Reuse the same normalization on later runs. Follow the Notion procedure's
+pre-write body check when updating an existing page.
 
 Read back the body after a write. If it still has the pre-write content, retry
 the read within the available tool time. Wait for the planned conversion to
@@ -50,7 +44,7 @@ a conflict. Follow the root workflow for adopting a destination without a record
 After verifying the result, save it with the appropriate command:
 
 ```text
-sadoku sync add --document DOC_ID --service SERVICE --target TARGET --destination DESTINATION_ID --source-hash SOURCE_HASH --destination-hash DESTINATION_HASH
+sadoku sync add --document DOC_ID --service notion --target TARGET --destination DESTINATION_ID --source-hash SOURCE_HASH --destination-hash DESTINATION_HASH
 sadoku sync update RECORD_ID --generation GENERATION --source-hash SOURCE_HASH --destination-hash DESTINATION_HASH
 ```
 
@@ -64,15 +58,11 @@ or write. A rejected record leaves the remote write as it was.
 
 Check the original create request and response when resuming. For a confirmed
 first create, choose a unique temporary title with a random suffix and include
-it in the provider request. Put the intended body in the same create request
-when the provider supports it. Keep the response's document ID or async task
-ID in the tool context. Read the resulting body before any separate edit.
-If the create included the converted body, verify it through reads and report
-an unverified outcome if it fails to appear. If the provider created an empty
-document, proceed with a separate write only while the live body remains empty.
-In either case, an exact match can be recorded and unexpected content is a
-conflict. When the provider lacks an idempotent create, start only one first
-create per source and parent at a time.
+it in the Notion create request together with the converted body. Keep the
+response's page ID or async task ID in the tool context. Verify the resulting
+body through reads and report an unverified outcome if it fails to appear.
+Unexpected content is a conflict. Start only one first create per source and
+parent at a time.
 
 If a create may have succeeded, check its operation status and look for the
 exact temporary title from that request in the intended provider scope. Use a

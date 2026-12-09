@@ -88,8 +88,8 @@ Use `sadoku sync list` to see verified sync results. Filter by document,
 service, or target to find a record and its current generation.
 
 ```sh
-sadoku sync list --document 1 --service google-docs --target new:folder-id
-sadoku sync list --service google-docs --target id:document-id
+sadoku sync list --document 1 --service notion --target new:parent-page-id
+sadoku sync list --service notion --target id:page-id
 ```
 
 An `id:` selector also matches a record originally created with a `new:` parent
@@ -114,7 +114,7 @@ and review-related skills require `sadoku` on `PATH`.
 | AI reviews and comments | `sadoku-review` | Read an existing document and post AI-authored findings without editing the body. |
 | AI acts on human comments | `sadoku-address-comments` | Apply human feedback, including human replies to AI findings, and reply for human confirmation. |
 | Carry recurring feedback forward | `sadoku-refine-instructions` | Review existing comment threads and turn durable preferences into shared Sadoku instructions. |
-| Copy or sync a document | `sadoku-document-sync` | Copy local Markdown to Google Docs or Notion, or update the same destination with one-way sync. |
+| Copy or sync to Notion | `sadoku-document-sync` | Copy local Markdown to Notion, sync to the same page, or check it for edits. |
 
 ```sh
 apm install mukopikmin/sadoku --skill sadoku-init
@@ -132,8 +132,8 @@ example comment threads. Ask for a proposal to preview the edits, or ask to
 update global instructions to save supported changes. Existing comments and
 replies are enough to start. Include decision notes if already available.
 
-Document transfer uses the destination's connected tools. Sync also requires
-a Sadoku binary with the `sadoku sync` CRUD commands and a registered source document. Name the
-local Markdown file and the destination document or parent. For example, ask
+Document transfer uses the Notion connection. Sync also requires a Sadoku
+binary with the `sadoku sync` commands and a registered source document. Name
+the local Markdown file and the destination page or parent. For example, ask
 “Sync `docs/notes.md` to this Notion page” and provide the page URL.
 Use `sadoku sync list` to inspect saved destinations and the last verified sync.
