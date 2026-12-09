@@ -10,10 +10,11 @@ matching connection on each run. Creation in a database needs a separate
 procedure for the data source and its properties.
 
 1. Convert the source into supported Notion-flavored Markdown while preserving
-   the text, hierarchy, and links. Retain code as literal code blocks. Identify
-   fallbacks such as complex tables, local images, or relative links before
-   writing. Keep the document title in the page properties, and preserve
-   existing page properties.
+   the text, hierarchy, and links. Apply the
+   [Markdown conversion rules](#markdown-conversion-rules). Retain code as
+   literal code blocks. Identify fallbacks such as complex tables, local images,
+   or relative links before writing. Keep the document title in the page
+   properties, and preserve existing page properties.
 2. For a new page, use `create_pages` with the converted body in `content`
    and the resolved parent `page_id` or `creation_mode: draft`. In sync mode,
    use the unique temporary title. Poll any returned task ID with
@@ -47,6 +48,25 @@ tags. Keep semantic whitespace and formatting. Keep the default
 `include_file_urls: false` to retain stable file references. Check `truncated`,
 `unknown_block_count`, and `unknown_block_ids` for omitted text or blocks. Stop
 sync before writing if the body cannot be read completely.
+
+## Markdown conversion rules
+
+- Omit actual HTML comments (`<!-- ... -->`) and their contents from the Notion
+  body, including inline and multiline comments. Preserve the surrounding
+  Markdown structure. Keep comment syntax literal inside code spans and code
+  blocks, and keep escaped examples as text.
+- Convert GitHub Alerts marked at the start of a quote with `[!NOTE]`, `[!TIP]`,
+  `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]` to Notion callouts. Use the
+  syntax from the current Notion Markdown specification. Include the alert type
+  as a visible label, and preserve its body and structure. Where the connector
+  cannot create a callout, use a quote with a visible type label such as
+  `> **WARNING**` and report the fallback. Preserve ordinary quotes and
+  literal markers outside an alert.
+
+For sync, hash the original source bytes and compare the live Notion body to
+the converted content. If only omitted HTML comments changed and the live body
+still matches, save the new source hash after verification and skip the page
+edit.
 
 ## Preserve destination comments
 
