@@ -56,7 +56,10 @@ Run `sadoku --help` for all commands and options.
   uses the full window for the document and comments. Select a comment icon
   to find its card, or select the card’s line number to return to the passage.
   When there is not enough room in the margin, comments appear below their
-  passages. Enable **Inline comments** in **Settings** to use that layout at any width.
+  passages. Inline comments on table rows appear below the table. Select a row
+  and use its comment icon to find its thread, or focus the row and press
+  **Enter**. Enable **Inline comments** in **Settings** to use that layout at
+  any width.
 - **Documents** and **Comments** show how many threads are resolved and how many
   remain for each document. The **Comments** tab shows the remaining count.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
