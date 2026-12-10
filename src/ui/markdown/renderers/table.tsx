@@ -19,6 +19,7 @@ import {
 const cellContentStyles = {
   "& a": { display: "inline" },
   "& code": { whiteSpace: "normal", overflowWrap: "anywhere" },
+  "& [data-markdown-url-sizer]": { display: "block" },
 } as const;
 
 export const renderMarkdownTable = (

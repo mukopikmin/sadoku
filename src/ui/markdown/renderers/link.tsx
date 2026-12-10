@@ -18,6 +18,10 @@ export const MarkdownLink = ({
     () => (isHeadingAnchor ? undefined : getMarkdownUrl(children, href)),
     [children, href, isHeadingAnchor],
   );
+  const linkTitle =
+    url && title && title !== url.label
+      ? `${title}\n${url.label}`
+      : (url?.label ?? title);
 
   return (
     <Link
@@ -31,7 +35,7 @@ export const MarkdownLink = ({
       _hover={isHeadingAnchor ? undefined : { textDecoration: "underline" }}
       {...props}
       aria-label={url?.label ?? props["aria-label"]}
-      title={title ?? url?.label}
+      title={linkTitle}
     >
       {url ? (
         <MarkdownUrlLabel url={url} />

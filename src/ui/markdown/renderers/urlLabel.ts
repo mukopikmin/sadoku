@@ -46,12 +46,20 @@ export const fitMarkdownUrl = (
   const tail = path.slice(lastBoundary + 1);
   const tailEnd = Array.from(tail).slice(-12).join("");
   const suffixMarker = suffix && `${suffix[0]}…`;
-  // Keep a fragment or the first query parameter when the full query cannot fit.
   const fragmentStart = suffix.indexOf("#");
-  const nextParameter = suffix.indexOf("&");
-  let suffixHint = suffix;
-  if (fragmentStart > 0) suffixHint = `…${suffix.slice(fragmentStart)}`;
-  else if (nextParameter > 0) suffixHint = `${suffix.slice(0, nextParameter)}…`;
+  const query = fragmentStart < 0 ? suffix : suffix.slice(0, fragmentStart);
+  const fragment = fragmentStart < 0 ? "" : suffix.slice(fragmentStart);
+  const suffixHints = [suffix];
+  if (query && fragment) suffixHints.push(`…${fragment}`);
+  if (query.startsWith("?")) {
+    const firstSeparator = query.indexOf("&");
+    if (firstSeparator > 0) {
+      suffixHints.push(`${query.slice(0, firstSeparator)}…`);
+      suffixHints.push(`?…${query.slice(query.lastIndexOf("&"))}`);
+    } else if (fragment) {
+      suffixHints.push(`${query}…`);
+    }
+  }
 
   const paths = [path];
   if (firstBoundary > 0 && firstBoundary < lastBoundary) {
@@ -62,13 +70,14 @@ export const fitMarkdownUrl = (
     paths.push(`/…${tailEnd}`);
 
   const candidates = [
-    `${host}${path}${suffix}`,
-    ...paths.map((part) => `${host}${part}${suffixHint}`),
+    ...paths.flatMap((part) =>
+      suffixHints.map((hint) => `${host}${part}${hint}`),
+    ),
     ...paths.map((part) => `${host}${part}${suffixMarker}`),
   ];
-  // When the hostname alone is wider than the line, let the label wrap.
+  // Keep the full host when even the shortest path abbreviation cannot fit.
   return (
     [...new Set(candidates)].find(fits) ??
-    `${host}${path ? `/…${tailEnd}` : suffixMarker}`
+    `${host}${path ? "/…" : suffixMarker}`
   );
 };

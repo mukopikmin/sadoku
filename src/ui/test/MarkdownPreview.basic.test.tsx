@@ -254,6 +254,34 @@ Footnote-looking text stays plain.[^note]
     );
   });
 
+  it("keeps literal URLs in code and adds an icon after linked inline code", () => {
+    const url = "https://docs.example.com/settings";
+    const { container } = renderMarkdown(
+      `\`\`\`\n${url}\n[settings](${url})\n\`\`\`\n\n\`${url}\`\n\n[\`settings\`](${url})`,
+    );
+
+    const block = container.querySelector("pre code");
+    expect(block?.textContent).toContain(`[settings](${url})`);
+    expect(block?.querySelector("a, svg")).toBeNull();
+    expect(screen.getByText(url).closest("a")).toBeNull();
+
+    const link = screen.getByRole("link", { name: "settings" });
+    expect(link.getAttribute("href")).toBe(url);
+    expect(link.querySelector("code + svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(link.querySelector("code")?.textContent).toBe("settings");
+  });
+
+  it("keeps the full address available alongside an authored URL title", () => {
+    const url = "https://docs.example.com/settings";
+    renderMarkdown(`[${url}](${url} "Site title")`);
+
+    const link = screen.getByRole("link", { name: url });
+    expect(link.getAttribute("title")).toBe(`Site title\n${url}`);
+    expect(link.getAttribute("href")).toBe(url);
+  });
+
   it("renders markdown tables", () => {
     renderMarkdown(`| Name | Count |
 | ---- | ----: |

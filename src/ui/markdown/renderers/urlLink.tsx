@@ -28,12 +28,12 @@ const useMarkdownUrlLabel = (url: MarkdownUrl) => {
     const container = element && findLineContainer(element);
     if (!container || !measurement) return;
 
+    const style = getComputedStyle(container);
+    let width =
+      container.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight);
     const update = () => {
-      const style = getComputedStyle(container);
-      const width =
-        container.clientWidth -
-        parseFloat(style.paddingLeft) -
-        parseFloat(style.paddingRight);
       if (!(width > 0)) return;
       const fitted = fitMarkdownUrl(url, (candidate) => {
         measurement.textContent = candidate;
@@ -44,7 +44,10 @@ const useMarkdownUrlLabel = (url: MarkdownUrl) => {
     };
 
     update();
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(([entry]) => {
+      width = entry.contentRect.width;
+      update();
+    });
     observer.observe(container);
     const fonts = container.ownerDocument.fonts;
     fonts?.addEventListener("loadingdone", update);
@@ -68,6 +71,18 @@ export const MarkdownUrlLabel = ({ url }: { url: MarkdownUrl }) => {
       verticalAlign="top"
       dir="ltr"
     >
+      {/* Keep the preferred width of auto-sized table columns stable when the label shortens. */}
+      <chakra.span
+        data-markdown-url-sizer={url.label}
+        display="none"
+        h="0"
+        overflow="hidden"
+        overflowWrap="anywhere"
+        visibility="hidden"
+        pe={iconSpace}
+        _before={{ content: "attr(data-markdown-url-sizer)" }}
+        aria-hidden="true"
+      />
       <chakra.span
         position="absolute"
         inset="0"

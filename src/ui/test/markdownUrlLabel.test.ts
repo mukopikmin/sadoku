@@ -28,11 +28,23 @@ describe("Markdown URL labels", () => {
     const url =
       "https://docs.example.com/view?tracking=some-very-long-value#details";
     expect(fit(url, 32)).toBe("docs.example.com/view…#details");
+    expect(
+      fit(
+        "https://docs.example.com/view?tracking=some-very-long-value&id=alpha",
+        32,
+      ),
+    ).toBe("docs.example.com/view?…&id=alpha");
+  });
+
+  it("drops the path tail if only the hostname and omission marker fit", () => {
+    expect(fit("https://docs.example.com/projects/settings", 18)).toBe(
+      "docs.example.com/…",
+    );
   });
 
   it("allows a hostname wider than the available space to wrap in full", () => {
     expect(fit("https://long.subdomain.docs.example.com/path", 12)).toBe(
-      "long.subdomain.docs.example.com/…path",
+      "long.subdomain.docs.example.com/…",
     );
     expect(fit("https://long.subdomain.docs.example.com", 12)).toBe(
       "long.subdomain.docs.example.com",
