@@ -90,6 +90,10 @@ export const measureRangeHighlightLayouts = (
         }
         return groups.map((group) => ({ range, ...group }));
       }),
+    Array.from(
+      preview.querySelectorAll(".comment-thread"),
+      (thread) => thread.closest(".commentable-table tr") ?? thread,
+    ),
   );
 };
 

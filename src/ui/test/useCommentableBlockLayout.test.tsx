@@ -116,6 +116,62 @@ describe("commentable block layout", () => {
     },
   );
 
+  it.each([false, true])(
+    "keeps an intervening comment thread outside the range highlight (table: %s)",
+    (table) => {
+      const preview = document.createElement("div");
+      preview.innerHTML = table
+        ? `<div class="commentable-table"><table><tbody>
+            <tr class="commentable-block commentable-content" data-source-line="1"><td>First</td></tr>
+            <tr class="commentable-block commentable-content" data-source-line="2"><td>Middle</td></tr>
+            <tr><td><div class="comment-thread">Comment on line 2</div></td></tr>
+            <tr class="commentable-block commentable-content" data-source-line="3"><td>Last</td></tr>
+          </tbody></table></div>`
+        : `<div class="commentable-block" data-source-line="1"><div class="commentable-content">First</div></div>
+          <div class="commentable-block" data-source-line="2"><div class="commentable-content">Middle</div>
+            <div class="comment-thread">Comment on line 2</div>
+          </div>
+          <div class="commentable-block" data-source-line="3"><div class="commentable-content">Last</div></div>`;
+      preview.getBoundingClientRect = () => mockRect(100, 400);
+      const [first, middle, last] = preview.querySelectorAll(
+        ".commentable-content",
+      );
+      first.getBoundingClientRect = () => mockRect(110, 130);
+      middle.getBoundingClientRect = () => mockRect(140, 160);
+      last.getBoundingClientRect = () => mockRect(260, 280);
+      const thread = preview.querySelector(".comment-thread")!;
+      thread.getBoundingClientRect = () => mockRect(180, 240);
+      const threadRow = thread.closest("tr");
+      if (threadRow) threadRow.getBoundingClientRect = () => mockRect(160, 250);
+
+      const range = { startLine: 1, endLine: 3, kind: "comment" as const };
+      expect(measureRangeHighlightLayouts(preview, [range])).toEqual([
+        { ...range, top: 10, bottom: 60 },
+        { ...range, top: 160, bottom: 180 },
+      ]);
+    },
+  );
+
+  it("keeps a nested comment thread outside the enclosing content highlight", () => {
+    const preview = document.createElement("div");
+    preview.innerHTML = `<div class="commentable-block" data-source-line="1" data-source-end-line="3">
+      <div class="commentable-content"><blockquote>
+        First <div class="comment-thread">Nested comment</div> Last
+      </blockquote></div>
+    </div>`;
+    preview.getBoundingClientRect = () => mockRect(100, 400);
+    preview.querySelector(".commentable-content")!.getBoundingClientRect = () =>
+      mockRect(110, 280);
+    preview.querySelector(".comment-thread")!.getBoundingClientRect = () =>
+      mockRect(160, 250);
+
+    const range = { startLine: 1, endLine: 3, kind: "selection" as const };
+    expect(measureRangeHighlightLayouts(preview, [range])).toEqual([
+      { ...range, top: 10, bottom: 60 },
+      { ...range, top: 150, bottom: 180 },
+    ]);
+  });
+
   it.each(["hover", "comment", "selection"] as const)(
     "uses the full padded content bounds for %s, including indented diff blocks",
     (kind) => {
