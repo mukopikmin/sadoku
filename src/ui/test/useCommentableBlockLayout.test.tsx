@@ -52,7 +52,9 @@ const LayoutHarness = ({ ranges }: { ranges: RangeHighlight[] }) => {
         data-source-end-line="2"
         data-source-line="1"
       >
-        <div className="commentable-content" data-testid="first" />
+        <div className="commentable-content" data-testid="first">
+          <div className="comment-thread" data-testid="nested-thread" />
+        </div>
       </div>
       <div className="commentable-block" data-source-line="4">
         <div className="commentable-content" data-testid="second" />
@@ -148,6 +150,10 @@ describe("commentable block layout", () => {
       expect(measureRangeHighlightLayouts(preview, [range])).toEqual([
         { ...range, top: 10, bottom: 60 },
         { ...range, top: 160, bottom: 180 },
+      ]);
+      const lastLine = { startLine: 3, endLine: 3, kind: "comment" as const };
+      expect(measureRangeHighlightLayouts(preview, [lastLine])).toEqual([
+        { ...lastLine, top: 160, bottom: 180 },
       ]);
     },
   );
@@ -337,6 +343,32 @@ describe("commentable block layout", () => {
 
     unmount();
     expect(resizeObservers[0].disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("updates the highlight when a nested thread resizes within fixed content bounds", () => {
+    const range = { startLine: 1, endLine: 2, kind: "selection" as const };
+    render(<LayoutHarness ranges={[range]} />);
+    const preview = screen.getByTestId("preview");
+    const thread = screen.getByTestId("nested-thread");
+    preview.getBoundingClientRect = () => mockRect(100, 400);
+    screen.getByTestId("first").getBoundingClientRect = () =>
+      mockRect(110, 210);
+    const observer = resizeObservers[0];
+    expect(observer.observe).toHaveBeenCalledWith(thread);
+
+    const resizeThread = (bottom: number) => {
+      thread.getBoundingClientRect = () => mockRect(140, bottom);
+      act(() => observer.callback([], observer as unknown as ResizeObserver));
+      return JSON.parse(preview.dataset.layouts ?? "[]");
+    };
+    expect(resizeThread(160)).toEqual([
+      { ...range, top: 10, bottom: 40 },
+      { ...range, top: 60, bottom: 110 },
+    ]);
+    expect(resizeThread(180)).toEqual([
+      { ...range, top: 10, bottom: 40 },
+      { ...range, top: 80, bottom: 110 },
+    ]);
   });
 
   it("extends only the table's highlight when the table grows past the text", () => {

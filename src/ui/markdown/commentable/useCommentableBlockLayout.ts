@@ -126,7 +126,7 @@ export const useCommentableBlockLayout = (
   const rangeHighlightLayouts = useHighlightLayouts(
     previewRef,
     measure,
-    ".commentable-table",
+    ".commentable-table, .comment-thread",
   );
 
   // Measure after every commit: Markdown DOM can change without changing the ref.

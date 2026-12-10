@@ -58,7 +58,14 @@ export const measureHighlightGroups = <Range>(
       : 0;
     // Bound each segment by its own content so gaps around excluded areas stay clear.
     const segments: { top: number; bottom: number }[] = [];
+    // A group near the end of the preview can skip all earlier bands.
     let firstBand = 0;
+    let end = bands.length - 1;
+    while (firstBand < end) {
+      const middle = Math.floor((firstBand + end) / 2);
+      if (bands[middle].bottom <= rects[0].top) firstBand = middle + 1;
+      else end = middle;
+    }
     for (const rect of rects) {
       while (bands[firstBand].bottom <= rect.top) firstBand++;
       for (let index = firstBand; index < bands.length; index++) {
