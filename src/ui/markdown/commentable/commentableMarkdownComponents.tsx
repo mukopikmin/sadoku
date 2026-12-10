@@ -9,11 +9,11 @@ import {
   renderMarkdownHtmlComment,
   renderMarkdownParagraph,
   renderMarkdownPre,
-  renderMarkdownTable,
   sharedMarkdownComponents,
 } from "../markdownRenderers";
 import { CommentableBlock } from "./CommentableBlock";
 import {
+  CommentableTable,
   CommentableTableHeader,
   CommentableTableRow,
 } from "./CommentableTable";
@@ -211,13 +211,7 @@ export const createCommentableMarkdownComponents = (): Components & {
   ul: sharedMarkdownComponents.ul,
   p: createCommentableComponent("p", renderMarkdownParagraph),
   pre: createCommentablePre(),
-  table: ({ children, node, ...props }) =>
-    renderMarkdownTable(
-      props,
-      children,
-      getSourceLine({ node }),
-      "commentable-table",
-    ),
+  table: CommentableTable,
   tbody: sharedMarkdownComponents.tbody,
   td: sharedMarkdownComponents.td,
   th: sharedMarkdownComponents.th,

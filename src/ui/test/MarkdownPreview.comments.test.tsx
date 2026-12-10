@@ -128,6 +128,115 @@ describe("MarkdownPreview comments", () => {
     ).toBe(false);
   });
 
+  it("shows inline table comments after the full table in row order", () => {
+    const middleComment = createComment({
+      id: 42,
+      startLine: 4,
+      endLine: 4,
+      body: "Review the middle row.",
+    });
+    const headerComment = createComment({
+      id: 43,
+      startLine: 1,
+      endLine: 1,
+      body: "Review the header.",
+    });
+    if (middleComment.state !== "active" || headerComment.state !== "active")
+      throw new Error("Expected active comments");
+    const props = {
+      actions: createCommentActions(),
+      comments: [middleComment, headerComment],
+      markdown:
+        "| Task |\n| --- |\n| First |\n| [Middle](#middle) |\n| Last |\n\nNext paragraph.",
+      showHtmlComments: false,
+      theme: "default" as const,
+    };
+    const { rerender } = render(<MarkdownPreview {...props} inlineComments />);
+    const scrollArea = screen.getByRole("group", { name: "Scrollable table" });
+    expect(within(scrollArea).getAllByRole("row")).toHaveLength(4);
+    const headerThread = screen
+      .getByText(headerComment.body)
+      .closest(".comment-thread");
+    const middleThread = screen
+      .getByText(middleComment.body)
+      .closest(".comment-thread");
+    expect(scrollArea.nextElementSibling).toBe(headerThread);
+    expect(headerThread?.nextElementSibling).toBe(middleThread);
+    expect(middleThread?.nextElementSibling?.textContent).toBe(
+      "Next paragraph.",
+    );
+    expect(screen.getByText("Line 4").closest(".comment-thread")).toBe(
+      middleThread,
+    );
+
+    fireEvent.click(screen.getByRole("cell", { name: "Middle" }));
+    const marker = screen.getByLabelText<HTMLButtonElement>(
+      "Show comments on line 4",
+    );
+    expect(marker.getAttribute("aria-controls")).toBe(middleThread?.id);
+    const scrollIntoView = vi.fn();
+    if (!middleThread) throw new Error("Missing middle row comment thread");
+    middleThread.scrollIntoView = scrollIntoView;
+    fireEvent.click(marker);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(document.activeElement).toBe(middleThread);
+
+    const row = within(scrollArea).getByRole("row", { name: "Middle" });
+    const link = within(row).getByRole("link", { name: "Middle" });
+    expect(row.tabIndex).toBe(0);
+    link.focus();
+    fireEvent.keyDown(link, { key: "Enter" });
+    expect(document.activeElement).toBe(link);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    const first = within(scrollArea).getByRole("row", { name: "First" });
+    expect(first.tabIndex).toBe(-1);
+    fireEvent.click(within(first).getByRole("cell"));
+    row.focus();
+    fireEvent.keyDown(row, { key: "Enter" });
+    expect(screen.getByLabelText("Add comment on line 4")).toBeDefined();
+    expect(document.activeElement).toBe(middleThread);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+
+    rerender(<MarkdownPreview {...props} />);
+    expect(
+      within(screen.getByRole("complementary", { name: "Comments" })).getByText(
+        middleComment.body,
+      ),
+    ).toBeDefined();
+  });
+
+  it("opens a middle row's composer below the table and submits to that row", async () => {
+    const onCreateComment = vi.fn(async () => {});
+    render(
+      <MarkdownPreview
+        actions={createCommentActions({ onCreateComment })}
+        comments={[]}
+        inlineComments
+        markdown={"| Task |\n| --- |\n| First |\n| Middle |\n| Last |"}
+        showHtmlComments={false}
+        theme="default"
+      />,
+    );
+    fireEvent.click(screen.getByRole("cell", { name: "Middle" }));
+    fireEvent.click(screen.getByLabelText("Add comment on line 4"));
+    const editor = screen.getByRole("textbox", { name: "Comment body" });
+    const scrollArea = screen.getByRole("group", { name: "Scrollable table" });
+    expect(scrollArea.nextElementSibling).toBe(
+      editor.closest(".comment-thread"),
+    );
+    expect(document.activeElement).toBe(editor);
+    fireEvent.change(editor, { target: { value: "Review the middle row." } });
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    await waitFor(() =>
+      expect(onCreateComment).toHaveBeenCalledWith(
+        4,
+        "Review the middle row.",
+        4,
+      ),
+    );
+  });
+
   it("uses the side rail at a desktop width only when Wide layout is enabled", () => {
     const media = window.matchMedia;
     const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
