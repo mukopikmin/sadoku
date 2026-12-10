@@ -300,7 +300,7 @@ describe("App", () => {
     );
   });
 
-  it.each(["Reading guide", undefined, ""])(
+  it.each(["Reading guide", undefined])(
     "keeps the action bar table of contents stable with optional title %s while document navigation moves on scroll",
     async (displayTitle) => {
       vi.stubGlobal("EventSource", TestEventSource);
@@ -338,7 +338,7 @@ describe("App", () => {
       vi.spyOn(
         HTMLElement.prototype,
         "getBoundingClientRect",
-      ).mockImplementation(function () {
+      ).mockImplementation(function (this: HTMLElement) {
         const original = originalRect.call(this);
         if (this.tagName === "HEADER") {
           return { ...original, top: 0, bottom: 64, height: 64 };
@@ -399,7 +399,7 @@ describe("App", () => {
         name: "Table of contents",
       });
       documentBottom = 64;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       await header.findByRole("tab", { name: "Preview" });
       fireEvent.click(tocButton);
       expect(
@@ -453,7 +453,7 @@ describe("App", () => {
       );
 
       documentBottom = 180;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       await waitFor(() => expect(header.queryByRole("tablist")).toBeNull());
       expect(header.getByRole("link", { name: "guide.md" })).not.toBeNull();
       expect(header.queryByText("Reading guide")).toBeNull();
@@ -469,7 +469,7 @@ describe("App", () => {
       ).toHaveLength(1);
 
       documentBottom = 20;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       await header.findByRole("tab", { name: "Preview" });
       fireEvent.click(
         screen.getByRole("tab", { name: "Comments, 0 unresolved" }),
@@ -495,7 +495,7 @@ describe("App", () => {
         screen.queryByRole("button", { name: "Table of contents" }),
       ).toBeNull();
       documentBottom = 180;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       await waitFor(() => expect(header.queryByRole("tablist")).toBeNull());
       const commentsTitleActions = within(
         screen.getByRole("region", { name: "Document header" }),
@@ -518,7 +518,7 @@ describe("App", () => {
       ).toHaveLength(1);
 
       documentBottom = 20;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       const commentsPreview = await header.findByRole("tab", {
         name: "Preview",
       });

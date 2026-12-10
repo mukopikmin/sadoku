@@ -9,6 +9,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "./testUtils";
 
 vi.mock("../markdown/mermaid", () => ({
@@ -16,25 +17,36 @@ vi.mock("../markdown/mermaid", () => ({
 }));
 
 describe("GitHub Markdown alerts", () => {
-  it.each(["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"])(
-    "renders %s with a label and Markdown body",
-    (kind) => {
-      const { container } = renderMarkdown(
-        `> [!${kind}]\n> Some **details**\n>\n> - Item\n>\n> Another paragraph`,
-      );
+  it("renders each supported alert with a label and Markdown body", () => {
+    const alerts = [
+      ["NOTE", "Note"],
+      ["TIP", "Tip"],
+      ["IMPORTANT", "Important"],
+      ["WARNING", "Warning"],
+      ["CAUTION", "Caution"],
+    ];
+    const { container } = renderMarkdown(
+      alerts
+        .map(
+          ([kind]) =>
+            `> [!${kind}]\n> Some **details**\n>\n> - Item\n>\n> Another paragraph`,
+        )
+        .join("\n\n"),
+    );
+
+    for (const [kind, label] of alerts) {
       const alert = container.querySelector<HTMLElement>(
         `[data-markdown-alert="${kind}"]`,
       );
-      expect(alert).not.toBeNull();
-      expect(alert?.textContent).toContain(
-        kind[0] + kind.slice(1).toLowerCase(),
-      );
-      expect(alert?.textContent).not.toContain(`[!${kind}]`);
-      expect(alert?.querySelector("strong")?.textContent).toBe("details");
-      expect(screen.getByRole("listitem").textContent).toBe("Item");
-      expect(screen.getByText("Another paragraph")).not.toBeNull();
-    },
-  );
+      if (!alert) throw new Error(`Missing ${kind} alert`);
+      const body = within(alert);
+      expect(body.getByText(label)).not.toBeNull();
+      expect(alert.textContent, kind).not.toContain(`[!${kind}]`);
+      expect(alert.querySelector("strong")?.textContent, kind).toBe("details");
+      expect(body.getByRole("listitem").textContent, kind).toBe("Item");
+      expect(body.getByText("Another paragraph")).not.toBeNull();
+    }
+  });
 
   it.each([
     "> Ordinary quote",

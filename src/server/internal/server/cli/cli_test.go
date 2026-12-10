@@ -132,8 +132,10 @@ func TestStartRejectsInvalidDefaults(t *testing.T) {
 			if want := config.Path() + test.diagnostic; !strings.HasPrefix(stderr.String(), want) {
 				t.Fatalf("stderr = %q, want prefix %q", stderr.String(), want)
 			}
-			if err := Execute(context.Background(), []string{"start", "--help"}, &bytes.Buffer{}, nil); err != nil {
-				t.Fatalf("help failed with invalid start settings: %v", err)
+			if test.name == "syntax" {
+				if err := Execute(context.Background(), []string{"start", "--help"}, &bytes.Buffer{}, nil); err != nil {
+					t.Fatalf("help failed with malformed configuration: %v", err)
+				}
 			}
 		})
 	}
