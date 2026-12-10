@@ -328,17 +328,21 @@ func runeLineNumbers(text []rune) []int {
 }
 
 func ResolveComments(doc Comments, markdown string) Comments {
+	var lines []string
+	if len(doc.Comments) > 0 {
+		lines = strings.Split(markdown, "\n")
+	}
 	if doc.SourceSnapshot != nil && *doc.SourceSnapshot == markdown {
 		for i := range doc.Comments {
 			doc.Comments[i].DisplayLine = doc.Comments[i].StartLine
 		}
-		return currentText(doc, markdown)
+		return currentText(doc, lines)
 	}
 	var diff lineDiff
 	if doc.SourceSnapshot != nil && len(doc.Comments) > 0 {
 		diff = compareLines(*doc.SourceSnapshot, markdown)
 		if diff.uncertain {
-			return resolveLargeCommentDiff(doc, markdown)
+			return resolveLargeCommentDiff(doc, markdown, lines)
 		}
 	}
 	for i := range doc.Comments {
@@ -349,7 +353,7 @@ func ResolveComments(doc Comments, markdown string) Comments {
 			continue
 		}
 		if c.SourceText == nil {
-			c.SourceText = RangeText(markdown, c.StartLine, c.EndLine)
+			c.SourceText = rangeText(lines, c.StartLine, c.EndLine)
 		}
 		if c.SourceText == nil {
 			empty := ""
@@ -363,8 +367,8 @@ func ResolveComments(doc Comments, markdown string) Comments {
 		c.OriginalEndLine = c.EndLine
 		count, start := 0, 0
 		span := c.EndLine - c.StartLine
-		for line := max(1, c.StartLine-40); line <= min(len(strings.Split(markdown, "\n")), c.StartLine+40); line++ {
-			text := RangeText(markdown, line, line+span)
+		for line := max(1, c.StartLine-40); line <= min(len(lines), c.StartLine+40); line++ {
+			text := rangeText(lines, line, line+span)
 			if text != nil && *text == *c.SourceText && HashSource(*text) == *c.SourceHash {
 				count++
 				start = line
@@ -379,12 +383,12 @@ func ResolveComments(doc Comments, markdown string) Comments {
 	}
 	doc.PreviousSourceSnapshot = doc.SourceSnapshot
 	doc.SourceSnapshot = &markdown
-	return currentText(doc, markdown)
+	return currentText(doc, lines)
 }
 
 // For large diffs, keep anchors whose previous text has exactly one match in
 // the new document. Ambiguous or edited anchors become stale.
-func resolveLargeCommentDiff(doc Comments, markdown string) Comments {
+func resolveLargeCommentDiff(doc Comments, markdown string, lines []string) Comments {
 	previous := strings.Split(*doc.SourceSnapshot, "\n")
 	source := "\n" + markdown + "\n"
 	for i := range doc.Comments {
@@ -409,15 +413,23 @@ func resolveLargeCommentDiff(doc Comments, markdown string) Comments {
 	}
 	doc.PreviousSourceSnapshot = doc.SourceSnapshot
 	doc.SourceSnapshot = &markdown
-	return currentText(doc, markdown)
+	return currentText(doc, lines)
 }
 
-func currentText(doc Comments, markdown string) Comments {
+func rangeText(lines []string, start, end int) *string {
+	if start < 1 || end < start || end > len(lines) {
+		return nil
+	}
+	text := strings.Join(lines[start-1:end], "\n")
+	return &text
+}
+
+func currentText(doc Comments, lines []string) Comments {
 	for i := range doc.Comments {
 		c := &doc.Comments[i]
 		c.CurrentSourceText = nil
 		if !c.Stale {
-			c.CurrentSourceText = RangeText(markdown, c.StartLine, c.EndLine)
+			c.CurrentSourceText = rangeText(lines, c.StartLine, c.EndLine)
 		}
 	}
 	return doc
