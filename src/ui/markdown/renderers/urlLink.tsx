@@ -84,17 +84,21 @@ export const MarkdownUrlLabel = ({ url }: { url: MarkdownUrl }) => {
       </chakra.span>
       <chakra.span overflowWrap="anywhere">
         {label}
-        <Icon
-          asChild
-          display="inline-block"
-          boxSize={iconSize}
-          ms={iconGap}
-          verticalAlign="-0.125em"
-          aria-hidden="true"
-        >
-          <ExternalLink />
-        </Icon>
+        <MarkdownExternalLinkIcon />
       </chakra.span>
     </chakra.span>
   );
 };
+
+export const MarkdownExternalLinkIcon = () => (
+  <Icon
+    asChild
+    display="inline-block"
+    boxSize={iconSize}
+    ms={iconGap}
+    verticalAlign="-0.125em"
+    aria-hidden="true"
+  >
+    <ExternalLink />
+  </Icon>
+);

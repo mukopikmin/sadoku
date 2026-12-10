@@ -247,9 +247,11 @@ Footnote-looking text stays plain.[^note]
           ?.getAttribute("aria-hidden"),
       ).toBe("true");
     }
-    expect(
-      screen.getByRole("link", { name: "the guide" }).querySelector("svg"),
-    ).toBeNull();
+    const namedLink = screen.getByRole("link", { name: "the guide" });
+    expect(namedLink.textContent).toBe("the guide");
+    expect(namedLink.lastElementChild?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
   });
 
   it("renders markdown tables", () => {

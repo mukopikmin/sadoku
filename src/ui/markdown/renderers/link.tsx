@@ -2,7 +2,7 @@ import { Link } from "@chakra-ui/react";
 import { useMemo } from "react";
 import type { MarkdownComponentProps } from "../rendererTypes";
 import { getMarkdownUrl } from "./urlLabel";
-import { MarkdownUrlLabel } from "./urlLink";
+import { MarkdownExternalLinkIcon, MarkdownUrlLabel } from "./urlLink";
 
 export const MarkdownLink = ({
   children,
@@ -13,6 +13,7 @@ export const MarkdownLink = ({
   const isHeadingAnchor =
     className?.split(/\s+/).includes("heading-anchor") ?? false;
   const { href, title } = props;
+  const isWebLink = !isHeadingAnchor && /^https?:\/\//i.test(href ?? "");
   const url = useMemo(
     () => (isHeadingAnchor ? undefined : getMarkdownUrl(children, href)),
     [children, href, isHeadingAnchor],
@@ -22,7 +23,7 @@ export const MarkdownLink = ({
     <Link
       className={className}
       color={isHeadingAnchor ? "inherit" : "link"}
-      display={isHeadingAnchor || url ? "inline" : undefined}
+      display={isHeadingAnchor || isWebLink ? "inline" : undefined}
       draggable={isHeadingAnchor ? false : undefined}
       rel={isHeadingAnchor ? undefined : "noopener noreferrer"}
       target={isHeadingAnchor ? undefined : "_blank"}
@@ -32,7 +33,14 @@ export const MarkdownLink = ({
       aria-label={url?.label ?? props["aria-label"]}
       title={title ?? url?.label}
     >
-      {url ? <MarkdownUrlLabel url={url} /> : children}
+      {url ? (
+        <MarkdownUrlLabel url={url} />
+      ) : (
+        <>
+          {children}
+          {isWebLink && <MarkdownExternalLinkIcon />}
+        </>
+      )}
     </Link>
   );
 };
