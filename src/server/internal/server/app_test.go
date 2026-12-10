@@ -3,12 +3,15 @@ package server
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -19,6 +22,28 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
 )
+
+func TestIsPortUnavailable(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		call  string
+		errno syscall.Errno
+		want  bool
+	}{
+		{"address in use", "bind", syscall.EADDRINUSE, true},
+		{"Winsock address in use", "bind", syscall.Errno(10048), runtime.GOOS == "windows"},
+		{"Winsock bind access denied", "bind", syscall.Errno(10013), runtime.GOOS == "windows"},
+		{"Winsock socket access denied", "socket", syscall.Errno(10013), false},
+		{"permission denied", "bind", syscall.EACCES, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := &net.OpError{Op: "listen", Net: "tcp", Err: os.NewSyscallError(tc.call, tc.errno)}
+			if got := isPortUnavailable(err); got != tc.want {
+				t.Errorf("isPortUnavailable(%v) = %v, want %v", err, got, tc.want)
+			}
+		})
+	}
+}
 
 type previewOutput struct {
 	mu    sync.Mutex

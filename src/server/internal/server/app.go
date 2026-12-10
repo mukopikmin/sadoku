@@ -122,9 +122,7 @@ func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, 
 		if err == nil {
 			break
 		}
-		// Windows returns WSAEADDRINUSE, not syscall's synthetic EADDRINUSE.
-		inUse := errors.Is(err, syscall.EADDRINUSE) || (runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(10048)))
-		if port == 0 || port == 65535 || !inUse {
+		if port == 0 || port == 65535 || !isPortUnavailable(err) {
 			return err
 		}
 	}
@@ -187,4 +185,23 @@ func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, 
 		return nil
 	}
 	return err
+}
+
+func isPortUnavailable(err error) bool {
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return true
+	}
+	if runtime.GOOS != "windows" {
+		return false
+	}
+	const (
+		wsaeAddrInUse = syscall.Errno(10048)
+		wsaeAcces     = syscall.Errno(10013)
+	)
+	if errors.Is(err, wsaeAddrInUse) {
+		return true
+	}
+	// Windows can also return WSAEACCES when binding an exclusive or reserved port.
+	var syscallErr *os.SyscallError
+	return errors.As(err, &syscallErr) && syscallErr.Syscall == "bind" && errors.Is(syscallErr.Err, wsaeAcces)
 }
