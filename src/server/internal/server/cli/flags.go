@@ -37,6 +37,9 @@ func newFlags() *pflag.FlagSet {
 	f.String("channel", "", "Update channel.")
 	f.BoolP("version", "v", false, "Show version.")
 	f.BoolP("help", "h", false, "Show this help message.")
+	for _, name := range syncValueOptions {
+		f.String(name, "", "")
+	}
 	return f
 }
 

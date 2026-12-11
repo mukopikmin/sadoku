@@ -4,13 +4,14 @@ import (
 	"encoding/json"
 	"math"
 
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 const invalidSettingsMessage = "Request body must contain valid theme, codeWrap, fontScale, maxDepth, maxFiles, excludedDirectories, markdownExtensions, and showHtmlComments settings."
 
 func validateRESTFields(operation string, fields map[string]json.RawMessage) error {
-	invalid := func(message string) error { return u.Fail("invalid_argument", message) }
+	invalid := func(message string) error { return usecase.Fail("invalid_argument", message) }
 	value := func(name string) any {
 		var result any
 		// Missing or invalid values stay nil and fail the operation's type checks below.
@@ -37,8 +38,8 @@ func validateRESTFields(operation string, fields map[string]json.RawMessage) err
 		if !ok {
 			return invalid("Tags must be an array.")
 		}
-		if len(tags) > 20 {
-			return invalid("A document can have at most 20 tags.")
+		if err := model.ValidateDocumentTagCount(len(tags)); err != nil {
+			return usecase.FromModelError(err)
 		}
 		for _, tag := range tags {
 			reference, ok := tag.(map[string]any)
@@ -57,8 +58,8 @@ func validateRESTFields(operation string, fields map[string]json.RawMessage) err
 				if !hasName || !ok {
 					return invalid("Tag name must be a string.")
 				}
-				if err := u.ValidateTagName(text); err != nil {
-					return err
+				if err := model.ValidateTagName(text); err != nil {
+					return usecase.FromModelError(err)
 				}
 			}
 		}
@@ -72,9 +73,7 @@ func decodeRESTInput(operation string, fields map[string]json.RawMessage, target
 	var names []string
 	switch operation {
 	case "UpdateSettings":
-		names = []string{"theme", "codeWrap", "fontScale", "maxDepth", "maxFiles", "excludedDirectories", "markdownExtensions", "showHtmlComments", "showHighlightBoundaries"}
-	case "UpdateTag":
-		names = []string{"name", "backgroundColor"}
+		names = []string{"theme", "codeWrap", "fontScale", "maxDepth", "maxFiles", "excludedDirectories", "markdownExtensions", "showHtmlComments", "showHighlightBoundaries", "wideLayout", "wideTables"}
 	case "ReplaceDocumentTags":
 		names = []string{"tags"}
 	case "CreateInstruction", "UpdateInstruction", "CreateGlobalInstruction", "UpdateGlobalInstruction":

@@ -9,7 +9,7 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 )
 
 func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) {
@@ -20,7 +20,7 @@ func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) 
 		t.Fatal(err)
 	}
 	defer func() { _ = database.Close() }()
-	repo := &storage.Repository{DB: database}
+	repo := &repository.Repository{DB: database}
 	for _, name := range []string{"a.md", "b.MARKDOWN", "ignored.txt", "nested/c.md", "nested/deep/d.md", ".git/hidden.md", "node_modules/hidden.md"} {
 		path := filepath.Join(docs, filepath.FromSlash(name))
 		if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {

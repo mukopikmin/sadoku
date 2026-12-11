@@ -7,31 +7,14 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
-func validateTagName(value string) error {
-	name := u.TrimSpace(value)
-	if name == "" {
-		return fmt.Errorf("Tag name must not be empty.")
-	}
-	for _, r := range name {
-		if unicode.IsControl(r) {
-			return fmt.Errorf("Tag name must not contain control characters.")
-		}
-	}
-	if utf8.RuneCountInString(name) > 50 {
-		return fmt.Errorf("Tag name must not exceed 50 characters.")
-	}
-	return nil
-}
 func commandError(command string, err error) error {
 	if command == "instruction" || command == "memory" {
 		kind := strings.ToUpper(command[:1]) + command[1:]
@@ -44,17 +27,18 @@ func commandError(command string, err error) error {
 	}
 	return err
 }
-func commentError(err error, in u.CommentInput) error {
+func commentError(err error, in model.CommentInput) error {
 	if err == nil {
 		return nil
+	}
+	if errors.Is(err, model.ErrCommentRange) {
+		return fmt.Errorf("Comment range does not exist.")
 	}
 	switch err.Error() {
 	case "Comment not found.":
 		return fmt.Errorf("Comment not found: %d", in.CommentID)
 	case "Reply not found.":
 		return fmt.Errorf("Reply not found: %d", in.ReplyID)
-	case "Comment range is outside the Markdown source.":
-		return fmt.Errorf("Comment range does not exist.")
 	case "Review requests require a bot author.":
 		return fmt.Errorf("Review requests require a bot reply.")
 	}
@@ -67,7 +51,7 @@ func readCLI(ctx context.Context, s *session.Session, id int64) (string, error) 
 	}
 	return markdown, err
 }
-func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *storage.Repository) error {
+func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *repository.Repository) error {
 	ctx, out := cmd.Context(), cmd.OutOrStdout()
 	s, err := c.documentSession(ctx, repository, true)
 	if err != nil {
@@ -97,7 +81,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *st
 				}
 			}
 		}
-		comments = u.ResolveComments(comments, markdown)
+		comments = model.ResolveComments(comments, markdown)
 		if changed && len(comments.Comments) > 0 {
 			if err = repo.SaveComments(ctx, id, comments); err != nil {
 				return err
@@ -109,7 +93,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *st
 		}
 		return printJSON(out, object{{"comments", list}, {"filePath", comments.FilePath}})
 	}
-	in := u.CommentInput{Body: c.value("body"), AsBot: c.on("as-bot"), RequestReview: c.on("request-review")}
+	in := model.CommentInput{Body: c.value("body"), AsBot: c.on("as-bot"), RequestReview: c.on("request-review")}
 	op := ""
 	markdown := ""
 	if comments.SourceSnapshot != nil {
@@ -138,15 +122,18 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *st
 			wasResolved[c.ID] = c.ResolvedAt != nil
 		}
 		now := db.Now()
+		edits := make([]model.CommentEdit, 0, len(wanted))
 		for _, c := range comments.Comments {
 			if wanted[c.ID] {
-				comments, _, err = u.ChangeComment("SetCommentResolution", comments, u.CommentInput{CommentID: c.ID, Resolved: operation == "resolve", AsBot: in.AsBot}, markdown, now)
+				var edit model.CommentEdit
+				comments, edit, err = model.ChangeComment("SetCommentResolution", comments, model.CommentInput{CommentID: c.ID, Resolved: operation == "resolve", AsBot: in.AsBot}, markdown, now)
 				if err != nil {
 					return err
 				}
+				edits = append(edits, edit)
 			}
 		}
-		if err = repo.SaveComments(ctx, id, comments); err != nil {
+		if err = repo.SaveCommentEdits(ctx, id, comments.Version, nil, edits); err != nil {
 			return err
 		}
 		list := []object{}
@@ -197,11 +184,20 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *st
 			op = strings.ToUpper(operation[:1]) + operation[1:] + "Comment"
 		}
 	}
-	updated, result, err := u.ChangeComment(op, comments, in, markdown, db.Now())
+	updated, edit, err := model.ChangeComment(op, comments, in, markdown, db.Now())
 	if err != nil {
 		return commentError(err, in)
 	}
-	if err = repo.SaveComments(ctx, id, updated); err != nil {
+	var snapshot *string
+	if op == "CreateComment" {
+		snapshot = &markdown
+	}
+	if snapshot != nil && len(comments.Comments) > 0 && (comments.SourceSnapshot == nil || *comments.SourceSnapshot != markdown) {
+		err = repo.SaveComments(ctx, id, updated)
+	} else {
+		err = repo.SaveCommentEdits(ctx, id, comments.Version, snapshot, []model.CommentEdit{edit})
+	}
+	if err != nil {
 		return err
 	}
 	if op == "DeleteComment" {
@@ -212,9 +208,9 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *st
 		_, err = fmt.Fprintf(out, "Deleted reply %d.\n", in.ReplyID)
 		return err
 	}
-	comment := result.(u.Comment)
+	comment := edit.Comment
 	if op != "CreateComment" && !comment.Stale && comments.SourceSnapshot != nil {
-		comment.CurrentSourceText = u.RangeText(*comments.SourceSnapshot, comment.StartLine, comment.EndLine)
+		comment.CurrentSourceText = model.RangeText(*comments.SourceSnapshot, comment.StartLine, comment.EndLine)
 	}
 	if op == "CreateReply" {
 		current, err := readCLI(ctx, s, id)
@@ -222,7 +218,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *st
 			return err
 		}
 		text := comment.CurrentSourceText
-		comment = u.ResolveComments(u.Comments{Comments: []u.Comment{comment}}, current).Comments[0]
+		comment = model.ResolveComments(model.Comments{Comments: []model.Comment{comment}}, current).Comments[0]
 		comment.CurrentSourceText = text
 	}
 	return printJSON(out, commentOutput(comment, op))

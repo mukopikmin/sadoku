@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
@@ -16,12 +16,9 @@ func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 	var title **string
 	if c.has("title") {
 		text := c.value("title")
-		if strings.ContainsAny(text, "\r\n\x00") {
+		value, err := model.NormalizeDisplayTitle(text)
+		if err != nil {
 			return nil, nil, usageError("--title must be a single line without null characters.")
-		}
-		var value *string
-		if text = u.TrimSpace(text); text != "" {
-			value = &text
 		}
 		title = &value
 	}
@@ -42,22 +39,22 @@ func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 				}
 			}
 		}
-		if len(ids) > 20 {
-			return nil, nil, usageError("A document can have at most 20 tags.")
+		if err := model.ValidateDocumentTagCount(len(ids)); err != nil {
+			return nil, nil, usageError("%s", err)
 		}
 		tags = &ids
 	}
 	return title, tags, nil
 }
 
-func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *storage.Repository) error {
+func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repository.Repository) error {
 	ctx, source, out := cmd.Context(), args[0], cmd.OutOrStdout()
 	title, tags := c.title, c.tags
 	identity, path, remote := session.Source(source)
-	var doc u.Document
+	var doc model.Document
 	var err error
 	if c.on("create") {
-		if remote || u.TrimSpace(source) == "" || strings.HasSuffix(source, "/") || strings.HasSuffix(source, "\\") || filepath.Base(source) == "." || filepath.Base(source) == ".." {
+		if remote || model.TrimSpace(source) == "" || strings.HasSuffix(source, "/") || strings.HasSuffix(source, "\\") || filepath.Base(source) == "." || filepath.Base(source) == ".." {
 			return fmt.Errorf("--create requires a local Markdown filename.")
 		}
 		// Check tag references before creating a file that cannot be rolled back.
@@ -87,11 +84,10 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *stora
 			return fmt.Errorf("Document is already registered: %d. Use `sadoku document update %d` to change its attributes.", existing.ID, existing.ID)
 		}
 		s := &session.Session{Root: filepath.Dir(path), CanCreate: true, Repository: repo, Sources: map[int64]string{}}
-		result, err := s.Invoke(ctx, "CreateDocument", session.Input{Filename: filepath.Base(source), Title: c.value("title")})
+		doc, err = s.CreateDocument(ctx, "", filepath.Base(source), c.value("title"))
 		if err != nil {
 			return documentError(err)
 		}
-		doc = result.(u.Document)
 		if tags != nil {
 			doc, err = repo.UpdateDocumentAttributes(ctx, doc.ID, nil, tags)
 			if err != nil {
@@ -108,7 +104,7 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *stora
 	return printJSON(out, documentOutput(doc, tags != nil))
 }
 
-func listDocuments(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+func listDocuments(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	ctx := cmd.Context()
 	docs, err := repo.Documents(ctx)
 	if err != nil {
@@ -127,7 +123,7 @@ func listDocuments(cmd *cobra.Command, _ []string, repo *storage.Repository) err
 	return printJSON(cmd.OutOrStdout(), result)
 }
 
-func (c *commandLine) updateDocument(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+func (c *commandLine) updateDocument(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	doc, err := repo.UpdateDocumentAttributes(cmd.Context(), c.ids[0], c.title, c.tags)
 	if err != nil {
 		return err
@@ -135,7 +131,7 @@ func (c *commandLine) updateDocument(cmd *cobra.Command, _ []string, repo *stora
 	return printJSON(cmd.OutOrStdout(), documentOutput(doc, true))
 }
 
-func (c *commandLine) inspectDocument(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+func (c *commandLine) inspectDocument(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	id := c.ids[0]
 	if id > maxSafeInteger {
 		return fmt.Errorf("document ID must be an integer >= 1")

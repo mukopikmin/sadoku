@@ -18,6 +18,9 @@ func commandHelp() string {
 	}
 	b.WriteString("\nOptions:\n")
 	c.flags.VisitAll(func(f *pflag.Flag) {
+		if f.Usage == "" {
+			return
+		}
 		name := "--" + f.Name
 		if f.Shorthand != "" {
 			name = "-" + f.Shorthand + ", " + name

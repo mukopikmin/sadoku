@@ -6,18 +6,18 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
-func (c *commandLine) runTag(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+func (c *commandLine) runTag(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	ctx, out, operation := cmd.Context(), cmd.OutOrStdout(), cmd.Name()
 	s := &session.Session{Repository: repo}
-	in := session.Input{Name: u.TrimSpace(c.value("name"))}
+	in := session.Input{Name: model.TrimSpace(c.value("name"))}
 	if operation == "add" {
-		if err := validateTagName(in.Name); err != nil {
+		if err := model.ValidateTagName(in.Name); err != nil {
 			return err
 		}
 	}
@@ -49,15 +49,15 @@ func (c *commandLine) runTag(cmd *cobra.Command, _ []string, repo *storage.Repos
 	}
 	if operation == "list" {
 		tags := []object{}
-		for _, tag := range sortedTags(result.(map[string]any)["tags"].([]u.Tag)) {
+		for _, tag := range sortedTags(result.(map[string]any)["tags"].([]model.Tag)) {
 			tags = append(tags, tagOutput(tag, true))
 		}
 		return printJSON(out, tags)
 	}
-	return printJSON(out, tagOutput(result.(u.Tag), false))
+	return printJSON(out, tagOutput(result.(model.Tag), false))
 }
 
-func (c *commandLine) documentSession(ctx context.Context, repo *storage.Repository, comment bool) (*session.Session, error) {
+func (c *commandLine) documentSession(ctx context.Context, repo *repository.Repository, comment bool) (*session.Session, error) {
 	source := c.value("source")
 	id := c.documentID
 	hasDocument := c.has("document")
@@ -65,7 +65,7 @@ func (c *commandLine) documentSession(ctx context.Context, repo *storage.Reposit
 	if err != nil {
 		return nil, err
 	}
-	var selected *u.Document
+	var selected *model.Document
 	if hasDocument {
 		if id > maxSafeInteger {
 			return nil, fmt.Errorf("document ID must be an integer >= 1")
@@ -104,11 +104,11 @@ func (c *commandLine) documentSession(ctx context.Context, repo *storage.Reposit
 	if c.has("source") {
 		_, fetch, _ = session.Source(source)
 	}
-	s := &session.Session{Root: filepath.Dir(selected.FilePath), Documents: []u.Document{*selected}, Sources: map[int64]string{selected.ID: fetch}, Repository: repo}
+	s := &session.Session{Root: filepath.Dir(selected.FilePath), Documents: []model.Document{*selected}, Sources: map[int64]string{selected.ID: fetch}, Repository: repo}
 	return s, nil
 }
 
-func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	var id int64
 	if !c.on("global") {
 		s, err := c.documentSession(cmd.Context(), repo, false)
@@ -120,7 +120,7 @@ func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *stora
 	return executeInstructionValue(cmd.Context(), repo, id, cmd.Name(), c.value("content"), cmd.OutOrStdout())
 }
 
-func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	ctx, out, operation := cmd.Context(), cmd.OutOrStdout(), cmd.Name()
 	s, err := c.documentSession(ctx, repo, false)
 	if err != nil {
@@ -137,10 +137,10 @@ func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, repo *storage.Re
 	if operation == "add" || operation == "update" {
 		content := strings.ReplaceAll(strings.ReplaceAll(c.value("content"), "\r\n", "\n"), "\r", "\n")
 		content = strings.TrimRight(content, "\n")
-		if u.TrimSpace(content) == "" {
-			return commandError("memory", fmt.Errorf("Content must not be empty."))
+		if err := model.ValidateNoteContent(content); err != nil {
+			return commandError("memory", err)
 		}
-		n, err := repo.SaveNote(ctx, "memory", u.Note{ID: int64(in.MemoryID), DocumentID: selected.ID, Content: content})
+		n, err := repo.SaveNote(ctx, "memory", model.Note{ID: int64(in.MemoryID), DocumentID: selected.ID, Content: content})
 		if err != nil {
 			return commandError("memory", err)
 		}
@@ -156,7 +156,7 @@ func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, repo *storage.Re
 	}
 	if op == "ListMemories" {
 		notes := []object{}
-		for _, n := range result.(map[string]any)["memories"].([]u.Note) {
+		for _, n := range result.(map[string]any)["memories"].([]model.Note) {
 			notes = append(notes, noteOutput(n))
 		}
 		return printJSON(out, object{{"document", documentOutput(selected, false)}, {"memories", notes}})

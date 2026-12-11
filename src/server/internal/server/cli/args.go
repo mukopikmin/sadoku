@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/spf13/cobra"
 )
 
@@ -129,7 +129,7 @@ func (c *commandLine) noteArgs(cmd *cobra.Command, args []string) error {
 		if !c.has("content") {
 			return usageError("--content is required.")
 		}
-		if cmd.Name() == "set" && c.value("content") != "" && u.TrimSpace(c.value("content")) == "" {
+		if cmd.Name() == "set" && c.value("content") != "" && model.ValidateNoteContent(c.value("content")) != nil {
 			return usageError("Instruction content must not contain only whitespace. Use --content \"\" to clear it.")
 		}
 	} else if c.has("content") {
@@ -229,6 +229,13 @@ func (c *commandLine) validateScope(cmd *cobra.Command, args []string) error {
 	if len(words) > 0 {
 		family = words[0]
 	}
+	if family != "sync" {
+		for _, name := range syncValueOptions {
+			if c.has(name) {
+				return usageError("Sync options are only accepted by sync commands.")
+			}
+		}
+	}
 	if c.on("global") && family != "instruction" {
 		return usageError("--global is only accepted by instruction commands.")
 	}
@@ -294,6 +301,24 @@ func (c *commandLine) validateScope(cmd *cobra.Command, args []string) error {
 		return usageError("This command does not accept preview options.")
 	}
 	switch family {
+	case "sync":
+		for _, name := range []string{"global", "create", "as-bot", "ensure-document", "request-review", "no-open", "keep-alive", "no-sync", "trust-forwarded-prefix"} {
+			if c.has(name) {
+				return usageError("Sync commands do not accept other command flags.")
+			}
+		}
+		if c.on("help") || c.on("version") {
+			return nil
+		}
+		if cmd == cmd.Root() {
+			return usageError("Specify a sync command.")
+		}
+		if cmd.HasSubCommands() {
+			if len(args) == 0 {
+				return usageError("Specify a sync command.")
+			}
+			return usageError("Unknown sync command: %s.", args[0])
+		}
 	case "tag":
 		if commentOptions || target || content || channel {
 			return usageError("tag commands do not accept document, comment, content, or update options.")

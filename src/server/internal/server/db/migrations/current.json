@@ -53,5 +53,21 @@
       "DROP TABLE document_table_layout",
       "DROP TABLE table_layout_migration_validation"
     ]
+  },
+  {
+    "version": "0019",
+    "name": "comment_write_version",
+    "checksum": "sha256:3ef63fa1b34773f71e783e0c7c8285a99d2098a2e6be22fb8738d101d63ebeea",
+    "statements": [
+      "ALTER TABLE comment_document ADD COLUMN comment_version INTEGER NOT NULL DEFAULT 0"
+    ]
+  },
+  {
+    "version": "0020",
+    "name": "document_sync_records",
+    "checksum": "sha256:cef2969e35e7c6f84c479c6d8e93ee9ff062d0448b9807b40996158ac9465868",
+    "statements": [
+      "CREATE TABLE document_sync (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, service TEXT NOT NULL, target TEXT NOT NULL, destination_id TEXT NOT NULL, source_hash TEXT NOT NULL, destination_hash TEXT NOT NULL, synced_at TEXT NOT NULL, generation INTEGER NOT NULL CHECK (generation > 0), UNIQUE (document_id, service, target), UNIQUE (service, destination_id))"
+    ]
   }
 ]

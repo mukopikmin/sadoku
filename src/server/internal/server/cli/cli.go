@@ -10,7 +10,7 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
@@ -40,9 +40,10 @@ type commandLine struct {
 	tags       *[]int64
 	documentID int64
 	ids        []int64
+	sync       syncCommand
 }
 type runCommand = func(*cobra.Command, []string) error
-type databaseCommand = func(*cobra.Command, []string, *storage.Repository) error
+type databaseCommand = func(*cobra.Command, []string, *repository.Repository) error
 
 func withDatabase(run databaseCommand) runCommand {
 	return func(cmd *cobra.Command, args []string) error {
@@ -56,7 +57,7 @@ func withDatabase(run databaseCommand) runCommand {
 			return err
 		}
 		defer func() { _ = database.Close() }()
-		return run(cmd, args, &storage.Repository{DB: database, Path: path})
+		return run(cmd, args, &repository.Repository{DB: database, Path: path})
 	}
 }
 
@@ -141,6 +142,11 @@ func newCommandLine(start Start) *commandLine {
 	c.add(reply, "add"+target+" --comment <id> --body <text> [--as-bot] [--request-review]", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment", "body", "as-bot", "request-review")
 	c.add(reply, "update <reply-id>"+target+" --comment <id> --body <text>", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment", "body")
 	c.add(reply, "delete <reply-id>"+target+" --comment <id>", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment")
+	sync := c.group(root, "sync")
+	c.add(sync, "list [--document <id>] [--service <name>] [--target <selector>]", c.syncArgs, withDatabase(c.runSync), "document", "service", "target")
+	c.add(sync, "add --document <id> --service <name> --target <selector> [--destination <id>] --source-hash <hash> --destination-hash <hash>", c.syncArgs, withDatabase(c.runSync), "document", "service", "target", "destination", "source-hash", "destination-hash")
+	c.add(sync, "update <record-id> --generation <generation> --source-hash <hash> --destination-hash <hash>", c.syncArgs, withDatabase(c.runSync), "generation", "source-hash", "destination-hash")
+	c.add(sync, "delete <record-id> --generation <generation>", c.syncArgs, withDatabase(c.runSync), "generation")
 	c.add(root, "update [--channel stable|nightly]", nil, c.runUpdate, "channel")
 	return c
 }
