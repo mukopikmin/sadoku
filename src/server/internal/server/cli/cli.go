@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
@@ -40,6 +41,10 @@ const Usage = `Usage:
   sadoku comment reply add (--document <id> | --source <file.md|url>) --comment <id> --body <text> [--as-bot] [--request-review]
   sadoku comment reply update <reply-id> (--document <id> | --source <file.md|url>) --comment <id> --body <text>
   sadoku comment reply delete <reply-id> (--document <id> | --source <file.md|url>) --comment <id>
+  sadoku sync list [--document <id>] [--service <name>] [--target <selector>]
+  sadoku sync add --document <id> --service <name> --target <selector> [--destination <id>] --source-hash <hash> --destination-hash <hash>
+  sadoku sync update <record-id> --generation <generation> --source-hash <hash> --destination-hash <hash>
+  sadoku sync delete <record-id> --generation <generation>
   sadoku update [--channel stable|nightly]
 
 Options:
@@ -155,7 +160,7 @@ func Parse(args []string) (Options, error) {
 			o.Flags[name] = value != "false"
 			continue
 		}
-		if !valueOptions[name] {
+		if !valueOptions[name] && !slices.Contains(syncValueOptions, name) {
 			return o, usageError("Unknown option: %s", a)
 		}
 		if !hasValue && i+1 < len(expanded) && (expanded[i+1] != "" || name == "content" || name == "title" || name == "tags") && !strings.HasPrefix(expanded[i+1], "-") {
@@ -236,6 +241,13 @@ func Execute(ctx context.Context, args []string, out io.Writer, start Start) err
 		}
 		return Update(ctx, o.Values["channel"], out)
 	}
+	var sync syncCommand
+	if command == "sync" {
+		sync, err = parseSyncCommand(o)
+		if err != nil {
+			return err
+		}
+	}
 	directory, err := config.CommentsDirectory()
 	if err != nil {
 		return err
@@ -247,6 +259,9 @@ func Execute(ctx context.Context, args []string, out io.Writer, start Start) err
 	}
 	defer func() { _ = database.Close() }()
 	repo := &repository.Repository{DB: database, Path: path}
+	if command == "sync" {
+		return executeSync(ctx, repo, sync, out)
+	}
 	printJSON := func(value any) error { return printJSON(out, value) }
 	if command == "document" && len(words) >= 2 {
 		switch words[1] {

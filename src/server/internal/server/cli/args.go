@@ -27,6 +27,13 @@ func validate(o Options) error {
 		}
 		return n, nil
 	}
+	if word(0) != "sync" {
+		for _, name := range syncValueOptions {
+			if has(name) {
+				return usageError("Sync options are only accepted by sync commands.")
+			}
+		}
+	}
 	if o.Flags["global"] && word(0) != "instruction" {
 		return usageError("--global is only accepted by instruction commands.")
 	}
@@ -103,6 +110,13 @@ func validate(o Options) error {
 		return nil
 	}
 	switch word(0) {
+	case "sync":
+		for name := range o.Flags {
+			if name != "help" && name != "version" {
+				return usageError("Sync commands do not accept other command flags.")
+			}
+		}
+		return nil
 	case "tag":
 		if commentOptions || content || has("channel") {
 			return usageError("tag commands do not accept document, comment, content, or update options.")
