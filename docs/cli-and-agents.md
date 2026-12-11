@@ -88,8 +88,8 @@ Use `sadoku sync list` to see verified sync results. Filter by document,
 service, or target to find a record and its current generation.
 
 ```sh
-sadoku sync list --document 1 --service google-docs --target new:folder-id
-sadoku sync list --service google-docs --target id:document-id
+sadoku sync list --document 1 --service notion --target new:parent-page-id
+sadoku sync list --service notion --target id:page-id
 ```
 
 An `id:` selector also matches a record originally created with a `new:` parent
@@ -105,8 +105,8 @@ local record. See `sadoku --help` for command arguments.
 ## Agent skills
 
 For compatible coding agents, install the skills with
-[Agent Package Manager](https://github.com/microsoft/apm). Each requires
-`sadoku` on `PATH`.
+[Agent Package Manager](https://github.com/microsoft/apm). The initialization
+and review-related skills require `sadoku` on `PATH`.
 
 | Workflow | Skill | Behavior |
 | --- | --- | --- |
@@ -114,12 +114,14 @@ For compatible coding agents, install the skills with
 | AI reviews and comments | `sadoku-review` | Read an existing document and post AI-authored findings without editing the body. |
 | AI acts on human comments | `sadoku-address-comments` | Apply human feedback, including human replies to AI findings, and reply for human confirmation. |
 | Carry recurring feedback forward | `sadoku-refine-instructions` | Review existing comment threads and turn durable preferences into shared Sadoku instructions. |
+| Copy or sync to Notion | `sadoku-document-sync` | Copy local Markdown to Notion, sync to the same page, or check it for edits. |
 
 ```sh
 apm install mukopikmin/sadoku --skill sadoku-init
 apm install mukopikmin/sadoku --skill sadoku-review
 apm install mukopikmin/sadoku --skill sadoku-address-comments
 apm install mukopikmin/sadoku --skill sadoku-refine-instructions
+apm install mukopikmin/sadoku --skill sadoku-document-sync
 ```
 
 Review findings and comment-response threads remain open for human confirmation.
@@ -129,3 +131,9 @@ When using `sadoku-refine-instructions`, specify relevant documents or supply
 example comment threads. Ask for a proposal to preview the edits, or ask to
 update global instructions to save supported changes. Existing comments and
 replies are enough to start. Include decision notes if already available.
+
+Document transfer uses the Notion connection. Sync also requires a Sadoku
+binary with the `sadoku sync` commands and a registered source document. Name
+the local Markdown file and the destination page or parent. For example, ask
+“Sync `docs/notes.md` to this Notion page” and provide the page URL.
+Use `sadoku sync list` to inspect saved destinations and the last verified sync.
