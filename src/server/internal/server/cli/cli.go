@@ -5,186 +5,21 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 var Version = "0.0.0-dev"
 
-const Usage = `Usage:
-  sadoku start <file.md|directory|url> [--port <port>] [--host <host>] [--max-depth <depth>] [--max-files <count>] [--no-open] [--keep-alive] [--no-sync] [--trust-forwarded-prefix]
-  sadoku document add <file.md|url> [--create] [--title <text>] [--tags <id,...>]
-  sadoku document update <document-id> [--title <text>] [--tags <id,...>]
-  sadoku document inspect <document-id>
-  sadoku document list
-  sadoku tag add --name <name>
-  sadoku tag delete <tag-id>
-  sadoku tag list
-  sadoku instruction get (--global | --document <id> | --source <file.md|url>)
-  sadoku instruction set (--global | --document <id> | --source <file.md|url>) --content <text>
-  sadoku memory list (--document <id> | --source <file.md|url>)
-  sadoku memory add (--document <id> | --source <file.md|url>) --content <text>
-  sadoku memory update <memory-id> (--document <id> | --source <file.md|url>) --content <text>
-  sadoku memory delete <memory-id> (--document <id> | --source <file.md|url>)
-  sadoku comment list (--document <id> | --source <file.md|url>)
-  sadoku comment add (--document <id> | --source <file.md|url> [--ensure-document]) --start-line <line> [--end-line <line>] --body <text> [--as-bot]
-  sadoku comment update <comment-id> (--document <id> | --source <file.md|url>) --body <text>
-  sadoku comment delete <comment-id> (--document <id> | --source <file.md|url>)
-  sadoku comment resolve <comment-id>... (--document <id> | --source <file.md|url>) [--as-bot]
-  sadoku comment reopen <comment-id>... (--document <id> | --source <file.md|url>)
-  sadoku comment reply add (--document <id> | --source <file.md|url>) --comment <id> --body <text> [--as-bot] [--request-review]
-  sadoku comment reply update <reply-id> (--document <id> | --source <file.md|url>) --comment <id> --body <text>
-  sadoku comment reply delete <reply-id> (--document <id> | --source <file.md|url>) --comment <id>
-  sadoku update [--channel stable|nightly]
-
-Options:
-  --create          Create a new local Markdown file and register it (document add only).
-  --title           Display title (document add/update); empty clears it.
-  --tags            Complete comma-separated tag IDs (document add/update); empty clears all tags.
-  --name            Tag name (tag add only).
-  --global          Apply to all documents in this database (instruction commands only).
-  --document        Existing document ID.
-  --source          Existing Markdown file or URL.
-  --ensure-document Register --source when it is not in the database (comment add only).
-  --comment         Parent comment ID for reply operations.
-  --start-line      First commented line.
-  --end-line        Last commented line. Defaults to --start-line.
-  --body            Comment or reply body.
-  --content         Instruction or memory content.
-  --as-bot          Attribute supported comment actions to a bot.
-  --request-review  Request review in a bot reply (requires --as-bot).
-  -p, --port        Starting preview port. Defaults to 3334.
-  --host            Preview host. Defaults to 127.0.0.1.
-  --no-open         Do not open the preview automatically.
-  --keep-alive      Keep the server running after the browser tab closes.
-  --no-sync         Disable automatic external updates; keep running until Ctrl+C.
-                    Comments are still saved.
-  --trust-forwarded-prefix Accept X-Forwarded-Prefix from a trusted reverse proxy.
-  --max-depth       Maximum directory depth to scan. Defaults to 2 (0 scans only the root).
-  --max-files       Maximum number of Markdown files to load. Defaults to 20.
-  --channel         Update channel.
-  -v, --version     Show version.
-  -h, --help        Show this help message.
-
-Start defaults
-  Example settings in your Sadoku config.toml
-    [start]
-    port = 4000
-    no_open = true
-  Explicit options override settings for one run. Use --no-open=false to open
-  the browser when no_open is enabled.
-`
-
-type Options struct {
-	Words  []string
-	Values map[string]string
-	Flags  map[string]bool
-}
-
-var booleanOptions = map[string]bool{"global": true, "help": true, "version": true, "no-open": true, "keep-alive": true, "no-sync": true, "create": true, "as-bot": true, "ensure-document": true, "request-review": true, "trust-forwarded-prefix": true}
-var valueOptions = map[string]bool{"port": true, "host": true, "max-depth": true, "max-files": true, "source": true, "document": true, "title": true, "tags": true, "name": true, "body": true, "content": true, "comment": true, "start-line": true, "end-line": true, "channel": true}
-
-func Parse(args []string) (Options, error) {
-	o := Options{Values: map[string]string{}, Flags: map[string]bool{}}
-	// Expand short aliases, including clusters such as -hv and attached -p3334.
-	missingContent := false
-	var noOpenAssignment string
-	expanded := []string{}
-	for i, arg := range args {
-		if arg == "--" {
-			expanded = append(expanded, args[i:]...)
-			break
-		}
-		if strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") && len(arg) > 1 {
-			for j := 1; j < len(arg); j++ {
-				name := ""
-				switch arg[j] {
-				case 'h':
-					name = "help"
-				case 'v':
-					name = "version"
-				case 'p':
-					name = "port"
-				default:
-					expanded = append(expanded, fmt.Sprintf("-%c", arg[j]))
-					j = len(arg)
-					continue
-				}
-				if name == "port" && j+1 < len(arg) {
-					expanded = append(expanded, "--port="+strings.TrimPrefix(arg[j+1:], "="))
-					break
-				}
-				expanded = append(expanded, "--"+name)
-				if j+1 < len(arg) && arg[j+1] == '=' {
-					break
-				}
-			}
-		} else {
-			expanded = append(expanded, arg)
-		}
-	}
-	for i := 0; i < len(expanded); i++ {
-		a := expanded[i]
-		if a == "--" {
-			o.Words = append(o.Words, expanded[i+1:]...)
-			break
-		}
-		if !strings.HasPrefix(a, "-") {
-			o.Words = append(o.Words, a)
-			continue
-		}
-		name, value, hasValue := strings.Cut(strings.TrimPrefix(a, "--"), "=")
-		if booleanOptions[name] {
-			if name == "no-open" && hasValue {
-				if value != "true" && value != "false" {
-					return o, usageError("Unknown option: %s", a)
-				}
-				if noOpenAssignment == "" {
-					noOpenAssignment = a
-				}
-			}
-			if !hasValue && i+1 < len(expanded) && (expanded[i+1] == "true" || expanded[i+1] == "false") {
-				i++
-				value = expanded[i]
-			}
-			o.Flags[name] = value != "false"
-			continue
-		}
-		if !valueOptions[name] {
-			return o, usageError("Unknown option: %s", a)
-		}
-		if !hasValue && i+1 < len(expanded) && (expanded[i+1] != "" || name == "content" || name == "title" || name == "tags") && !strings.HasPrefix(expanded[i+1], "-") {
-			i++
-			value = expanded[i]
-			hasValue = true
-		}
-		if (name == "title" || name == "tags") && !hasValue {
-			return o, usageError("--%s requires a value. Pass an empty string to clear it.", name)
-		}
-		if name == "content" {
-			missingContent = !hasValue
-		}
-		o.Values[name] = value
-	}
-	if noOpenAssignment != "" && (len(o.Words) == 0 || o.Words[0] != "start") {
-		return o, usageError("Unknown option: %s", noOpenAssignment)
-	}
-	if missingContent && len(o.Words) >= 2 && o.Words[0] == "instruction" && o.Words[1] == "set" {
-		return o, usageError("--content requires a value. Pass --content \"\" to clear the instruction.")
-	}
-	return o, nil
-}
-func number(value, name string, min int64) (int64, error) {
-	n, err := cliInteger(value)
-	if err != nil || n < min || n > 9007199254740991 {
-		return 0, fmt.Errorf("%s must be an integer >= %d", name, min)
-	}
-	return n, nil
+func init() {
+	// Double-clicking the Windows CLI must not introduce an interactive pause.
+	cobra.MousetrapHelpText = ""
 }
 
 type StartOptions struct {
@@ -195,294 +30,162 @@ type StartOptions struct {
 }
 type Start func(context.Context, StartOptions, config.Settings) error
 
-func Execute(ctx context.Context, args []string, out io.Writer, start Start) error {
-	o, err := Parse(args)
-	if err != nil {
-		return err
+type commandLine struct {
+	root       *cobra.Command
+	leaves     []*cobra.Command
+	flags      *pflag.FlagSet
+	words      []string
+	start      Start
+	title      **string
+	tags       *[]int64
+	documentID int64
+	ids        []int64
+}
+type runCommand = func(*cobra.Command, []string) error
+type databaseCommand = func(*cobra.Command, []string, *storage.Repository) error
+
+func withDatabase(run databaseCommand) runCommand {
+	return func(cmd *cobra.Command, args []string) error {
+		directory, err := config.CommentsDirectory()
+		if err != nil {
+			return err
+		}
+		path := filepath.Join(directory, "sadoku.sqlite3")
+		database, err := db.OpenContext(cmd.Context(), path)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = database.Close() }()
+		return run(cmd, args, &storage.Repository{DB: database, Path: path})
 	}
-	if err := validate(o); err != nil {
-		return err
+}
+
+func (c *commandLine) bind(cmd *cobra.Command, validate cobra.PositionalArgs, run runCommand) {
+	cmd.Args = func(cmd *cobra.Command, args []string) error {
+		c.flags = cmd.Flags()
+		if err := c.validateScope(cmd, args); err != nil {
+			return err
+		}
+		if validate != nil {
+			return validate(cmd, args)
+		}
+		return nil
 	}
-	if o.Flags["help"] {
-		_, err = io.WriteString(out, Usage+"\n")
-		return err
-	}
-	if o.Flags["version"] {
-		_, err = fmt.Fprintln(out, "sadoku "+Version)
-		return err
-	}
-	if len(o.Words) == 0 {
-		return usageError("Missing Markdown file or directory.")
-	}
-	words := o.Words
-	command := words[0]
-	if command == "start" {
-		if len(words) != 2 {
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		if c.on("version") {
+			_, err := fmt.Fprintln(cmd.OutOrStdout(), "sadoku "+Version)
+			return err
+		}
+		if run == nil {
 			return usageError("Missing Markdown file or directory.")
 		}
-		settings, defaults, err := config.ReadForStart()
-		if err != nil {
-			return err
-		}
-		options, err := startOptions(o, defaults)
-		if err != nil {
-			return err
-		}
-		return start(ctx, options, settings)
+		return run(cmd, args)
 	}
-	if command == "update" {
-		if len(words) != 1 {
-			return fmt.Errorf("update accepts no positional arguments")
-		}
-		return Update(ctx, o.Values["channel"], out)
+}
+
+func (c *commandLine) group(parent *cobra.Command, name string) *cobra.Command {
+	cmd := &cobra.Command{Use: name}
+	c.bind(cmd, nil, nil)
+	parent.AddCommand(cmd)
+	return cmd
+}
+
+func (c *commandLine) add(parent *cobra.Command, use string, validate cobra.PositionalArgs, run runCommand, flags ...string) {
+	cmd := &cobra.Command{Use: use}
+	c.bind(cmd, validate, run)
+	for _, name := range flags {
+		// Shadow the inherited compatibility flag. Both reference the same value,
+		// while Cobra records which flags belong to this particular command.
+		local := *c.flags.Lookup(name)
+		cmd.Flags().AddFlag(&local)
 	}
-	directory, err := config.CommentsDirectory()
+	parent.AddCommand(cmd)
+	c.leaves = append(c.leaves, cmd)
+}
+
+func newCommandLine(start Start) *commandLine {
+	root := &cobra.Command{Use: "sadoku", SilenceErrors: true, SilenceUsage: true}
+	root.CompletionOptions.DisableDefaultCmd = true
+	c := &commandLine{root: root, flags: newFlags(), start: start}
+	c.bind(root, nil, nil)
+	root.PersistentFlags().AddFlagSet(c.flags)
+	c.add(root, "start <file.md|directory|url> [--port <port>] [--host <host>] [--max-depth <depth>] [--max-files <count>] [--no-open] [--keep-alive] [--no-sync] [--trust-forwarded-prefix]", nil, c.runStart,
+		"port", "host", "max-depth", "max-files", "no-open", "keep-alive", "no-sync", "trust-forwarded-prefix")
+	document := c.group(root, "document")
+	c.add(document, "add <file.md|url> [--create] [--title <text>] [--tags <id,...>]", arity(1), withDatabase(c.addDocument), "create", "title", "tags")
+	c.add(document, "update <document-id> [--title <text>] [--tags <id,...>]", c.documentUpdateArgs, withDatabase(c.updateDocument), "title", "tags")
+	c.add(document, "inspect <document-id>", c.oneID("Document ID"), withDatabase(c.inspectDocument))
+	c.add(document, "list", arity(0), withDatabase(listDocuments))
+	tag := c.group(root, "tag")
+	c.add(tag, "add --name <name>", c.tagAddArgs, withDatabase(c.runTag), "name")
+	c.add(tag, "delete <tag-id>", c.tagDeleteArgs, withDatabase(c.runTag))
+	c.add(tag, "list", arity(0), withDatabase(c.runTag))
+	const target = " (--document <id> | --source <file.md|url>)"
+	const scope = " (--global | --document <id> | --source <file.md|url>)"
+	instruction := c.group(root, "instruction")
+	c.add(instruction, "get"+scope, c.noteArgs, withDatabase(c.runInstruction), "global", "document", "source")
+	c.add(instruction, "set"+scope+" --content <text>", c.noteArgs, withDatabase(c.runInstruction), "global", "document", "source", "content")
+	memory := c.group(root, "memory")
+	c.add(memory, "list"+target, c.noteArgs, withDatabase(c.runMemory), "document", "source")
+	c.add(memory, "add"+target+" --content <text>", c.noteArgs, withDatabase(c.runMemory), "document", "source", "content")
+	c.add(memory, "update <memory-id>"+target+" --content <text>", c.noteArgs, withDatabase(c.runMemory), "document", "source", "content")
+	c.add(memory, "delete <memory-id>"+target, c.noteArgs, withDatabase(c.runMemory), "document", "source")
+	comment := c.group(root, "comment")
+	c.add(comment, "list"+target, arity(0), withDatabase(c.runComments), "document", "source")
+	c.add(comment, "add (--document <id> | --source <file.md|url> [--ensure-document]) --start-line <line> [--end-line <line>] --body <text> [--as-bot]", c.commentAddArgs, withDatabase(c.runComments), "document", "source", "ensure-document", "start-line", "end-line", "body", "as-bot")
+	c.add(comment, "update <comment-id>"+target+" --body <text>", c.commentIDArgs, withDatabase(c.runComments), "document", "source", "body")
+	c.add(comment, "delete <comment-id>"+target, c.commentIDArgs, withDatabase(c.runComments), "document", "source")
+	c.add(comment, "resolve <comment-id>..."+target+" [--as-bot]", c.commentIDs, withDatabase(c.runComments), "document", "source", "as-bot")
+	c.add(comment, "reopen <comment-id>..."+target, c.commentIDs, withDatabase(c.runComments), "document", "source")
+	reply := c.group(comment, "reply")
+	c.add(reply, "add"+target+" --comment <id> --body <text> [--as-bot] [--request-review]", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment", "body", "as-bot", "request-review")
+	c.add(reply, "update <reply-id>"+target+" --comment <id> --body <text>", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment", "body")
+	c.add(reply, "delete <reply-id>"+target+" --comment <id>", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment")
+	c.add(root, "update [--channel stable|nightly]", nil, c.runUpdate, "channel")
+	return c
+}
+
+func Execute(ctx context.Context, args []string, out io.Writer, start Start) error {
+	c := newCommandLine(start) //nolint:contextcheck // Cobra passes ctx to each RunE callback through ExecuteContext below.
+	flags, err := c.normalizeArgs(args)
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(directory, "sadoku.sqlite3")
-	database, err := db.OpenContext(ctx, path)
-	if err != nil {
+	// Protect literal positional arguments from Cobra's command lookup. An
+	// unknown root command must also retain Sadoku's own diagnostic (including
+	// names such as "help" that Cobra would otherwise install automatically).
+	cut := len(c.words)
+	for i, w := range c.words {
+		if w == "" || strings.HasPrefix(w, "-") {
+			cut = i
+			break
+		}
+	}
+	if cut > 0 && !slices.ContainsFunc(c.root.Commands(), func(cmd *cobra.Command) bool { return cmd.Name() == c.words[0] }) {
+		cut = 0
+	}
+	argv := append([]string{}, c.words[:cut]...)
+	argv = append(argv, flags...)
+	if cut < len(c.words) {
+		argv = append(argv, "--")
+		argv = append(argv, c.words[cut:]...)
+	}
+	c.root.SetArgs(argv)
+	c.root.SetOut(out)
+	// Cobra normally processes --help before Args. Sadoku reports malformed
+	// invocations first, even when help is requested.
+	var helpErr error
+	c.root.SetHelpFunc(func(cmd *cobra.Command, _ []string) {
+		if helpErr = cmd.ValidateArgs(cmd.Flags().Args()); helpErr == nil {
+			_, helpErr = io.WriteString(out, Usage+"\n")
+		}
+	})
+	if err := c.root.ExecuteContext(ctx); err != nil {
 		return err
 	}
-	defer func() { _ = database.Close() }()
-	repo := &storage.Repository{DB: database, Path: path}
-	printJSON := func(value any) error { return printJSON(out, value) }
-	if command == "document" && len(words) >= 2 {
-		switch words[1] {
-		case "list":
-			if len(words) != 2 {
-				return fmt.Errorf("document list accepts no arguments")
-			}
-			docs, err := repo.Documents(ctx)
-			if err != nil {
-				return err
-			}
-			for i := range docs {
-				docs[i].Tags, err = repo.Tags(ctx, docs[i].ID)
-				if err != nil {
-					return err
-				}
-			}
-			result := []object{}
-			for _, doc := range docs {
-				result = append(result, documentOutput(doc, true))
-			}
-			return printJSON(result)
-		case "add":
-			if len(words) != 3 {
-				return fmt.Errorf("document add requires one source")
-			}
-			return addDocument(ctx, repo, words[2], o, out)
-		case "update":
-			id, err := number(words[2], "document ID", 1)
-			if err != nil {
-				return err
-			}
-			title, tags, err := documentAttributes(o)
-			if err != nil {
-				return err
-			}
-			doc, err := repo.UpdateDocumentAttributes(ctx, id, title, tags)
-			if err != nil {
-				return err
-			}
-			return printJSON(documentOutput(doc, true))
-		case "inspect":
-			if len(words) != 3 {
-				return fmt.Errorf("document inspect requires one ID")
-			}
-			id, err := number(words[2], "document ID", 1)
-			if err != nil {
-				return err
-			}
-			docs, err := repo.Documents(ctx)
-			if err != nil {
-				return err
-			}
-			for _, doc := range docs {
-				if doc.ID == id {
-					doc.Tags, err = repo.Tags(ctx, id)
-					if err != nil {
-						return err
-					}
-					return printJSON(documentOutput(doc, true))
-				}
-			}
-			return fmt.Errorf("Document not found: %d", id)
-		}
-		return fmt.Errorf("invalid document command")
-	}
-	if len(words) < 2 {
-		return fmt.Errorf("missing operation")
-	}
-	operation := words[1]
-	if command == "tag" {
-		s := &session.Session{Repository: repo}
-		in := session.Input{Name: u.TrimSpace(o.Values["name"])}
-		if operation == "add" {
-			if err := validateTagName(in.Name); err != nil {
-				return err
-			}
-		}
-		op := ""
-		switch operation {
-		case "list":
-			op = "ListTags"
-		case "add":
-			op = "CreateTag"
-		case "delete":
-			if len(words) != 3 {
-				return fmt.Errorf("tag delete requires an ID")
-			}
-			id, e := number(words[2], "tag ID", 1)
-			if e != nil {
-				return e
-			}
-			in.ID = session.ID(id)
-			op = "DeleteTag"
-		default:
-			return fmt.Errorf("invalid tag operation")
-		}
-		result, err := s.Invoke(ctx, op, in)
-		if err != nil {
-			if err.Error() == "Tag not found." {
-				return fmt.Errorf("Tag %d not found.", in.ID)
-			}
-			if err.Error() == "A tag with this name already exists." {
-				return fmt.Errorf("Tag name already exists.")
-			}
-			return err
-		}
-		if operation == "delete" {
-			_, err = fmt.Fprintf(out, "Deleted tag %d.\n", in.ID)
-			return err
-		}
-		if operation == "list" {
-			tags := []object{}
-			for _, tag := range sortedTags(result.(map[string]any)["tags"].([]u.Tag)) {
-				tags = append(tags, tagOutput(tag, true))
-			}
-			return printJSON(tags)
-		}
-		return printJSON(tagOutput(result.(u.Tag), false))
-	}
-	if command != "comment" && command != "instruction" && command != "memory" {
-		return fmt.Errorf("invalid command: %s", command)
-	}
-	if command == "instruction" && o.Flags["global"] {
-		return executeInstructionValue(ctx, repo, 0, o, out)
-	}
-	source, hasSource := o.Values["source"]
-	document, hasDocument := o.Values["document"]
-	if hasSource == hasDocument {
-		return fmt.Errorf("specify exactly one of --document or --source")
-	}
-	docs, err := repo.Documents(ctx)
-	if err != nil {
-		return err
-	}
-	var selected *u.Document
-	if hasDocument {
-		id, e := number(document, "document ID", 1)
-		if e != nil {
-			return e
-		}
-		for i := range docs {
-			if docs[i].ID == id {
-				selected = &docs[i]
-			}
-		}
-	} else {
-		identity, _, _ := session.Source(source)
-		for i := range docs {
-			if docs[i].FilePath == identity {
-				selected = &docs[i]
-			}
-		}
-		if selected == nil && o.Flags["ensure-document"] && command == "comment" && operation == "add" {
-			doc, e := repo.Ensure(ctx, identity)
-			if e != nil {
-				return e
-			}
-			selected = &doc
-		}
-	}
-	if selected == nil {
-		if hasDocument {
-			id, _ := cliInteger(document)
-			return fmt.Errorf("Document not found: %d", id)
-		}
-		identity, _, _ := session.Source(source)
-		if command == "comment" {
-			return fmt.Errorf("Document is not registered: %s. Pass --ensure-document to register it.", identity)
-		}
-		return fmt.Errorf("Document is not registered: %s. Run `sadoku document add %s` first.", identity, identity)
-	}
-	fetch := selected.FilePath
-	if hasSource {
-		_, fetch, _ = session.Source(source)
-	}
-	s := &session.Session{Root: filepath.Dir(selected.FilePath), Documents: []u.Document{*selected}, Sources: map[int64]string{selected.ID: fetch}, Repository: repo}
-	in := session.Input{DocumentID: session.ID(selected.ID), Body: o.Values["body"], Content: o.Values["content"], AsBot: o.Flags["as-bot"], RequestReview: o.Flags["request-review"]}
-	op := ""
-	if command == "instruction" {
-		return executeInstructionValue(ctx, repo, selected.ID, o, out)
-	} else if command == "memory" {
-		switch operation {
-		case "list":
-			op = "ListMemories"
-		case "add":
-			op = "CreateMemory"
-		case "update", "delete":
-			if len(words) != 3 {
-				return fmt.Errorf("operation requires one ID")
-			}
-			id, e := number(words[2], "note ID", 1)
-			if e != nil {
-				return e
-			}
-			in.MemoryID = session.ID(id)
-			op = strings.ToUpper(operation[:1]) + operation[1:] + "Memory"
-		default:
-			return fmt.Errorf("invalid note operation")
-		}
-	} else {
-		return executeComments(ctx, s, o, out)
-	}
-	if command == "memory" && (operation == "add" || operation == "update") {
-		content := strings.ReplaceAll(strings.ReplaceAll(in.Content, "\r\n", "\n"), "\r", "\n")
-		content = strings.TrimRight(content, "\n")
-		if u.TrimSpace(content) == "" {
-			return commandError(command, fmt.Errorf("Content must not be empty."))
-		}
-		n, err := repo.SaveNote(ctx, command, u.Note{ID: int64(in.MemoryID), DocumentID: selected.ID, Content: content})
-		if err != nil {
-			return commandError(command, err)
-		}
-		return printJSON(noteOutput(n))
-	}
-	result, err := s.Invoke(ctx, op, in)
-	if err != nil {
-		return commandError(command, err)
-	}
-	if op == "ListMemories" {
-		notes := []object{}
-		for _, n := range result.(map[string]any)["memories"].([]u.Note) {
-			notes = append(notes, noteOutput(n))
-		}
-		return printJSON(object{{"document", documentOutput(*selected, false)}, {"memories", notes}})
-	}
-	if op == "ReplaceDocumentTags" {
-		tags := []object{}
-		for _, tag := range sortedTags(result.(map[string]any)["tags"].([]u.Tag)) {
-			tags = append(tags, object{{"id", tag.ID}, {"name", tag.Name}, {"backgroundColor", tag.BackgroundColor}})
-		}
-		return printJSON(tags)
-	}
-	if operation == "delete" {
-		_, err = fmt.Fprintf(out, "Deleted %s %d.\n", command, in.MemoryID)
-		return err
-	}
-	return printJSON(noteOutput(result.(u.Note)))
+	return helpErr
+}
+
+func (c *commandLine) runUpdate(cmd *cobra.Command, _ []string) error {
+	return Update(cmd.Context(), c.value("channel"), cmd.OutOrStdout())
 }

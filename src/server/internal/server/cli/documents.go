@@ -1,21 +1,21 @@
 package cli
 
 import (
-	"context"
 	"fmt"
-	"io"
 	"path/filepath"
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/storage"
 	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/spf13/cobra"
 )
 
 // Nil means omitted; a pointer to nil or an empty slice explicitly clears it.
-func documentAttributes(o Options) (**string, *[]int64, error) {
+func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 	var title **string
-	if text, ok := o.Values["title"]; ok {
+	if c.has("title") {
+		text := c.value("title")
 		if strings.ContainsAny(text, "\r\n\x00") {
 			return nil, nil, usageError("--title must be a single line without null characters.")
 		}
@@ -26,7 +26,8 @@ func documentAttributes(o Options) (**string, *[]int64, error) {
 		title = &value
 	}
 	var tags *[]int64
-	if text, ok := o.Values["tags"]; ok {
+	if c.has("tags") {
+		text := c.value("tags")
 		ids := []int64{}
 		seen := map[int64]bool{}
 		if text != "" {
@@ -49,14 +50,13 @@ func documentAttributes(o Options) (**string, *[]int64, error) {
 	return title, tags, nil
 }
 
-func addDocument(ctx context.Context, repo *storage.Repository, source string, o Options, out io.Writer) error {
-	title, tags, err := documentAttributes(o)
-	if err != nil {
-		return err
-	}
+func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *storage.Repository) error {
+	ctx, source, out := cmd.Context(), args[0], cmd.OutOrStdout()
+	title, tags := c.title, c.tags
 	identity, path, remote := session.Source(source)
 	var doc u.Document
-	if o.Flags["create"] {
+	var err error
+	if c.on("create") {
 		if remote || u.TrimSpace(source) == "" || strings.HasSuffix(source, "/") || strings.HasSuffix(source, "\\") || filepath.Base(source) == "." || filepath.Base(source) == ".." {
 			return fmt.Errorf("--create requires a local Markdown filename.")
 		}
@@ -87,7 +87,7 @@ func addDocument(ctx context.Context, repo *storage.Repository, source string, o
 			return fmt.Errorf("Document is already registered: %d. Use `sadoku document update %d` to change its attributes.", existing.ID, existing.ID)
 		}
 		s := &session.Session{Root: filepath.Dir(path), CanCreate: true, Repository: repo, Sources: map[int64]string{}}
-		result, err := s.Invoke(ctx, "CreateDocument", session.Input{Filename: filepath.Base(source), Title: o.Values["title"]})
+		result, err := s.Invoke(ctx, "CreateDocument", session.Input{Filename: filepath.Base(source), Title: c.value("title")})
 		if err != nil {
 			return documentError(err)
 		}
@@ -106,4 +106,53 @@ func addDocument(ctx context.Context, repo *storage.Repository, source string, o
 	}
 	// Preserve add's existing output unless tag state was explicitly requested.
 	return printJSON(out, documentOutput(doc, tags != nil))
+}
+
+func listDocuments(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+	ctx := cmd.Context()
+	docs, err := repo.Documents(ctx)
+	if err != nil {
+		return err
+	}
+	for i := range docs {
+		docs[i].Tags, err = repo.Tags(ctx, docs[i].ID)
+		if err != nil {
+			return err
+		}
+	}
+	result := []object{}
+	for _, doc := range docs {
+		result = append(result, documentOutput(doc, true))
+	}
+	return printJSON(cmd.OutOrStdout(), result)
+}
+
+func (c *commandLine) updateDocument(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+	doc, err := repo.UpdateDocumentAttributes(cmd.Context(), c.ids[0], c.title, c.tags)
+	if err != nil {
+		return err
+	}
+	return printJSON(cmd.OutOrStdout(), documentOutput(doc, true))
+}
+
+func (c *commandLine) inspectDocument(cmd *cobra.Command, _ []string, repo *storage.Repository) error {
+	id := c.ids[0]
+	if id > maxSafeInteger {
+		return fmt.Errorf("document ID must be an integer >= 1")
+	}
+	ctx := cmd.Context()
+	docs, err := repo.Documents(ctx)
+	if err != nil {
+		return err
+	}
+	for _, doc := range docs {
+		if doc.ID == id {
+			doc.Tags, err = repo.Tags(ctx, id)
+			if err != nil {
+				return err
+			}
+			return printJSON(cmd.OutOrStdout(), documentOutput(doc, true))
+		}
+	}
+	return fmt.Errorf("Document not found: %d", id)
 }

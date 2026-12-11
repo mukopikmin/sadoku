@@ -138,3 +138,30 @@ func TestStartRejectsInvalidDefaults(t *testing.T) {
 		})
 	}
 }
+
+func TestCommandRoutingPreservesLiteralArguments(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("APPDATA", "")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	for _, source := range []string{"--help", "", "document"} {
+		called := false
+		err := Execute(ctx, []string{"-p4000", "--no-open", "false", "--", "start", source}, &bytes.Buffer{}, func(got context.Context, options StartOptions, _ config.Settings) error {
+			called = true
+			if got != ctx || options.Source != source || options.Port != 4000 || !options.Open {
+				t.Fatalf("unexpected start context or options: %+v", options)
+			}
+			return nil
+		})
+		if err != nil || !called {
+			t.Fatalf("start %q: called=%t, err=%v", source, called, err)
+		}
+	}
+	for _, name := range []string{"help", "completion", "__complete", "__completeNoDesc"} {
+		var stdout bytes.Buffer
+		err := Execute(ctx, []string{"--help", name}, &stdout, nil)
+		if err == nil || err.Error() != "Invalid command: "+name || stdout.Len() != 0 {
+			t.Fatalf("%s: stdout=%q, error=%v", name, stdout.String(), err)
+		}
+	}
+}

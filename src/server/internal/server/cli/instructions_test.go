@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
 func TestGlobalInstructionRejectsAmbiguousScope(t *testing.T) {
+	t.Setenv("SADOKU_COMMENTS_DIR", t.TempDir())
 	for _, args := range [][]string{
 		{"instruction", "get", "--global", "--source", "a.md"},
 		{"instruction", "set", "--global", "--document", "1", "--content", "x"},
@@ -17,12 +19,9 @@ func TestGlobalInstructionRejectsAmbiguousScope(t *testing.T) {
 		{"start", "a.md", "--global"}, {"comment", "list", "--global", "--document", "1"},
 	} {
 		t.Run(args[0]+args[1], func(t *testing.T) {
-			opts, err := Parse(args)
-			if err == nil {
-				err = validate(opts)
-			}
-			if err == nil {
-				t.Fatalf("accepted %v", args)
+			err := Execute(context.Background(), args, &bytes.Buffer{}, nil)
+			if _, ok := errors.AsType[*UsageError](err); !ok {
+				t.Fatalf("expected usage error for %v, got %v", args, err)
 			}
 		})
 	}
@@ -101,6 +100,7 @@ func TestInstructionValueCLI(t *testing.T) {
 }
 
 func TestInstructionValueRejectsInvalidOptions(t *testing.T) {
+	t.Setenv("SADOKU_COMMENTS_DIR", t.TempDir())
 	for _, args := range [][]string{
 		{"instruction", "get", "--global", "--content", "x"},
 		{"instruction", "set", "--global"},
@@ -116,12 +116,9 @@ func TestInstructionValueRejectsInvalidOptions(t *testing.T) {
 		{"instruction", "get", "--global", "--document", "1"},
 		{"memory", "set", "--document", "1", "--content", "x"},
 	} {
-		opts, err := Parse(args)
-		if err == nil {
-			err = validate(opts)
-		}
-		if err == nil {
-			t.Fatalf("accepted %v", args)
+		err := Execute(context.Background(), args, &bytes.Buffer{}, nil)
+		if _, ok := errors.AsType[*UsageError](err); !ok {
+			t.Fatalf("expected usage error for %v, got %v", args, err)
 		}
 	}
 }
