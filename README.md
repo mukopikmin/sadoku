@@ -85,6 +85,9 @@ using paths relative to the document or the repository root.
 
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
+Web links have an external-link icon. Long URLs displayed as link text are
+shortened to fit while keeping the full hostname visible. Hover over a URL to
+see the full address, or use the browser’s link menu to copy it.
 Table columns can be resized by dragging or using the arrow keys on a focused
 header boundary. Widths are saved; use **Reset column widths** for automatic sizing.
 Tables fit the document column by default and scroll horizontally when they
