@@ -17,8 +17,8 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 )
 
 // Run the real gh subprocess boundary with deterministic, local responses.
@@ -215,7 +215,7 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	repo := &storage.Repository{DB: database, Path: path}
+	repo := &repository.Repository{DB: database, Path: path}
 	f := &githubFixture{directory: root, endpoint: "repos/owner/repo/pulls/1"}
 	sha := strings.Repeat("a", 40)
 	pullURL := "https://github.com/owner/repo/pull/1"
@@ -240,7 +240,7 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 	}
 	f.s.ReadRemote = func(context.Context, string) (string, error) { return f.in.DisplayedMarkdown, nil }
 	f.in.DocumentID = ID(f.s.Documents[0].ID)
-	comments, _, err := u.ChangeComment("CreateComment", u.Comments{Comments: []u.Comment{}}, u.CommentInput{StartLine: 2, EndLine: 2, Body: "Review"}, f.in.DisplayedMarkdown, f.in.CreatedAt)
+	comments, _, err := model.ChangeComment("CreateComment", model.Comments{Comments: []model.Comment{}}, model.CommentInput{StartLine: 2, EndLine: 2, Body: "Review"}, f.in.DisplayedMarkdown, f.in.CreatedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -647,11 +647,19 @@ func TestGitHubRequestsKeepTheirSourceAndRecheckSessionChanges(t *testing.T) {
 				return f.in.DisplayedMarkdown, nil
 			}
 			type response struct {
-				value any
+				value DocumentPreview
 				err   error
 			}
 			done := make(chan response, 1)
-			go func() { value, err := f.s.Invoke(context.Background(), operation, f.in); done <- response{value, err} }()
+			go func() {
+				if operation == "GetDocument" {
+					value, err := f.s.GetDocument(context.Background(), id)
+					done <- response{value: value, err: err}
+					return
+				}
+				_, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in)
+				done <- response{err: err}
+			}()
 			select {
 			case <-entered:
 			case <-time.After(5 * time.Second):
@@ -678,8 +686,8 @@ func TestGitHubRequestsKeepTheirSourceAndRecheckSessionChanges(t *testing.T) {
 				if result.err != nil {
 					t.Fatal(result.err)
 				}
-				value := result.value.(map[string]any)
-				if value["fileUrl"] != originalSource || value["githubHeadSha"] != f.in.HeadSHA || value["markdown"] != f.in.DisplayedMarkdown {
+				value := result.value
+				if value.FileURL != originalSource || value.GitHubHeadSHA == nil || *value.GitHubHeadSHA != f.in.HeadSHA || value.Markdown != f.in.DisplayedMarkdown {
 					t.Fatalf("mixed source heads: %v", value)
 				}
 			} else {

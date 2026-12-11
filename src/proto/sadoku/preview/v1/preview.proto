@@ -41,6 +41,7 @@ service PreviewService {
   rpc UpdateReply(UpdateReplyRequest) returns (Comment);
   rpc DeleteReply(DeleteReplyRequest) returns (DeleteReplyResponse);
   rpc ExportCommentToGitHub(ExportCommentToGitHubRequest) returns (ExportCommentToGitHubResponse);
+  rpc ReloadDocuments(ReloadDocumentsRequest) returns (ReloadDocumentsResponse);
 }
 
 message GetSessionRequest {}
@@ -85,7 +86,7 @@ message TagSummary {
   string updated_at = 6;
 }
 
-message ListDocumentsRequest {}
+message ListDocumentsRequest { bool include_comment_progress = 1; }
 message ListDocumentsResponse { repeated DocumentSummary documents = 1; }
 message CreateDocumentRequest {
   string directory = 1;
@@ -99,6 +100,7 @@ message DocumentSummary {
   bool deleted = 4;
   repeated Tag tags = 5;
   optional string display_title = 7;
+  CommentProgress comment_progress = 8;
 }
 
 message UpdateDocumentTitleRequest { uint64 document_id = 1; string title = 2; }
@@ -179,6 +181,8 @@ message Settings {
   repeated string markdown_extensions = 7;
   optional bool show_html_comments = 8;
   optional bool show_highlight_boundaries = 9;
+  optional bool wide_layout = 10;
+  optional bool wide_tables = 11;
 }
 message UpdateSettingsRequest {
   string theme = 1;
@@ -190,6 +194,8 @@ message UpdateSettingsRequest {
   repeated string markdown_extensions = 7;
   optional bool show_html_comments = 8;
   optional bool show_highlight_boundaries = 9;
+  optional bool wide_layout = 10;
+  optional bool wide_tables = 11;
 }
 
 message GetGitHubAccountRequest {}
@@ -301,3 +307,11 @@ message ExportCommentToGitHubRequest {
   uint32 end_line = 8;
 }
 message ExportCommentToGitHubResponse { string url = 1; string state = 2; }
+
+message CommentProgress {
+  uint64 total = 1;
+  uint64 resolved = 2;
+}
+
+message ReloadDocumentsRequest {}
+message ReloadDocumentsResponse {}
