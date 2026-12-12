@@ -119,6 +119,11 @@ mv "$staged_binary" "$install_dir/sadoku"
 staged_binary=""
 
 echo "Installed sadoku $version to $install_dir/sadoku"
+case "$("$install_dir/sadoku" completion install --help 2>/dev/null)" in
+  *"sadoku completion install"*)
+    "$install_dir/sadoku" completion install || echo "sadoku installer: could not install shell completion" >&2
+    ;;
+esac
 case ":${PATH:-}:" in
   *":$install_dir:"*) ;;
   *) echo "Add $install_dir to your PATH to run sadoku." ;;

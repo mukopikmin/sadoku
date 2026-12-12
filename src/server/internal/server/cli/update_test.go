@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -103,6 +104,9 @@ func TestUpdateCommandOutput(t *testing.T) {
 		{name: "invalid nightly hash", channel: "nightly", metadata: `{}`, diagnostic: "GitHub returned an invalid nightly commit hash.\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			t.Setenv("BASH_COMPLETION_USER_DIR", root)
+			t.Setenv("FPATH", filepath.Join(root, "missing"))
 			Version = "1.2.3"
 			http.DefaultTransport = updateTransport(func(req *http.Request) (*http.Response, error) {
 				body := tc.metadata
@@ -122,9 +126,40 @@ func TestUpdateCommandOutput(t *testing.T) {
 			if stdout.String() != tc.want || stderr.String() != tc.diagnostic {
 				t.Fatalf("stdout: %q\nstderr: %q", stdout.String(), stderr.String())
 			}
+			_, err := os.Stat(filepath.Join(root, "completions", "sadoku"))
+			installed := supportsCompletionInstall && tc.name == "already current"
+			if installed && err != nil || !installed && !os.IsNotExist(err) {
+				t.Fatalf("completion registration: want=%t, stat error=%v", installed, err)
+			}
 		})
 	}
 }
+
+func TestUpdatedBinaryRegistersSupportedCompletion(t *testing.T) {
+	if !supportsCompletionInstall {
+		t.Skip("Unix shell completion")
+	}
+	for _, tc := range []struct {
+		name, synopsis, want string
+	}{
+		{"supports completion", "  sadoku completion install", "completion installed\n"},
+		{"older release", "  sadoku update [--channel stable|nightly]", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "sadoku")
+			script := "#!/bin/sh\ncase \"$*\" in\n  'completion install --help') echo '" + tc.synopsis + "' ;;\n  'completion install') echo 'completion installed' ;;\nesac\n"
+			if err := os.WriteFile(path, []byte(script), 0700); err != nil { // #nosec G306 -- The fixture is an executable script in a private test directory.
+				t.Fatal(err)
+			}
+			var out bytes.Buffer
+			installUpdatedCompletions(t.Context(), path, &out)
+			if out.String() != tc.want {
+				t.Fatalf("got %q, want %q", out.String(), tc.want)
+			}
+		})
+	}
+}
+
 func TestUpdateConfirmationOutput(t *testing.T) {
 	for _, tc := range []struct {
 		input              string
