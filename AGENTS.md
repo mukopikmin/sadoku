@@ -1,321 +1,229 @@
 # Agent Instructions for Sadoku
 
-These technical guidelines apply to the entire repository. Agents MUST follow
-them when making changes.
+These instructions apply to the entire repository.
 
-## 1. Quality Control (Highest Priority)
+## Quality control
 
-- Use `.github/workflows/test.yml` as the source of truth for required checks.
-  Run the checks relevant to the changed code before submitting it.
-- Immediately before creating a pull request, re-read
-  `.github/workflows/test.yml` and run every check from its primary test job in
-  the same order, even when a check does not appear related to the files
-  changed. Do not rely on checks run earlier during implementation: the final
-  committed tree is what must be verified. Run any additional platform-specific
-  job that is supported by the current environment.
-- Do not create the pull request until those final checks pass. If a required
-  check cannot run because of an environment limitation, identify the limitation
-  before attempting to create the pull request and clearly report the unverified
-  check; never describe an incomplete or failed check as successful.
-- Use `Makefile` as the entry point for Go, release, and npm tasks. Keep
-  `package.json` scripts limited to npm and Node tooling.
-- Use `make deps` to install protocol tooling and preview dependencies from lockfiles.
-  `src/proto/package.json` declares dependencies only; define shared commands in Make.
-- Keep `src/proto/package-lock.json` and
-  `src/ui/package-lock.json` consistent with dependency changes.
-- Add or update focused tests for application behavior changes. Do not rely only
-  on a successful build.
-- Keep test additions proportional to the change. Changes limited to preview
-  sample data or seed values do not need dedicated automated tests unless the
-  user explicitly requests them. Validate them with shell syntax checks and the
-  existing CLI instead of adding tests that mirror the sample values. Changes to
-  seed control flow or error handling may still need focused tests.
-- GitHub Actions workflow changes are an exception to the focused-test
-  requirement: do not add or expand automated tests for workflow configuration
-  or embedded workflow scripts unless the user explicitly requests them. Use
-  formatting, workflow linting, and existing required CI checks to validate
-  these changes.
+- Use the [Test workflow](.github/workflows/test.yml) as the source of truth. Run
+  required checks relevant to the change before submitting it. This section
+  takes precedence over the other repository instructions.
+- Immediately before creating a PR, re-read the workflow and run every check in
+  its primary test job in order on the final committed tree, regardless of scope.
+  Run additional platform-specific jobs supported by the environment. Create the
+  PR only after the final checks pass. If an environment limitation prevents a
+  required check, identify it before attempting to create the PR and report the
+  check as unverified. Report failed and incomplete checks accurately.
+- Add focused tests for application behavior changes, including relevant failure
+  and recovery paths. A build alone is insufficient. For behavior-preserving
+  refactors, run the affected checks.
+- Preview sample data and seed values alone need no new tests unless requested.
+  Validate them with shell syntax checks and the existing CLI. Seed control flow
+  or error handling changes may need focused tests.
+- For GitHub Actions configuration and embedded scripts, add or expand tests
+  only when requested. Use formatting, workflow linting, and required CI checks.
+- Prefer behavioral tests through public functions, HTTP requests, or rendered
+  UI. Use temporary files and ephemeral or reserved loopback ports. Tests must
+  never open a real browser or depend on external network services.
+- When changing generated archives or binaries, verify the relevant `make build`,
+  `make dist`, or installation path as well as unit tests.
 
-### Implementation simplicity
+## Implementation
 
-- Prefer the simplest design that satisfies the confirmed requirements,
-  correctness, type safety, and data preservation. Judge simplicity by clear
-  control flow, few state owners, and narrow responsibilities. Reuse existing
-  repository and library APIs before adding abstractions, dependencies, or
-  infrastructure for hypothetical future needs.
-- Give each piece of state one owner and derive values where practical. Keep
-  independent lifecycles, such as editing and asynchronous saving, independent;
-  avoid mirrored caches, redundant flags, and effects that only synchronize
-  duplicate state. Use refs when event timing requires them, with a clear role.
-- Prefer explicit props/data flow and straightforward branches. Introduce a
-  custom registry, cross-tree Portal, generic framework, or extra indirection
-  only for a concrete requirement that direct composition cannot reasonably meet.
-- Keep operations scoped to their intent. A width-only update should validate
-  and update the target widths without running whole-document structural
-  reconciliation. Share focused invariants rather than routing every operation
-  through one broad save path or duplicating validation across layers.
-- Before submitting, review the changed execution paths for unused exposed
-  actions, duplicated checks/state, nested conditionals, unnecessary full-state
-  work, and speculative abstractions. Remove them or explain the concrete
-  constraint requiring the remaining machinery in the PR description.
-- Preserve required validation, ownership checks, concurrency protection,
-  transaction boundaries, migration safety, and behavioral tests when simplifying.
-  For behavior changes, verify the relevant failure/recovery paths as well as
-  successful operations; for behavior-preserving refactors, run the affected checks.
+- Prefer simple control flow, explicit props and data flow, narrow operations,
+  and existing APIs. Add abstractions, dependencies, registries, cross-tree
+  portals, or infrastructure only to meet concrete requirements that direct
+  composition cannot reasonably satisfy.
+- Give state one owner and derive values where practical. Keep independent
+  lifecycles such as editing and saving independent. Use refs with a clear role
+  when event timing requires them. Avoid mirrored caches, redundant flags, and
+  effects that only synchronize duplicate state.
+- Scope validation and writes to the operation. A width-only update should
+  validate and update those widths directly. Share focused invariants across
+  operations and layers.
+- Before submitting, remove unused exposed actions, duplicate checks and state,
+  unnecessary branches or full-state work, and speculative abstractions. Explain
+  any concrete constraint requiring remaining complexity in the PR description.
+  Preserve validation, ownership checks, concurrency protection, transactions,
+  migration safety, and behavioral coverage when simplifying.
 
-## 2. Production Go Backend
+## Build and tooling
 
-- The production server and CLI are implemented in Go. `src/server/cmd/sadoku/main.go` is
-  the executable entry point and delegates to `src/server/internal/server/app.go`.
-- Keep native code under the corresponding `src/server/internal/server/` boundaries: `cli/`,
-  `http/` and `http/api/`, `session/`, `repository/`, `db/`, `usecase/`, and `model/`.
-- Use Go's standard library for runtime facilities and chi for HTTP routing.
-  Keep domain operations as functions and plain data with explicit persistence ports.
-- Run `make build-client` before Go builds or tests; `src/server/internal/ui/assets.go`
-  embeds the generated client. Never commit client build outputs.
-- Validate Go changes with `make check-go-format`, `make lint-go`, `make vet`, and `make test-server`.
-  For proxy changes, use `make proxy-check-format`, `make proxy-lint`, and
-  `make proxy-test`. Install the golangci-lint version pinned in
-  `.golangci-lint-version`; keep local and CI lint checks on the same version.
-  Co-locate Go tests as `*_test.go` and preserve existing protocol contracts.
+- Use the [Makefile](Makefile) for Go, release, and npm tasks. Run `make deps` to
+  install protocol and UI dependencies from lockfiles. Keep `package.json`
+  scripts limited to npm and Node tooling. `src/proto/package.json` declares
+  dependencies only. Define shared commands in Make and keep both Node lockfiles
+  consistent with dependency changes.
+- Run `make build-client` before Go builds or tests that need embedded UI assets.
+  The regular server targets build them automatically. Generate Go and
+  TypeScript RPC bindings together with `make proto-generate`.
+- Keep generated client assets, `src/ui/dist/`, `src/server/internal/ui/dist/`,
+  root `dist/`, `sadoku`, and `THIRD_PARTY_NOTICES.md` out of commits. Generate
+  client assets with `make build-client` and edit their sources.
+- Use oxfmt for preview TypeScript, generated bindings, and the Node action test.
+  Run `make lint-client` for oxlint on handwritten TypeScript and React Hooks.
+- Keep build, source installation, and notice tools in
+  `src/server/internal/tooling/`, entered through `src/server/cmd/sadoku-tools/`.
+  Tooling tests may run `scripts/`. The inline GitHub JavaScript action test uses
+  Node. Keep release validation and approval gates when changing tooling.
+- See [development](docs/development.md) for tool setup and specialized commands.
+
+## Go server and proxy
+
+- Keep the production server and CLI in Go. Keep `src/server/cmd/sadoku/main.go`
+  thin and compose the application in `src/server/internal/server/app.go`. Keep
+  command dispatch and browser launch in `cli/`, routing and adaptation in
+  `http/` and `http/api/`, session preparation and state in `session/`, and persistence in `repository/`
+  and `db/`, under `src/server/internal/server/`. Keep operation workflows and
+  persistence ports in `usecase/`. Keep shared types and rules in `model/`,
+  which depends only on the standard library. Keep domain operations as functions
+  and plain data, use the standard library for runtime facilities, and
+  use chi for routing. Do not reintroduce the TypeScript server or its tests.
+- For server changes run `make check-go-format`, `make lint-go`, `make vet`, and
+  `make test-server`. For proxy changes run `make proxy-check-format`,
+  `make proxy-lint`, and `make proxy-test`. Use the CI golangci-lint version in
+  [`.golangci-lint-version`](.golangci-lint-version). Co-locate Go server and
+  tooling unit tests as `*_test.go` and put cross-module server tests in
+  `src/server/test/integration/`.
 - Keep `go.mod` and `go.sum` consistent. SQLite uses `mattn/go-sqlite3` and
   requires `CGO_ENABLED=1` and a C compiler. Build release binaries on their
-  target OS/architecture; cross-compilation requires a target C toolchain.
-- `src/server/internal/server/db/migrations/legacy.json` preserves the exact original migration
-  statements and checksums; treat it as append-only. Never rewrite an applied
-  statement or checksum during migration to Go.
-- Add new database migrations to `src/server/internal/server/db/migrations/current.json`. For
-  constraints SQLite cannot add with ALTER TABLE, use a transactional table
-  rebuild with the original table name, IDs, foreign keys, defaults, and indexes
-  preserved. Follow `src/server/internal/server/db/migrations/README.md`; verify fresh/upgrade
-  schema equality, repeat execution, rollback, and related-data preservation.
-  Document explicit backfill policies for missing historical metadata; never
-  infer unknown original text from the current document.
-- Before tightening database constraints, inspect the previous schema and write
-  paths and enumerate data they could have persisted that the new constraints
-  reject, including NULLs, missing metadata, and inconsistent field combinations.
-  Define an upgrade policy for each case before enforcing the constraint: a
-  safe migration/backfill or an actionable diagnosis and repair procedure that
-  preserves the original database. Do not invent historical values. When a
-  repair requires information users may no longer have, provide a way to retain
-  and use that data, or defer the constraint until a compatible transition exists.
-  Database deletion or recreation is not an upgrade or repair strategy.
-- Test constraint changes against legacy databases containing those boundary
-  cases, not only fresh databases or valid sample rows. Verify successful
-  upgrades and data preservation for automatic migration policies. For cases
-  requiring operator repair, verify diagnosis, unchanged data after failure,
-  repair using available evidence, successful retry, and reopening through the
-  public database startup path. A test that only asserts migration failure or
-  rollback does not establish upgrade compatibility. Run `make test-migrations`
-  and the required Go checks for migration changes.
-- Generate Go and TypeScript RPC bindings together using
-  `make proto-generate`.
-- Keep routing and API adaptation under `http/`, session preparation and state
-  under `session/`, and persistence implementations under `repository/` and `db/`.
-  Keep operation workflows and persistence ports under `usecase/`. Keep shared
-  model types and rules under `model/`, which depends only on the Go standard
-  library.
-- Keep command dispatch and browser launching under `cli/`. The executable entry
-  point stays thin and delegates application composition to `app.go`.
-- Preserve existing HTTP paths, status codes, and response fields. When changing
-  a contract, update server tests, client conversions, and a behavioral client
-  or integration test in the same change.
-- Serve dynamic data with `Cache-Control: no-store`; use `204 No Content` for
-  successful deletes that return no resource.
-- Write persistent configuration and files atomically, finishing a temporary
-  file in the destination directory before renaming it into place. Clean up
-  temporary files on failure and never truncate the previous file first.
-- For remote Markdown, use complete URLs only for fetching. Use the existing
-  source resolver to strip queries and fragments from persistent identities.
-- Preserve loopback binding by default, escaped Markdown HTML, local Mermaid
-  assets, safe file paths, and strict request validation.
-- Do not reintroduce the removed TypeScript server or tests against it.
+  target OS and architecture. Cross-compilation requires a target C toolchain.
+- Preserve HTTP paths, status codes, response fields, and protocol contracts.
+  For a contract change update server tests, client conversions, and a behavioral
+  client or integration test together. Use `Cache-Control: no-store` for dynamic
+  data and `204 No Content` for successful deletes without a response body.
+- Write persistent configuration and files atomically using a completed temporary
+  file in the destination directory, then rename. Clean up on failure and
+  preserve the previous file until the replacement is ready.
+- Fetch remote Markdown using the complete URL. Strip queries and fragments
+  from persistent identities using the existing source resolver.
+- Preserve loopback defaults, escaped Markdown HTML, offline Mermaid, safe file
+  paths, and strict request validation.
 
-## 3. Repository Tooling
+### Database migrations
 
-- Build, source installation, and notice tools use Go under `src/server/internal/tooling/`,
-  with the entry point `src/server/cmd/sadoku-tools/`. Stable release validation, testing,
-  attestation, note generation, and publication belong to the Release workflow.
-- Keep tooling tests beside the implementation as `*_test.go`. Tests may execute
-  scripts under `scripts/`; the inline GitHub JavaScript action test uses Node.
-- Keep release validation and approval gates when changing those tools.
-- Use oxfmt for preview TypeScript, generated bindings, and the Node action test.
-- Use oxlint for handwritten TypeScript and React Hooks checks via `make lint-client`.
+- Follow the [migration guide](src/server/internal/server/db/migrations/README.md).
+  Preserve `legacy.json` as append-only history and never edit applied statements
+  or checksums. Add new migrations to `current.json`. For constraints SQLite
+  cannot add with `ALTER TABLE`, rebuild the table in a transaction, preserving
+  its name, IDs, foreign keys, defaults, and indexes.
+- Before tightening constraints, inspect the previous schema and write paths for
+  accepted data the new constraint would reject, including NULLs, missing
+  metadata, and inconsistent field combinations. Define a safe migration or
+  backfill, or document an actionable diagnosis and repair for each case. When
+  trusted historical data may be unavailable, allow continued use of the
+  original data or defer the constraint until a compatible transition exists.
+  Never invent historical metadata, infer original text from current content, or
+  require database deletion or recreation as an upgrade or repair.
+- Test fresh and upgraded schema equality, repeat execution, rollback, and
+  preservation of related data. Test legacy databases with the rejected cases.
+  Verify successful upgrade and preservation for backfills. For operator repair,
+  verify diagnosis, unchanged data after failure, repair using available evidence,
+  retry, and reopening through the public database startup path. Run
+  `make test-migrations` and the required Go checks.
 
-## 4. Preview Client and Generated Assets
+## Preview client
 
-- Follow the existing React and TypeScript patterns in `src/ui/`.
-- Preserve type safety at API and parser boundaries. Accept generated Protobuf
-  message types in RPC-to-model conversions and use library-provided AST types
-  and inference when traversing parsed Markdown. Do not duplicate decoded wire
-  types as handwritten input models or use the output model as the input type.
-- Separate protocol decoding from domain validation. Trust primitive types and
-  ranges already guaranteed by the decoder; retain checks for domain rules such
-  as nonempty IDs, finite/bounded widths, ordering, counts, uniqueness, and
-  correspondence with the displayed document. Raw untyped JSON remains `unknown`
-  until validated at its boundary; a type assertion is not validation.
-- Prefer narrowing, discriminated unions, and explicit field comparisons over
-  `any`, non-null assertions, or casts such as `Object.keys(value) as ...`.
-  If a library limitation requires an assertion, keep it at the boundary,
-  explain the invariant that makes it safe, and test that invariant. Do not
-  silence compiler errors with assertions or suppression comments.
+- Follow existing React and TypeScript patterns in `src/ui/`. Keep fetch,
+  status handling, and wire-to-model conversions in `src/ui/api/`. Components
+  and pages must use those adapters and existing React Query hooks, keys, and
+  invalidation helpers for server-backed state.
+- Use generated Protobuf types in RPC conversions and library AST types and
+  inference in Markdown traversal. Keep raw JSON `unknown` until validated.
+  Rely on the decoder for guaranteed primitive types and ranges. Validate domain
+  constraints, including IDs, finite and bounded widths, order, counts,
+  uniqueness, and correspondence with the displayed document. Validate untrusted
+  fields that affect rendering, routing, configuration, or model state at the
+  API boundary.
+- Prefer narrowing, discriminated unions, and explicit field comparisons to
+  `any`, non-null assertions, or casts. For assertions required by library limits,
+  keep them at the boundary, document the invariant, and test it. Do not silence
+  compiler errors with assertions or suppression comments.
 - For handwritten TypeScript changes, run
   `make check-client-types TYPECHECK_FILES="<changed TS/TSX files and focused tests>"`
-  as well as the relevant existing checks. This checks the selected files and
-  their imports with strict compiler settings. Vite builds and Vitest execution
-  do not replace compiler checking. Report pre-existing dependency errors rather
-  than weakening the settings or presenting a partial check as repository-wide.
-- Build RPC test fixtures with the generated schema constructors. Test remaining
-  domain constraints and response/document mismatches instead of reproducing
-  primitive checks already performed by the protocol decoder.
-- Keep browser-side `fetch`, HTTP status handling, response types, and
-  response-to-model conversion in `src/ui/api/`; UI components and pages
-  must not call application endpoints directly.
-- Manage server-backed preview state through the existing React Query hooks.
-  Reuse query keys and invalidation helpers instead of creating independent
-  component-local caches. Validate untrusted response fields at the API boundary
-  when they affect rendering, routing, configuration, or discriminated model
-  state.
-- Extract UI state management and behavioral logic into focused custom hooks as
-  much as practical, keeping components primarily responsible for rendering and
-  wiring user interactions. This includes input validation, asynchronous
-  operations, side effects, and state transitions.
-- Avoid nested conditional (`?:`) operators for state transitions and layout
-  decisions. Use early returns or named derived values with explicit branches;
-  keep simple single-level conditional expressions local when they are clearer.
-- Represent the UI's meaningful states in the hook's return type. Prefer
-  discriminated unions for mutually exclusive states (such as loading, ready,
-  empty, error, editing, or saving), with the data and actions available in each
-  state, instead of requiring components to infer states from combinations of
-  booleans and optional values. Keep independent state independent; trivial
-  rendering details do not require a custom hook solely for extraction.
-- Build preview UI with Chakra UI components and existing Sadoku semantic
-  tokens. Reuse components under `src/ui/components/ui/` before introducing
-  a new dialog, notification, or common control implementation.
-- Prefer Chakra's built-in variants, palettes, sizes, and text styles. Keep
-  related controls on a common toolkit size and use `textStyle="label"` for
-  settings labels. Compare rendered dimensions and both themes before changing
-  shared styles. Add overrides only for concrete requirements the toolkit cannot
-  meet, and explain why in the PR. Define reusable colors as semantic tokens in
-  `src/ui/theme.ts` with light and dark values; do not hard-code
-  theme-specific colors in feature components. Remove unused overrides.
-- Let parent `Stack` or `Flex` components own spacing with `gap`; avoid redundant
-  child margins and spacing-only wrappers. Render optional content as optional
-  children and keep container padding consistent. Adjust layout gaps for space
-  around controls, and internal padding for space within them.
-- Prefer toolkit-provided layout hooks, such as `useElementRect`, before adding
-  custom measurement logic. Reserve the actual height of fixed controls such as
-  the ActionBar in document flow, including safe-area space, and let
-  measurements follow wrapping and font-size changes instead of guessing heights
-  for each breakpoint.
-- Lay out Markdown document blocks as a stack with a consistent `gap`. Do not
-  create block-to-block spacing with margins on individual Markdown elements.
-- When a Markdown element needs additional vertical breathing room, add padding
-  inside that element's commentable content instead. The padding must be
-  included in the selectable comment-highlight area.
-- Keep the Markdown support summary in `README.md` aligned with supported
-  behavior. Update the summary and tests when support changes.
-- `src/ui/dist/`, root `dist/`, `sadoku`, and `THIRD_PARTY_NOTICES.md` are
-  generated outputs and MUST NOT be committed.
-- `src/server/internal/ui/dist/` is also generated and MUST NOT be committed.
-- Build client assets with `make build-client`; do not edit generated files
-  under `src/ui/dist/`.
-- Keep Mermaid rendering functional without CDN or other network access.
+  alongside relevant checks. It strictly checks those files and their imports.
+  Vite and Vitest do not replace it. Report existing dependency errors and keep
+  the compiler settings and scope of the reported check accurate.
+- Use generated schema constructors for RPC fixtures. Test domain constraints
+  and response/document mismatches covered by application validation. Rely on
+  decoder coverage for primitive checks.
+- Put UI behavior such as validation, asynchronous work, effects, and state
+  transitions in focused hooks where practical. Leave rendering and event wiring
+  in components. Model mutually exclusive states with discriminated unions that
+  expose each state's data and actions, and keep independent state separate.
+  Use early returns or named values for complex decisions and avoid nested
+  conditional expressions for transitions and layout.
+- Use Chakra UI and reuse `src/ui/components/ui/` controls. Prefer toolkit
+  variants, palettes, sizes, and text styles. Keep related controls at a common
+  size and use `textStyle="label"` for settings labels. Verify rendered
+  dimensions and both themes before changing shared styles. Add overrides only
+  when toolkit options cannot meet a concrete requirement, explain them in the
+  PR, and remove unused ones. Use `src/ui/theme.ts` semantic tokens for light
+  and dark colors instead of hard-coded theme colors in feature components.
+- Let parent `Stack` and `Flex` components own spacing with `gap`. Avoid spacing
+  wrappers and redundant margins, render optional content as optional children,
+  and use consistent container padding. Use gaps around controls and padding
+  within them. Prefer toolkit measurement hooks such as `useElementRect`.
+  Reserve the measured height of fixed controls like the ActionBar in document
+  flow, including safe areas, and account for wrapping and font size changes.
+- Stack Markdown blocks with a consistent `gap` and keep individual blocks free
+  of spacing margins. Add extra vertical space as internal padding in the
+  selectable comment-highlight area of the block.
+  Keep the [README Markdown summary](README.md#markdown) and tests current when
+  support changes.
 
-## 5. Testing Conventions
+### Client tests
 
-- Co-locate server and tooling unit tests as `*_test.go`.
-- Put cross-module Go server workflows in `src/server/test/integration/`.
-- Put preview client tests in `src/ui/test/` using Vitest and Testing
-  Library.
-- Prioritize focused tests of custom hooks for UI state transitions, branching
-  logic, input validation, asynchronous operations, side effects, and error
-  handling. Exercise the states and actions exposed by the hook's return type.
-  Visual appearance tests are a low priority.
-- This priority does not restrict what should be tested. Add component or
-  integration tests whenever needed to verify UI behavior, user interactions,
-  accessibility, DOM integration, or other behavior that hook tests alone cannot
-  establish. Do not remove useful behavioral coverage merely to reduce UI tests.
-- Focus preview component tests on semantic DOM structure, accessible names and
-  roles, content, and user interactions. Prefer behavioral assertions over
-  cosmetic checks of exact colors, spacing, border widths, typography, CSS
-  tokens, generated class names, or stylesheet text. Keep checks for
-  user-selected settings and functional layout calculations in the appropriate
-  behavioral or hook tests.
-- Prefer behavioral tests through public functions, HTTP requests, or rendered
-  UI. Avoid tests coupled to private implementation details.
-- Use temporary files and ephemeral or explicitly reserved loopback ports. Tests
-  must not open a real browser or depend on external network services.
-- When changing generated archives or binaries, verify the relevant `make build`,
-  `make dist`, or installation path in addition to unit tests.
+- Use Vitest and Testing Library in `src/ui/test/`. Follow the
+  [client test guide](src/ui/test/README.md) for test environments and helpers.
+- Prioritize hook tests for exposed states and actions, branching, validation,
+  effects, async work, and errors. Add component or integration tests for
+  interactions, accessibility, DOM integration, and behavior that hooks cannot
+  verify. Preserve useful behavioral coverage.
+- Test semantic DOM, accessible roles and names, content, and interactions.
+  Avoid cosmetic assertions on exact styling, CSS tokens, generated classes,
+  or stylesheet text. Verify user-selected settings and functional layout
+  calculations in behavioral or hook tests.
 
-## 6. GitHub Actions and Communication
+## GitHub and releases
 
-- For stable releases, follow `.agents/skills/sadoku-release/SKILL.md` and use
-  its approval gate before pushing a version tag. The tag-triggered Release
-  workflow owns validation, artifact builds, provenance, notes, and publication;
-  do not replace those checks with local inspection.
-- Pin third-party GitHub Actions to a full commit hash and include a comment
-  with the corresponding release tag.
-- Keep workflow permissions minimal.
-- Write commit messages, pull request descriptions, and GitHub issue comments in
-  English unless the user explicitly requests another language.
-- Do not add unnecessary prefixes such as `[codex]` to pull request titles.
-- When work was started for the purpose of resolving an issue, include
-  `Closes #<issue_number>` or an equivalent closing keyword in the pull request
-  description so that merging the pull request closes the issue.
+- Follow the [release skill](.agents/skills/sadoku-release/SKILL.md) and obtain
+  approval before pushing a stable version tag. The tag-triggered Release
+  workflow owns validation, tests, builds, provenance, notes, and publication.
+- Pin third-party Actions to full commit hashes with release tag comments and
+  keep workflow permissions minimal.
+- Write commits, PR descriptions, and GitHub issue comments in English unless
+  requested otherwise. Avoid unnecessary PR prefixes such as `[codex]`. For work
+  started to resolve an issue, include `Closes #<issue_number>` or equivalent in
+  the PR description.
+- Prefer CLI tools for repository management, investigation, and verification.
+  Search with `rg` or `rg --files`. Retry failed sandboxed `gh auth status` with
+  network access or escalation. Use GitHub MCP if authenticated `gh` is
+  unavailable. Ask for user intervention only when neither is available, and
+  ask for reauthentication only after a retry confirms an invalid or expired
+  token. Git remote authentication is separate from `gh` authentication.
+- Preserve unrelated working-tree changes.
 
-## 7. Tool Usage
+## Documentation and APM skills
 
-- Prefer command-line tools for repository management, investigation, and
-  verification.
-- Use `rg` and `rg --files` for code and file searches.
-- Do not treat a failed sandboxed `gh auth status` as proof that the token is
-  invalid. Retry it with network-enabled or escalated execution, and ask the
-  user to reauthenticate only if that retry confirms the token is invalid or
-  expired.
-- If authenticated `gh` is unavailable but GitHub MCP is available, use the MCP
-  for repository and pull request operations. Ask the user for authentication or
-  other action only when neither `gh` nor GitHub MCP is available.
-- Treat Git remote authentication for operations such as `git push` as
-  independent from GitHub CLI authentication.
-- Do not modify or revert unrelated working-tree changes.
-
-## 8. Documentation Scope
-
-- Keep maintained usage, specification, development, and operations documents
-  directly under `docs/`. Put task-specific plans, investigations, migration
-  reports, and verification notes under `docs/work/`; these may be committed.
-- Start each work document with its purpose, related issue or pull request
-  (or explicitly state that none is recorded), and a concrete deletion condition.
-  Before completing the related work, check that condition, move any durable
-  knowledge into maintained documentation or a README beside the relevant code
-  or fixtures, and delete the work document when its condition is met. Do not
-  invent issue references or treat work documents as maintained specifications.
-- Keep user-facing essentials together in the root `README.md`: what Sadoku
-  does, installation, basic review usage, meaningful limitations, settings and
-  storage, and developer prerequisites plus build/test commands.
-- Judge documentation by usefulness and duplication, not line counts. Do not
-  split basic usage into a separate user guide merely to shorten the README.
-- A new feature does not automatically need new documentation. Update an existing
-  summary when it changes what users can do or need to know to get started.
-  Omit exhaustive UI steps, internal behavior, and feature-by-feature histories.
-- Keep specialized CLI and agent workflows in `docs/cli-and-agents.md`, build
-  and tooling details in `docs/development.md`, and stable release operations
-  in `docs/releases.md`. Use CLI help for the full command and option list.
-- During review, remove repetition, keep explanations proportional to the task,
-  and check links when moving or deleting documentation. Link to specialized
-  references where needed without duplicating their contents.
-
-## 9. APM Skills Package Versioning
-
-- When adding, removing, or changing a distributed skill under `skills/`,
-  update the package version in root `apm.yml` in the same pull request.
-- Use a minor version bump for new skills or backward-compatible capabilities,
-  and a patch bump for corrections. Flag breaking changes explicitly and choose
-  the appropriate version before submitting the pull request.
-- Before creating or updating a pull request, compare `skills/` and `apm.yml`
-  against the base branch to verify that skill changes include a version bump.
-  One bump covers the pull request; do not bump again for each follow-up commit.
-- This version belongs to the APM skills package. Updating it does not require
-  tagging or publishing a Sadoku application release.
+- Keep installation, basic use, meaningful limitations, settings, storage, and
+  developer setup and commands in the root [README](README.md). Keep it as the
+  basic usage guide and update existing summaries when user-facing behavior
+  changes. Omit exhaustive UI instructions, internals, and feature histories.
+- Keep maintained usage, specifications, and operational guides directly under
+  `docs/`. Use [CLI and coding agents](docs/cli-and-agents.md) for specialized
+  workflows, CLI help for the option list, [development](docs/development.md)
+  for tooling, and [stable releases](docs/releases.md) for release operations.
+  Keep explanations proportional, consolidate repetition, and check inbound
+  links when moving or deleting documentation.
+- Task plans, investigations, migration reports, and verification notes may be
+  committed under [`docs/work/`](docs/work/README.md). Start each with its
+  purpose, related issue or PR (or explicitly state that none is recorded), and
+  a concrete deletion condition. Before finishing related work, check that
+  condition, move durable knowledge to maintained docs or a README beside the
+  code or fixtures, and delete the note once the condition is met.
+- For additions, removals, or changes under `skills/`, bump the root `apm.yml`
+  package version in the same PR. Use MINOR for new skills or compatible
+  capabilities, PATCH for corrections, and explicitly flag breaking changes and
+  choose the appropriate version before submission. Before creating or updating
+  a PR, compare `skills/` and `apm.yml` with the base branch. Use one version bump
+  per PR. A skills package bump needs no Sadoku application release.

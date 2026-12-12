@@ -67,8 +67,8 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   See [GitHub export details](docs/github-comment-export.md) for limitations.
 
 Comments can also be managed from the terminal and coding agents. See
-[CLI and coding agents](docs/cli-and-agents.md) for commands and skills to initialize documents, post AI review comments,
-and act on human feedback.
+[CLI and coding agents](docs/cli-and-agents.md) for commands and skills to
+initialize documents, post AI review comments, and act on human feedback.
 
 ### Markdown
 
@@ -140,12 +140,12 @@ the command stops and prints the error with the configuration file path.
 ## Development
 
 Requires GNU Make, Go 1.27.3 or later, Node.js matching
-[`src/proto/package.json`](src/proto/package.json), and a C compiler for SQLite (GCC and libc headers
-on Linux, Xcode Command Line Tools on macOS, or MinGW-w64 GCC on Windows).
+[`src/proto/package.json`](src/proto/package.json), and a C compiler for SQLite
+(GCC and libc headers on Linux, Xcode Command Line Tools on macOS, or MinGW-w64
+GCC on Windows).
 Make enables CGO for backend tasks.
 Lint checks also require the golangci-lint version pinned in
-[`.golangci-lint-version`](.golangci-lint-version); see
-[development details](docs/development.md) for installation.
+[`.golangci-lint-version`](.golangci-lint-version).
 
 ```sh
 make deps                       # install dependencies from lockfiles
@@ -158,6 +158,5 @@ make test                       # server, client, action, and proxy tests
 Build, server test, server lint, and vet targets build the client assets first.
 The resulting binary runs without Go or Node.js installed.
 
-See [development details](docs/development.md) for additional build targets,
-code generation, and release operations, and [AGENTS.md](AGENTS.md) for
-contribution and documentation rules.
+See [development details](docs/development.md) for lint setup, code generation,
+and operations guides, and [AGENTS.md](AGENTS.md) for contribution rules.
