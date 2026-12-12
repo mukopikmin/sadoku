@@ -72,7 +72,14 @@ func TestDocumentSyncCLI(t *testing.T) {
 		t.Fatalf("expected an actionable error for an unregistered document, got %v", err)
 	}
 	reject("list", "--document", "0")
-	reject("list", "--destination", "doc")
+	for _, args := range [][]string{
+		{"sync", "list", "--destination", "doc"},
+		{"sync", "list", "--source", "draft.md"},
+	} {
+		if _, err := execute(args...); err == nil || err.Error() != "Invalid sync list arguments. See sadoku --help." {
+			t.Fatalf("%v: expected invalid sync list arguments, got %v", args, err)
+		}
+	}
 	if _, err := execute("document", "list", "--service", "google-docs"); err == nil {
 		t.Fatal("accepted a sync-only option on document list")
 	}

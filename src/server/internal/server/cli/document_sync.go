@@ -5,16 +5,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
 	"io"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 var syncServiceName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
@@ -35,6 +34,12 @@ func (c *commandLine) syncArgs(cmd *cobra.Command, args []string) error {
 			values[f.Name] = f.Value.String()
 		}
 	})
+	local := cmd.LocalNonPersistentFlags()
+	for name := range values {
+		if local.Lookup(name) == nil {
+			return invalidSyncArgs(cmd.Name())
+		}
+	}
 	var err error
 	c.sync, err = parseSyncCommand(cmd.Name(), args, values)
 	return err
@@ -47,15 +52,10 @@ func (c *commandLine) runSync(cmd *cobra.Command, _ []string, repo *repository.R
 func parseSyncCommand(action string, args []string, values map[string]string) (syncCommand, error) {
 	command := syncCommand{action: action}
 	record := &command.record
-	invalid := usageError("Invalid sync %s arguments. See sadoku --help.", command.action)
 	switch command.action {
 	case "list", "add":
-		allowed := []string{"document", "service", "target"}
-		if command.action == "add" {
-			allowed = append(allowed, "destination", "source-hash", "destination-hash")
-		}
-		if len(args) != 0 || !syncOptionsAllowed(values, allowed...) {
-			return command, invalid
+		if len(args) != 0 {
+			return command, invalidSyncArgs(action)
 		}
 		if document, present := values["document"]; present {
 			id, err := number(document, "Document ID", 1)
@@ -85,12 +85,8 @@ func parseSyncCommand(action string, args []string, values map[string]string) (s
 			}
 		}
 	case "update", "delete":
-		allowed := []string{"generation"}
-		if command.action == "update" {
-			allowed = append(allowed, "source-hash", "destination-hash")
-		}
-		if len(args) != 1 || !syncOptionsAllowed(values, allowed...) {
-			return command, invalid
+		if len(args) != 1 {
+			return command, invalidSyncArgs(action)
 		}
 		id, err := number(args[0], "Sync record ID", 1)
 		if err != nil {
@@ -113,13 +109,8 @@ func parseSyncCommand(action string, args []string, values map[string]string) (s
 	return command, nil
 }
 
-func syncOptionsAllowed(values map[string]string, allowed ...string) bool {
-	for name := range values {
-		if !slices.Contains(allowed, name) {
-			return false
-		}
-	}
-	return true
+func invalidSyncArgs(action string) error {
+	return usageError("Invalid sync %s arguments. See sadoku --help.", action)
 }
 
 func validSyncID(value string) bool {
