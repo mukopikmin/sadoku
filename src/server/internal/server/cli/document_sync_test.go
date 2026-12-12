@@ -76,8 +76,8 @@ func TestDocumentSyncCLI(t *testing.T) {
 		{"sync", "list", "--destination", "doc"},
 		{"sync", "list", "--source", "draft.md"},
 	} {
-		if _, err := execute(args...); err == nil || err.Error() != "Invalid sync list arguments. See sadoku --help." {
-			t.Fatalf("%v: expected invalid sync list arguments, got %v", args, err)
+		if _, err := execute(args...); err == nil || err.Error() != "unknown flag: "+args[2] {
+			t.Fatalf("%v: expected unknown flag, got %v", args, err)
 		}
 	}
 	if _, err := execute("document", "list", "--service", "google-docs"); err == nil {

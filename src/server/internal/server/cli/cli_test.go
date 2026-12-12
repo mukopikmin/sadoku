@@ -89,7 +89,7 @@ trust_forwarded_prefix = true
 		expected := configured
 		expected.Port = 3334
 		expected.Open = true
-		checkStart(t, []string{"--no-open=false", "start", "README.md", "-p3334"}, expected, 3, 12)
+		checkStart(t, []string{"start", "README.md", "-p3334", "--no-open=false"}, expected, 3, 12)
 	})
 	t.Run("override host, booleans and directory limits", func(t *testing.T) {
 		depth, files := 0, 1
@@ -146,7 +146,7 @@ func TestCommandRoutingPreservesLiteralArguments(t *testing.T) {
 	defer cancel()
 	for _, source := range []string{"--help", "", "document"} {
 		called := false
-		err := Execute(ctx, []string{"-p4000", "--no-open", "false", "--", "start", source}, &bytes.Buffer{}, func(got context.Context, options StartOptions, _ config.Settings) error {
+		err := Execute(ctx, []string{"start", "-p4000", "--no-open=false", "--", source}, &bytes.Buffer{}, func(got context.Context, options StartOptions, _ config.Settings) error {
 			called = true
 			if got != ctx || options.Source != source || options.Port != 4000 || !options.Open {
 				t.Fatalf("unexpected start context or options: %+v", options)
@@ -157,11 +157,33 @@ func TestCommandRoutingPreservesLiteralArguments(t *testing.T) {
 			t.Fatalf("start %q: called=%t, err=%v", source, called, err)
 		}
 	}
-	for _, name := range []string{"help", "completion", "__complete", "__completeNoDesc"} {
-		var stdout bytes.Buffer
-		err := Execute(ctx, []string{"--help", name}, &stdout, nil)
-		if err == nil || err.Error() != "Invalid command: "+name || stdout.Len() != 0 {
-			t.Fatalf("%s: stdout=%q, error=%v", name, stdout.String(), err)
+}
+
+func TestCobraCommandHelpAndFlags(t *testing.T) {
+	for _, args := range [][]string{
+		{"tag", "--help"}, {"help", "tag"}, {"tag"},
+		{"tag", "add", "--help"}, {"comment", "reply", "add", "--help"},
+	} {
+		var out bytes.Buffer
+		if err := Execute(t.Context(), args, &out, nil); err != nil || !strings.Contains(out.String(), "Usage:") {
+			t.Fatalf("%v: stdout=%q, error=%v", args, out.String(), err)
+		}
+		if strings.Contains(out.String(), "--port") {
+			t.Fatalf("%v: preview flags leaked into help: %s", args, out.String())
+		}
+	}
+	for _, test := range []struct {
+		args       []string
+		diagnostic string
+	}{
+		{[]string{"tag", "list", "--port", "3334"}, "unknown flag: --port"},
+		{[]string{"start", "file.md", "--no-open", "false"}, "accepts 1 arg"},
+		{[]string{"tag", "add", "--name"}, "flag needs an argument"},
+		{[]string{"--help=garbage"}, "invalid argument"},
+	} {
+		err := Execute(t.Context(), test.args, &bytes.Buffer{}, nil)
+		if err == nil || !strings.Contains(err.Error(), test.diagnostic) {
+			t.Fatalf("%v: error=%v, want %q", test.args, err, test.diagnostic)
 		}
 	}
 }

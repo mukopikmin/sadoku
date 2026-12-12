@@ -2,11 +2,8 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"path/filepath"
-	"slices"
-	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
@@ -18,7 +15,7 @@ import (
 var Version = "0.0.0-dev"
 
 func init() {
-	// Double-clicking the Windows CLI must not introduce an interactive pause.
+	// Use the same startup behavior when launched from Windows Explorer.
 	cobra.MousetrapHelpText = ""
 }
 
@@ -31,10 +28,7 @@ type StartOptions struct {
 type Start func(context.Context, StartOptions, config.Settings) error
 
 type commandLine struct {
-	root       *cobra.Command
-	leaves     []*cobra.Command
 	flags      *pflag.FlagSet
-	words      []string
 	start      Start
 	title      **string
 	tags       *[]int64
@@ -61,135 +55,83 @@ func withDatabase(run databaseCommand) runCommand {
 	}
 }
 
-func (c *commandLine) bind(cmd *cobra.Command, validate cobra.PositionalArgs, run runCommand) {
-	cmd.Args = func(cmd *cobra.Command, args []string) error {
-		c.flags = cmd.Flags()
-		if err := c.validateScope(cmd, args); err != nil {
-			return err
-		}
-		if validate != nil {
-			return validate(cmd, args)
-		}
-		return nil
-	}
-	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		if c.on("version") {
-			_, err := fmt.Fprintln(cmd.OutOrStdout(), "sadoku "+Version)
-			return err
-		}
-		if run == nil {
-			return usageError("Missing Markdown file or directory.")
-		}
-		return run(cmd, args)
-	}
-}
-
-func (c *commandLine) group(parent *cobra.Command, name string) *cobra.Command {
-	cmd := &cobra.Command{Use: name}
-	c.bind(cmd, nil, nil)
+func group(parent *cobra.Command, use, short string) *cobra.Command {
+	cmd := &cobra.Command{Use: use, Short: short, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() }}
 	parent.AddCommand(cmd)
 	return cmd
 }
 
-func (c *commandLine) add(parent *cobra.Command, use string, validate cobra.PositionalArgs, run runCommand, flags ...string) {
-	cmd := &cobra.Command{Use: use}
-	c.bind(cmd, validate, run)
+func (c *commandLine) add(parent *cobra.Command, use, short string, validate cobra.PositionalArgs, run runCommand, flags ...string) *cobra.Command {
+	cmd := &cobra.Command{Use: use, Short: short, RunE: run, Args: func(cmd *cobra.Command, args []string) error {
+		c.flags = cmd.Flags()
+		return validate(cmd, args)
+	}}
 	for _, name := range flags {
-		// Shadow the inherited compatibility flag. Both reference the same value,
-		// while Cobra records which flags belong to this particular command.
-		local := *c.flags.Lookup(name)
-		cmd.Flags().AddFlag(&local)
+		cmd.Flags().AddFlag(c.flags.Lookup(name))
 	}
 	parent.AddCommand(cmd)
-	c.leaves = append(c.leaves, cmd)
+	return cmd
 }
 
-func newCommandLine(start Start) *commandLine {
-	root := &cobra.Command{Use: "sadoku", SilenceErrors: true, SilenceUsage: true}
+func newCommandLine(start Start) *cobra.Command {
+	root := &cobra.Command{
+		Use: "sadoku", Short: "Review Markdown documents and manage review comments.", Version: Version,
+		SilenceErrors: true, SilenceUsage: true,
+		Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+	}
+	root.SetVersionTemplate("{{.Name}} {{.Version}}\n")
+	root.Flags().BoolP("version", "v", false, "Show version")
 	root.CompletionOptions.DisableDefaultCmd = true
-	c := &commandLine{root: root, flags: newFlags(), start: start}
-	c.bind(root, nil, nil)
-	root.PersistentFlags().AddFlagSet(c.flags)
-	c.add(root, "start <file.md|directory|url> [--port <port>] [--host <host>] [--max-depth <depth>] [--max-files <count>] [--no-open] [--keep-alive] [--no-sync] [--trust-forwarded-prefix]", nil, c.runStart,
+	c := &commandLine{flags: newFlags(), start: start}
+	startCmd := c.add(root, "start <file.md|directory|url>", "Start the Markdown preview server", cobra.ExactArgs(1), c.runStart,
 		"port", "host", "max-depth", "max-files", "no-open", "keep-alive", "no-sync", "trust-forwarded-prefix")
-	document := c.group(root, "document")
-	c.add(document, "add <file.md|url> [--create] [--title <text>] [--tags <id,...>]", arity(1), withDatabase(c.addDocument), "create", "title", "tags")
-	c.add(document, "update <document-id> [--title <text>] [--tags <id,...>]", c.documentUpdateArgs, withDatabase(c.updateDocument), "title", "tags")
-	c.add(document, "inspect <document-id>", c.oneID("Document ID"), withDatabase(c.inspectDocument))
-	c.add(document, "list", arity(0), withDatabase(listDocuments))
-	tag := c.group(root, "tag")
-	c.add(tag, "add --name <name>", c.tagAddArgs, withDatabase(c.runTag), "name")
-	c.add(tag, "delete <tag-id>", c.tagDeleteArgs, withDatabase(c.runTag))
-	c.add(tag, "list", arity(0), withDatabase(c.runTag))
-	const target = " (--document <id> | --source <file.md|url>)"
-	const scope = " (--global | --document <id> | --source <file.md|url>)"
-	instruction := c.group(root, "instruction")
-	c.add(instruction, "get"+scope, c.noteArgs, withDatabase(c.runInstruction), "global", "document", "source")
-	c.add(instruction, "set"+scope+" --content <text>", c.noteArgs, withDatabase(c.runInstruction), "global", "document", "source", "content")
-	memory := c.group(root, "memory")
-	c.add(memory, "list"+target, c.noteArgs, withDatabase(c.runMemory), "document", "source")
-	c.add(memory, "add"+target+" --content <text>", c.noteArgs, withDatabase(c.runMemory), "document", "source", "content")
-	c.add(memory, "update <memory-id>"+target+" --content <text>", c.noteArgs, withDatabase(c.runMemory), "document", "source", "content")
-	c.add(memory, "delete <memory-id>"+target, c.noteArgs, withDatabase(c.runMemory), "document", "source")
-	comment := c.group(root, "comment")
-	c.add(comment, "list"+target, arity(0), withDatabase(c.runComments), "document", "source")
-	c.add(comment, "add (--document <id> | --source <file.md|url> [--ensure-document]) --start-line <line> [--end-line <line>] --body <text> [--as-bot]", c.commentAddArgs, withDatabase(c.runComments), "document", "source", "ensure-document", "start-line", "end-line", "body", "as-bot")
-	c.add(comment, "update <comment-id>"+target+" --body <text>", c.commentIDArgs, withDatabase(c.runComments), "document", "source", "body")
-	c.add(comment, "delete <comment-id>"+target, c.commentIDArgs, withDatabase(c.runComments), "document", "source")
-	c.add(comment, "resolve <comment-id>..."+target+" [--as-bot]", c.commentIDs, withDatabase(c.runComments), "document", "source", "as-bot")
-	c.add(comment, "reopen <comment-id>..."+target, c.commentIDs, withDatabase(c.runComments), "document", "source")
-	reply := c.group(comment, "reply")
-	c.add(reply, "add"+target+" --comment <id> --body <text> [--as-bot] [--request-review]", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment", "body", "as-bot", "request-review")
-	c.add(reply, "update <reply-id>"+target+" --comment <id> --body <text>", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment", "body")
-	c.add(reply, "delete <reply-id>"+target+" --comment <id>", c.replyArgs, withDatabase(c.runComments), "document", "source", "comment")
-	sync := c.group(root, "sync")
-	c.add(sync, "list [--document <id>] [--service <name>] [--target <selector>]", c.syncArgs, withDatabase(c.runSync), "document", "service", "target")
-	c.add(sync, "add --document <id> --service <name> --target <selector> [--destination <id>] --source-hash <hash> --destination-hash <hash>", c.syncArgs, withDatabase(c.runSync), "document", "service", "target", "destination", "source-hash", "destination-hash")
-	c.add(sync, "update <record-id> --generation <generation> --source-hash <hash> --destination-hash <hash>", c.syncArgs, withDatabase(c.runSync), "generation", "source-hash", "destination-hash")
-	c.add(sync, "delete <record-id> --generation <generation>", c.syncArgs, withDatabase(c.runSync), "generation")
-	c.add(root, "update [--channel stable|nightly]", nil, c.runUpdate, "channel")
-	return c
+	startCmd.Long = `Start the Markdown preview server.
+
+Set defaults in the [start] section of config.toml. Explicit flags override
+those settings for one run. Use --no-open=false to open the browser when
+no_open is enabled.`
+	document := group(root, "document", "Manage review documents")
+	c.add(document, "add <file.md|url>", "Register a document", c.documentArgs(1), withDatabase(c.addDocument), "create", "title", "tags")
+	c.add(document, "update <document-id>", "Update document attributes", c.documentUpdateArgs, withDatabase(c.updateDocument), "title", "tags")
+	c.add(document, "inspect <document-id>", "Show document details", c.oneID("Document ID"), withDatabase(c.inspectDocument))
+	c.add(document, "list", "List registered documents", cobra.NoArgs, withDatabase(listDocuments))
+	tag := group(root, "tag", "Manage document tags")
+	c.add(tag, "add", "Create a tag", c.tagAddArgs, withDatabase(c.runTag), "name")
+	c.add(tag, "delete <tag-id>", "Delete a tag", c.tagDeleteArgs, withDatabase(c.runTag))
+	c.add(tag, "list", "List tags", cobra.NoArgs, withDatabase(c.runTag))
+	instruction := group(root, "instruction", "Read or change review instructions")
+	c.add(instruction, "get", "Show review instructions", c.noteArgs(0), withDatabase(c.runInstruction), "global", "document", "source")
+	c.add(instruction, "set", "Set review instructions", c.noteArgs(0), withDatabase(c.runInstruction), "global", "document", "source", "content")
+	memory := group(root, "memory", "Manage document memories")
+	c.add(memory, "list", "List document memories", c.noteArgs(0), withDatabase(c.runMemory), "document", "source")
+	c.add(memory, "add", "Add a memory", c.noteArgs(0), withDatabase(c.runMemory), "document", "source", "content")
+	c.add(memory, "update <memory-id>", "Update a memory", c.noteArgs(1), withDatabase(c.runMemory), "document", "source", "content")
+	c.add(memory, "delete <memory-id>", "Delete a memory", c.noteArgs(1), withDatabase(c.runMemory), "document", "source")
+	comment := group(root, "comment", "Manage review comments and replies")
+	c.add(comment, "list", "List document comments", c.forDocument(cobra.NoArgs), withDatabase(c.runComments), "document", "source")
+	c.add(comment, "add", "Add a comment on a line or range", c.forDocument(c.commentAddArgs), withDatabase(c.runComments), "document", "source", "ensure-document", "start-line", "end-line", "body", "as-bot")
+	c.add(comment, "update <comment-id>", "Update a comment", c.forDocument(c.commentIDArgs), withDatabase(c.runComments), "document", "source", "body")
+	c.add(comment, "delete <comment-id>", "Delete a comment", c.forDocument(c.commentIDArgs), withDatabase(c.runComments), "document", "source")
+	c.add(comment, "resolve <comment-id>...", "Resolve comments", c.forDocument(c.commentIDs), withDatabase(c.runComments), "document", "source", "as-bot")
+	c.add(comment, "reopen <comment-id>...", "Reopen comments", c.forDocument(c.commentIDs), withDatabase(c.runComments), "document", "source")
+	reply := group(comment, "reply", "Manage comment replies")
+	c.add(reply, "add", "Add a reply", c.forDocument(c.replyArgs(0)), withDatabase(c.runComments), "document", "source", "comment", "body", "as-bot", "request-review")
+	c.add(reply, "update <reply-id>", "Update a reply", c.forDocument(c.replyArgs(1)), withDatabase(c.runComments), "document", "source", "comment", "body")
+	c.add(reply, "delete <reply-id>", "Delete a reply", c.forDocument(c.replyArgs(1)), withDatabase(c.runComments), "document", "source", "comment")
+	sync := group(root, "sync", "Manage document sync records")
+	c.add(sync, "list", "List sync records", c.syncArgs, withDatabase(c.runSync), "document", "service", "target")
+	c.add(sync, "add", "Register a sync record", c.syncArgs, withDatabase(c.runSync), "document", "service", "target", "destination", "source-hash", "destination-hash")
+	c.add(sync, "update <record-id>", "Update sync fingerprints", c.syncArgs, withDatabase(c.runSync), "generation", "source-hash", "destination-hash")
+	c.add(sync, "delete <record-id>", "Delete a sync record", c.syncArgs, withDatabase(c.runSync), "generation")
+	c.add(root, "update", "Install the latest Sadoku release", cobra.NoArgs, c.runUpdate, "channel")
+	return root
 }
 
 func Execute(ctx context.Context, args []string, out io.Writer, start Start) error {
-	c := newCommandLine(start) //nolint:contextcheck // Cobra passes ctx to each RunE callback through ExecuteContext below.
-	flags, err := c.normalizeArgs(args)
-	if err != nil {
-		return err
-	}
-	// Protect literal positional arguments from Cobra's command lookup. An
-	// unknown root command must also retain Sadoku's own diagnostic (including
-	// names such as "help" that Cobra would otherwise install automatically).
-	cut := len(c.words)
-	for i, w := range c.words {
-		if w == "" || strings.HasPrefix(w, "-") {
-			cut = i
-			break
-		}
-	}
-	if cut > 0 && !slices.ContainsFunc(c.root.Commands(), func(cmd *cobra.Command) bool { return cmd.Name() == c.words[0] }) {
-		cut = 0
-	}
-	argv := append([]string{}, c.words[:cut]...)
-	argv = append(argv, flags...)
-	if cut < len(c.words) {
-		argv = append(argv, "--")
-		argv = append(argv, c.words[cut:]...)
-	}
-	c.root.SetArgs(argv)
-	c.root.SetOut(out)
-	// Cobra normally processes --help before Args. Sadoku reports malformed
-	// invocations first, even when help is requested.
-	var helpErr error
-	c.root.SetHelpFunc(func(cmd *cobra.Command, _ []string) {
-		if helpErr = cmd.ValidateArgs(cmd.Flags().Args()); helpErr == nil {
-			_, helpErr = io.WriteString(out, Usage+"\n")
-		}
-	})
-	if err := c.root.ExecuteContext(ctx); err != nil {
-		return err
-	}
-	return helpErr
+	root := newCommandLine(start) //nolint:contextcheck // Cobra supplies ctx to callbacks through ExecuteContext.
+	root.SetArgs(append([]string{}, args...))
+	root.SetOut(out)
+	return root.ExecuteContext(ctx)
 }
 
 func (c *commandLine) runUpdate(cmd *cobra.Command, _ []string) error {

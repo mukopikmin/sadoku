@@ -1,14 +1,13 @@
 package cli
 
 import (
+	"fmt"
+
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/spf13/cobra"
 )
 
 func (c *commandLine) runStart(cmd *cobra.Command, args []string) error {
-	if len(args) == 0 {
-		return usageError("Missing Markdown file or directory.")
-	}
 	settings, defaults, err := config.ReadForStart()
 	if err != nil {
 		return err
@@ -27,9 +26,13 @@ func (c *commandLine) runStart(cmd *cobra.Command, args []string) error {
 		options.Host = host
 	}
 	if c.has("port") {
-		port := c.value("port")
-		// validate has already checked the port's syntax and range.
-		n, _ := cliInteger(port)
+		n, err := positive(c.value("port"), "Port")
+		if err != nil {
+			return err
+		}
+		if n > 65535 {
+			return fmt.Errorf("Invalid port: %d", n)
+		}
 		options.Port = int(n)
 	}
 	if c.has("no-open") {

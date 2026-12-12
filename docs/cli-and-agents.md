@@ -52,9 +52,13 @@ with `tag add/list/delete`; replacing associations does not delete tags.
 `document add` also accepts `--tags`. Tag creation and listing, plus document
 update, listing, and inspection return JSON, including associated tags where applicable.
 
-Use `sadoku --help` for document, tag, comment, instruction, and memory
-commands. Instructions provide guidance for agents; memories provide
-document-specific background context and are added and updated through the CLI.
+Use `sadoku --help` to list commands and `sadoku <command> <subcommand> --help`
+for the accepted arguments and options. Put command-specific options after
+the command. Use `--flag=false` to turn off a boolean option and
+`--option=value` when a value starts with a dash.
+
+Instructions provide guidance for agents. Memories provide document-specific
+background context and are added and updated through the CLI.
 
 Global instructions apply to all documents sharing the same `sadoku.sqlite3`,
 including local files, URLs, and GitHub PR files. Manage them under
@@ -100,7 +104,7 @@ Records live in the same `sadoku.sqlite3` as registered documents. After a
 connector verifies the live result, `sadoku sync add` saves the first record
 and `sadoku sync update` saves later verified fingerprints. Use the record's
 `id` and `generation` for update and delete. `sadoku sync delete` removes the
-local record. See `sadoku --help` for command arguments.
+local record. See `sadoku sync <subcommand> --help` for command arguments.
 
 ## Agent skills
 

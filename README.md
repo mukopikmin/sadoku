@@ -45,7 +45,7 @@ Use `--no-open` to start without opening a browser, or `--port 4000` to choose
 the starting port. `--no-sync` disables automatic external updates. Use **Reload
 preview** in a document or **Reload document list** in the list to fetch updates
 manually. The server then runs until Ctrl+C.
-Run `sadoku --help` for all commands and options.
+Run `sadoku --help` to list commands and `sadoku start --help` for preview options.
 
 ### Review
 

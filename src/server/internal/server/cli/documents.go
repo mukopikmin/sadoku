@@ -18,7 +18,7 @@ func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 		text := c.value("title")
 		value, err := model.NormalizeDisplayTitle(text)
 		if err != nil {
-			return nil, nil, usageError("--title must be a single line without null characters.")
+			return nil, nil, fmt.Errorf("--title must be a single line without null characters.")
 		}
 		title = &value
 	}
@@ -31,7 +31,7 @@ func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 			for _, word := range strings.Split(text, ",") {
 				id, err := number(word, "Tag ID", 1)
 				if err != nil {
-					return nil, nil, usageError("--tags must be comma-separated positive safe integer IDs, or an empty string.")
+					return nil, nil, fmt.Errorf("--tags must be comma-separated positive safe integer IDs, or an empty string.")
 				}
 				if !seen[id] {
 					ids = append(ids, id)
@@ -40,7 +40,7 @@ func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 			}
 		}
 		if err := model.ValidateDocumentTagCount(len(ids)); err != nil {
-			return nil, nil, usageError("%s", err)
+			return nil, nil, err
 		}
 		tags = &ids
 	}
