@@ -72,7 +72,14 @@ func TestDocumentSyncCLI(t *testing.T) {
 		t.Fatalf("expected an actionable error for an unregistered document, got %v", err)
 	}
 	reject("list", "--document", "0")
-	reject("list", "--destination", "doc")
+	for _, args := range [][]string{
+		{"sync", "list", "--destination", "doc"},
+		{"sync", "list", "--source", "draft.md"},
+	} {
+		if _, err := execute(args...); err == nil || err.Error() != "unknown flag: "+args[2] {
+			t.Fatalf("%v: expected unknown flag, got %v", args, err)
+		}
+	}
 	if _, err := execute("document", "list", "--service", "google-docs"); err == nil {
 		t.Fatal("accepted a sync-only option on document list")
 	}

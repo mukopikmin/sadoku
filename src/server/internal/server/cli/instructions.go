@@ -1,8 +1,7 @@
 package cli
 
-import "context"
-
 import (
+	"context"
 	"io"
 	"strings"
 
@@ -11,7 +10,7 @@ import (
 )
 
 // executeInstructionValue exposes a single text value without a resource ID.
-func executeInstructionValue(ctx context.Context, repo usecase.Repository, documentID int64, o Options, out io.Writer) error {
+func executeInstructionValue(ctx context.Context, repo usecase.Repository, documentID int64, operation, input string, out io.Writer) error {
 	var notes []model.Note
 	var err error
 	if documentID == 0 {
@@ -26,10 +25,10 @@ func executeInstructionValue(ctx context.Context, repo usecase.Repository, docum
 	if len(notes) > 0 {
 		content = notes[0].Content
 	}
-	operation := o.Words[1]
+
 	if operation == "set" {
-		content = strings.TrimRight(strings.ReplaceAll(strings.ReplaceAll(o.Values["content"], "\r\n", "\n"), "\r", "\n"), "\n")
-		if o.Values["content"] == "" {
+		content = strings.TrimRight(strings.ReplaceAll(strings.ReplaceAll(input, "\r\n", "\n"), "\r", "\n"), "\n")
+		if input == "" {
 			content = ""
 			if len(notes) > 0 {
 				if documentID == 0 {

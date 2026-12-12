@@ -4,14 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"strconv"
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/spf13/cobra"
 )
 
 func commandError(command string, err error) error {
@@ -50,14 +51,19 @@ func readCLI(ctx context.Context, s *session.Session, id int64) (string, error) 
 	}
 	return markdown, err
 }
-func executeComments(ctx context.Context, s *session.Session, o Options, out io.Writer) error {
+func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *repository.Repository) error {
+	ctx, out := cmd.Context(), cmd.OutOrStdout()
+	s, err := c.documentSession(ctx, repository, true)
+	if err != nil {
+		return err
+	}
 	repo := s.Repository
 	id := s.Documents[0].ID
 	comments, err := repo.ReadComments(ctx, id)
 	if err != nil {
 		return err
 	}
-	operation := o.Words[1]
+	operation := cmd.Name()
 	if operation == "list" {
 		markdown, err := readCLI(ctx, s, id)
 		if err != nil {
@@ -87,7 +93,7 @@ func executeComments(ctx context.Context, s *session.Session, o Options, out io.
 		}
 		return printJSON(out, object{{"comments", list}, {"filePath", comments.FilePath}})
 	}
-	in := model.CommentInput{Body: o.Values["body"], AsBot: o.Flags["as-bot"], RequestReview: o.Flags["request-review"]}
+	in := model.CommentInput{Body: c.value("body"), AsBot: c.on("as-bot"), RequestReview: c.on("request-review")}
 	op := ""
 	markdown := ""
 	if comments.SourceSnapshot != nil {
@@ -95,8 +101,7 @@ func executeComments(ctx context.Context, s *session.Session, o Options, out io.
 	}
 	if operation == "resolve" || operation == "reopen" {
 		wanted := map[int64]bool{}
-		for _, w := range o.Words[2:] {
-			n, _ := cliInteger(w)
+		for _, n := range c.ids {
 			wanted[n] = true
 		}
 		known := map[int64]bool{}
@@ -104,8 +109,7 @@ func executeComments(ctx context.Context, s *session.Session, o Options, out io.
 			known[c.ID] = true
 		}
 		missing := []string{}
-		for _, w := range o.Words[2:] {
-			n, _ := cliInteger(w)
+		for _, n := range c.ids {
 			if !known[n] {
 				missing = append(missing, strconv.FormatInt(n, 10))
 			}
@@ -151,34 +155,33 @@ func executeComments(ctx context.Context, s *session.Session, o Options, out io.
 		}
 		return printJSON(out, result)
 	}
-	switch operation {
-	case "add":
-		op = "CreateComment"
-		markdown, err = readCLI(ctx, s, id)
-		if err != nil {
-			return err
-		}
-		n, _ := cliInteger(o.Values["start-line"])
-		in.StartLine = int(n)
-		in.EndLine = in.StartLine
-		if v, ok := o.Values["end-line"]; ok {
-			n, _ = cliInteger(v)
-			in.EndLine = int(n)
-		}
-	case "update", "delete":
-		n, _ := cliInteger(o.Words[2])
-		in.CommentID = n
-		op = strings.ToUpper(operation[:1]) + operation[1:] + "Comment"
-	case "reply":
-		n, _ := cliInteger(o.Values["comment"])
-		in.CommentID = n
-		action := o.Words[2]
-		if action == "add" {
+	if cmd.Parent().Name() == "reply" {
+		in.CommentID, _ = cliInteger(c.value("comment"))
+		if operation == "add" {
 			op = "CreateReply"
 		} else {
-			n, _ = cliInteger(o.Words[3])
-			in.ReplyID = n
-			op = strings.ToUpper(action[:1]) + action[1:] + "Reply"
+			in.ReplyID = c.ids[0]
+			op = strings.ToUpper(operation[:1]) + operation[1:] + "Reply"
+		}
+	} else {
+		switch operation {
+		case "add":
+			op = "CreateComment"
+			markdown, err = readCLI(ctx, s, id)
+			if err != nil {
+				return err
+			}
+			n, _ := cliInteger(c.value("start-line"))
+			in.StartLine = int(n)
+			in.EndLine = in.StartLine
+			if c.has("end-line") {
+				v := c.value("end-line")
+				n, _ = cliInteger(v)
+				in.EndLine = int(n)
+			}
+		case "update", "delete":
+			in.CommentID = c.ids[0]
+			op = strings.ToUpper(operation[:1]) + operation[1:] + "Comment"
 		}
 	}
 	updated, edit, err := model.ChangeComment(op, comments, in, markdown, db.Now())
@@ -205,20 +208,20 @@ func executeComments(ctx context.Context, s *session.Session, o Options, out io.
 		_, err = fmt.Fprintf(out, "Deleted reply %d.\n", in.ReplyID)
 		return err
 	}
-	c := edit.Comment
-	if op != "CreateComment" && !c.Stale && comments.SourceSnapshot != nil {
-		c.CurrentSourceText = model.RangeText(*comments.SourceSnapshot, c.StartLine, c.EndLine)
+	comment := edit.Comment
+	if op != "CreateComment" && !comment.Stale && comments.SourceSnapshot != nil {
+		comment.CurrentSourceText = model.RangeText(*comments.SourceSnapshot, comment.StartLine, comment.EndLine)
 	}
 	if op == "CreateReply" {
 		current, err := readCLI(ctx, s, id)
 		if err != nil {
 			return err
 		}
-		text := c.CurrentSourceText
-		c = model.ResolveComments(model.Comments{Comments: []model.Comment{c}}, current).Comments[0]
-		c.CurrentSourceText = text
+		text := comment.CurrentSourceText
+		comment = model.ResolveComments(model.Comments{Comments: []model.Comment{comment}}, current).Comments[0]
+		comment.CurrentSourceText = text
 	}
-	return printJSON(out, commentOutput(c, op))
+	return printJSON(out, commentOutput(comment, op))
 }
 
 func documentError(err error) error {

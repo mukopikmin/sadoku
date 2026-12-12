@@ -15,7 +15,19 @@ import (
 func TestCLIRejectsInvalidOptionsBeforeWriting(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("SADOKU_COMMENTS_DIR", filepath.Join(root, "comments"))
-	for _, args := range [][]string{{"start", "README.md", "--as-bot"}, {"document", "add", "x.md", "--title", "bad\ntitle"}, {"comment", "add", "--source", "x.md", "--ensure-document", "--start-line", "2", "--end-line", "1", "--body", "x"}, {"comment", "reply", "add", "--source", "x.md", "--comment", "1", "--body", "x", "--request-review"}, {"tag", "add", "--name", "x", "extra"}, {"memory", "delete", "1", "--source", "x.md", "--content", "x"}} {
+	for _, args := range [][]string{
+		{"start", "README.md", "--as-bot"},
+		{"document", "add", "x.md", "--title", "bad\ntitle"},
+		{"comment", "add", "--source", "x.md", "--ensure-document", "--start-line", "2", "--end-line", "1", "--body", "x"},
+		{"comment", "reply", "add", "--source", "x.md", "--comment", "1", "--body", "x", "--request-review"},
+		{"tag", "add", "--name", "x", "extra"},
+		{"memory", "delete", "1", "--source", "x.md", "--content", "x"},
+		{"document", "inspect", "1e2"},
+		{"document", "add", "x.md", "--tags", "1,0x2"},
+		{"memory", "list", "--document", "99.0"},
+		{"comment", "reply", "add", "--document", "1", "--comment", "0x63", "--body", "x"},
+		{"sync", "delete", "1", "--generation", "1e0"},
+	} {
 		if err := Execute(context.Background(), args, &bytes.Buffer{}, nil); err == nil {
 			t.Fatalf("accepted %v", args)
 		}
@@ -89,7 +101,7 @@ trust_forwarded_prefix = true
 		expected := configured
 		expected.Port = 3334
 		expected.Open = true
-		checkStart(t, []string{"--no-open=false", "start", "README.md", "-p3334"}, expected, 3, 12)
+		checkStart(t, []string{"start", "README.md", "-p3334", "--no-open=false"}, expected, 3, 12)
 	})
 	t.Run("override host, booleans and directory limits", func(t *testing.T) {
 		depth, files := 0, 1
@@ -136,5 +148,54 @@ func TestStartRejectsInvalidDefaults(t *testing.T) {
 				t.Fatalf("help failed with invalid start settings: %v", err)
 			}
 		})
+	}
+}
+
+func TestCommandRoutingPreservesLiteralArguments(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("APPDATA", "")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	for _, source := range []string{"--help", "", "document"} {
+		called := false
+		err := Execute(ctx, []string{"start", "-p4000", "--no-open=false", "--", source}, &bytes.Buffer{}, func(got context.Context, options StartOptions, _ config.Settings) error {
+			called = true
+			if got != ctx || options.Source != source || options.Port != 4000 || !options.Open {
+				t.Fatalf("unexpected start context or options: %+v", options)
+			}
+			return nil
+		})
+		if err != nil || !called {
+			t.Fatalf("start %q: called=%t, err=%v", source, called, err)
+		}
+	}
+}
+
+func TestCobraCommandHelpAndFlags(t *testing.T) {
+	for _, args := range [][]string{
+		{"tag", "--help"}, {"help", "tag"}, {"tag"},
+		{"tag", "add", "--help"}, {"comment", "reply", "add", "--help"},
+	} {
+		var out bytes.Buffer
+		if err := Execute(t.Context(), args, &out, nil); err != nil || !strings.Contains(out.String(), "Usage:") {
+			t.Fatalf("%v: stdout=%q, error=%v", args, out.String(), err)
+		}
+		if strings.Contains(out.String(), "--port") {
+			t.Fatalf("%v: preview flags leaked into help: %s", args, out.String())
+		}
+	}
+	for _, test := range []struct {
+		args       []string
+		diagnostic string
+	}{
+		{[]string{"tag", "list", "--port", "3334"}, "unknown flag: --port"},
+		{[]string{"start", "file.md", "--no-open", "false"}, "accepts 1 arg"},
+		{[]string{"tag", "add", "--name"}, "flag needs an argument"},
+		{[]string{"--help=garbage"}, "invalid argument"},
+	} {
+		err := Execute(t.Context(), test.args, &bytes.Buffer{}, nil)
+		if err == nil || !strings.Contains(err.Error(), test.diagnostic) {
+			t.Fatalf("%v: error=%v, want %q", test.args, err, test.diagnostic)
+		}
 	}
 }

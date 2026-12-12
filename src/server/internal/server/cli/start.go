@@ -1,10 +1,20 @@
 package cli
 
-import "github.com/mukopikmin/sadoku/internal/server/config"
+import (
+	"fmt"
 
-func startOptions(o Options, defaults config.StartDefaults) (StartOptions, error) {
+	"github.com/mukopikmin/sadoku/internal/server/config"
+	"github.com/spf13/cobra"
+)
+
+func (c *commandLine) runStart(cmd *cobra.Command, args []string) error {
+	settings, defaults, err := config.ReadForStart()
+	if err != nil {
+		return err
+	}
+
 	options := StartOptions{
-		Source:               o.Words[1],
+		Source:               args[0],
 		Host:                 defaults.Host,
 		Port:                 defaults.Port,
 		Open:                 !defaults.NoOpen,
@@ -12,41 +22,48 @@ func startOptions(o Options, defaults config.StartDefaults) (StartOptions, error
 		NoSync:               defaults.NoSync,
 		TrustForwardedPrefix: defaults.TrustForwardedPrefix,
 	}
-	if host := o.Values["host"]; host != "" {
+	if host := c.value("host"); host != "" {
 		options.Host = host
 	}
-	if port, exists := o.Values["port"]; exists {
-		// validate has already checked the port's syntax and range.
-		n, _ := cliInteger(port)
+	if c.has("port") {
+		n, err := positive(c.value("port"), "Port")
+		if err != nil {
+			return err
+		}
+		if n > 65535 {
+			return fmt.Errorf("Invalid port: %d", n)
+		}
 		options.Port = int(n)
 	}
-	if noOpen, exists := o.Flags["no-open"]; exists {
-		options.Open = !noOpen
+	if c.has("no-open") {
+		options.Open = !c.on("no-open")
 	}
-	if keepAlive, exists := o.Flags["keep-alive"]; exists {
-		options.KeepAlive = keepAlive
+	if c.has("keep-alive") {
+		options.KeepAlive = c.on("keep-alive")
 	}
-	if noSync, exists := o.Flags["no-sync"]; exists {
-		options.NoSync = noSync
+	if c.has("no-sync") {
+		options.NoSync = c.on("no-sync")
 	}
-	if trust, exists := o.Flags["trust-forwarded-prefix"]; exists {
-		options.TrustForwardedPrefix = trust
+	if c.has("trust-forwarded-prefix") {
+		options.TrustForwardedPrefix = c.on("trust-forwarded-prefix")
 	}
-	if depth, exists := o.Values["max-depth"]; exists {
+	if c.has("max-depth") {
+		depth := c.value("max-depth")
 		value, err := number(depth, "max-depth", 0)
 		if err != nil {
-			return options, err
+			return err
 		}
 		limit := int(value)
 		options.MaxDepth = &limit
 	}
-	if files, exists := o.Values["max-files"]; exists {
+	if c.has("max-files") {
+		files := c.value("max-files")
 		value, err := number(files, "max-files", 1)
 		if err != nil {
-			return options, err
+			return err
 		}
 		limit := int(value)
 		options.MaxFiles = &limit
 	}
-	return options, nil
+	return c.start(cmd.Context(), options, settings)
 }
