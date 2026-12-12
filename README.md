@@ -139,9 +139,9 @@ the command stops and prints the error with the configuration file path.
 
 ## Development
 
-Requires GNU Make, Go 1.27.3 or later, Node.js matching
-[`src/proto/package.json`](src/proto/package.json), and a C compiler for SQLite (GCC and libc headers
-on Linux, Xcode Command Line Tools on macOS, or MinGW-w64 GCC on Windows).
+Requires GNU Make, Go 1.27.3 or later, the latest Node.js LTS, and a C compiler
+for SQLite (GCC and libc headers on Linux, Xcode Command Line Tools on macOS,
+or MinGW-w64 GCC on Windows).
 Make enables CGO for backend tasks.
 Lint checks also require the golangci-lint version pinned in
 [`.golangci-lint-version`](.golangci-lint-version); see

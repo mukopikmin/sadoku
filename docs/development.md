@@ -4,8 +4,9 @@
 
 Use GNU Make as the entry point for repository tasks. Go 1.27.3 or later runs
 the backend, CLI, build, and notice tools. Release validation and notes run in
-GitHub Actions using Bash, Git, GitHub CLI, and jq. Node.js runs the preview
-client and npm tooling; its required version is specified in `src/proto/package.json`.
+GitHub Actions using Bash, Git, GitHub CLI, and jq. Use the latest Node.js LTS for
+the preview client and npm tooling, as CI does. The preview image uses the
+Node.js image pinned in the [Dockerfile](../Dockerfile).
 
 SQLite uses `mattn/go-sqlite3` with CGO enabled. Building from source requires
 a C compiler: GCC and libc development headers on Linux, Xcode Command Line
