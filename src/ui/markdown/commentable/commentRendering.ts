@@ -1,6 +1,8 @@
 import { createContext, useContext, type RefObject } from "react";
+import type { createTextEditorDrafts } from "../../hooks/useTextEditor";
+import type { createCommentDrafts } from "./useCommentComposer";
 import type { CommentActions } from "../../api/commentActions";
-import type { ActiveComment } from "../../models/comment";
+import type { ActiveComment, StaleComment } from "../../models/comment";
 import type { MarkdownElementProps } from "../markdownRenderers";
 import {
   isLineInRange,
@@ -45,7 +47,10 @@ export type CommentControlProps = {
 
 export type CommentRenderingContextValue = CommentControlProps & {
   actionLine?: number;
-  drafts?: Map<number, string>;
+  drafts?: ReturnType<typeof createCommentDrafts>;
+  replyDrafts?: ReturnType<typeof createTextEditorDrafts>;
+  inlineComments?: boolean;
+  inlineDeletedComments?: ReadonlyMap<number, StaleComment[]>;
   commentsByLine: Map<number, ActiveComment[]>;
   markdown: string;
   rangeHighlights: readonly RangeHighlight[];
@@ -102,6 +107,8 @@ export const getCommentableBlockProps = (
     actionLine,
     commentsByLine,
     drafts: _drafts,
+    replyDrafts: _replyDrafts,
+    inlineDeletedComments: _inlineDeletedComments,
     markdown: _,
     rangeHighlights,
     ...props
@@ -118,6 +125,9 @@ export const getCommentableBlockProps = (
   return {
     ...props,
     comments,
+    inlineThreadComments: props.inlineComments
+      ? commentsByLine.get(startLine)
+      : undefined,
     hasRangeHighlight: rangeHighlights.some(
       (range) => range.endLine >= startLine && range.startLine <= endLine,
     ),

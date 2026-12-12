@@ -99,6 +99,7 @@ export const usePreviewApp = () => {
     changeThemeMode,
     changeWideLayout,
     changeWideTables,
+    changeInlineComments,
     retrySettings,
     state: settingsState,
   } = usePreviewSettings();
@@ -117,6 +118,7 @@ export const usePreviewApp = () => {
     onThemeModeChange: changeThemeMode,
     onWideLayoutChange: changeWideLayout,
     onWideTablesChange: changeWideTables,
+    onInlineCommentsChange: changeInlineComments,
   };
 
   useEffect(
@@ -351,6 +353,7 @@ export const usePreviewApp = () => {
       memoryCount: memoriesQuery.data?.length ?? 0,
       onChangeView: changeView,
       onOpenComment: openComment,
+      linkedCommentId: targetComment?.id,
       onOpenInstructions: instructionsDisclosure.onOpen,
       onOpenMemories: memoriesDisclosure.onOpen,
       onOpenTags: documentTagsDisclosure.onOpen,

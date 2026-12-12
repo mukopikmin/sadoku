@@ -52,6 +52,11 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
 - Use the **+** button beside a document block to comment. Comments support
   Markdown and replies; discussions can be resolved and reopened. Use the up/down
   arrows in the bottom toolbar to move between visible comment locations.
+  Comments appear in the right margin when space is available. **Wide layout**
+  uses the full window for the document and comments. Select a comment icon
+  to find its card, or select the card’s line number to return to the passage.
+  When there is not enough room in the margin, comments appear below their
+  passages. Enable **Inline comments** in **Settings** to use that layout at any width.
 - **Documents** and **Comments** show how many threads are resolved and how many
   remain for each document. The **Comments** tab shows the remaining count.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**

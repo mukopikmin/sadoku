@@ -32,6 +32,8 @@ type AppearanceSettingsProps = {
   themeMode: ThemeMode;
   wideLayout: boolean;
   wideTables: boolean;
+  inlineComments: boolean;
+  onInlineCommentsChange: (value: boolean) => void;
 };
 
 export const AppearanceSettings = ({
@@ -49,6 +51,8 @@ export const AppearanceSettings = ({
   themeMode,
   wideLayout,
   wideTables,
+  inlineComments,
+  onInlineCommentsChange,
 }: AppearanceSettingsProps) => {
   const { decrease, increase } = getAdjacentFontScales(fontScale);
   return (
@@ -142,6 +146,12 @@ export const AppearanceSettings = ({
         label="Wide tables"
         description="Let standalone tables extend past the document column when Wide layout is off"
         onChange={onWideTablesChange}
+      />
+      <LayoutSwitch
+        checked={inlineComments}
+        label="Inline comments"
+        description="Always show comments below the text. When off, comments appear beside the text if there is room and below it otherwise."
+        onChange={onInlineCommentsChange}
       />
       <Flex alignItems="center" justifyContent="space-between" gap="4">
         <Text as="div">

@@ -183,6 +183,7 @@ message Settings {
   optional bool show_highlight_boundaries = 9;
   optional bool wide_layout = 10;
   optional bool wide_tables = 11;
+  optional bool inline_comments = 12;
 }
 message UpdateSettingsRequest {
   string theme = 1;
@@ -196,6 +197,7 @@ message UpdateSettingsRequest {
   optional bool show_highlight_boundaries = 9;
   optional bool wide_layout = 10;
   optional bool wide_tables = 11;
+  optional bool inline_comments = 12;
 }
 
 message GetGitHubAccountRequest {}

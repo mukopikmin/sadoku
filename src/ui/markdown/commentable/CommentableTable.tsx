@@ -1,7 +1,6 @@
 import { MarkdownTableRow } from "../renderers/table";
 import { Table } from "@chakra-ui/react";
 import { Children, isValidElement, useContext } from "react";
-import type { ReactNode } from "react";
 import { CommentableBlock } from "./CommentableBlock";
 import {
   getCommentableBlockProps,
@@ -22,13 +21,11 @@ export const CommentableTableRow = ({
   if (!sourceRange || ancestors.has(sourceRange.startLine)) {
     return <MarkdownTableRow {...props}>{children}</MarkdownTableRow>;
   }
-  const cells = Children.toArray(children).filter(
-    isValidElement<{ children?: ReactNode }>,
-  );
+  const cells = Children.toArray(children).filter(isValidElement);
   return (
     <CommentableBlock
       {...getCommentableBlockProps(context, sourceRange)}
-      renderLayout={({ blockProps, content, anchor, thread, contentProps }) => (
+      renderLayout={({ blockProps, content, anchor, contentProps, thread }) => (
         <>
           {content(
             anchor(

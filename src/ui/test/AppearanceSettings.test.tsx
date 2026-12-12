@@ -29,6 +29,8 @@ describe("AppearanceSettings", () => {
         themeMode="light"
         wideLayout={false}
         wideTables={false}
+        inlineComments={false}
+        onInlineCommentsChange={vi.fn()}
       />,
     );
 
