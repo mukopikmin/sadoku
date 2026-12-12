@@ -45,7 +45,7 @@ Use `--no-open` to start without opening a browser, or `--port 4000` to choose
 the starting port. `--no-sync` disables automatic external updates. Use **Reload
 preview** in a document or **Reload document list** in the list to fetch updates
 manually. The server then runs until Ctrl+C.
-Run `sadoku --help` for all commands and options.
+Run `sadoku --help` to list commands and `sadoku start --help` for preview options.
 
 ### Review
 
@@ -85,6 +85,9 @@ using paths relative to the document or the repository root.
 
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
+Web links have an external-link icon. Long URLs displayed as link text are
+shortened to fit while keeping the full hostname visible. Hover over a URL to
+see the full address, or use the browser’s link menu to copy it.
 Table columns can be resized by dragging or using the arrow keys on a focused
 header boundary. Widths are saved; use **Reset column widths** for automatic sizing.
 Tables fit the document column by default and scroll horizontally when they

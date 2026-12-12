@@ -11,23 +11,26 @@ rebasing and deleted source lines. The initial `doc.md` contains
 `# タイトル\nBody <&>\n`. The commands run against a fresh database with an
 isolated configuration directory.
 
-The comparison replaces only temporary directory paths (`$ROOT`) and ISO
+The application output comparison replaces temporary directory paths (`$ROOT`) and ISO
 millisecond timestamps (`$TIME`). Native Windows separators immediately after
-`$ROOT` are normalized to the captured POSIX spelling. `$HELP` expands to the
-exact captured help output in `legacy_help.txt`, including its final blank line.
-JSON field order, array order, Unicode, escaping, omitted fields, spacing,
-newlines, diagnostics, stdout/stderr selection, and exit codes are compared
-literally.
+`$ROOT` are normalized to the captured POSIX spelling. JSON field order,
+array order, Unicode, escaping, omitted fields, spacing, newlines, application
+diagnostics, and exit codes are compared literally. For legacy usage errors
+marked with `$HELP`, replay checks the failure status and the presence of a
+diagnostic. Parser-only probes with obsolete syntax and help output are
+covered by the Cobra-focused tests in `cli_test.go`.
 
-Coverage includes document, tag, instruction, memory, comment and reply
-commands, help/version output, invalid arguments and missing resources, repeated
-options, short options, source edits, resolved/stale comments, and Unicode text.
-Startup logs and self-update output have separate tests because they require a
-running server or controlled GitHub responses.
+The replay covers document, tag, memory, comment and reply commands, version
+output, invalid arguments and missing resources, repeated options, source
+edits, resolved/stale comments, and Unicode text. Historical hexadecimal,
+exponent, and fractional ID spellings are replayed with the equivalent decimal
+IDs. CLI validation tests cover their rejection. Startup logs and self-update
+output have separate tests because they require a running server or controlled
+GitHub responses.
 
 The fixture keeps one transcript per removed `instruction` subcommand to
 check its invalid-command error. `instructions_test.go` covers supported
-instruction behavior. The help fixture lists the current command set.
+instruction behavior.
 
 Historical `document tag` successes are replayed as `document update --tags`
 with the captured resulting tag sets; their expected output is wrapped as a
