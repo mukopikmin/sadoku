@@ -317,3 +317,45 @@ jobs:
             --region "${REGION}" \
             --remove-tags "${tag}" \
             --quiet
+
+  retire-comment:
+    name: Remove preview link from PR comment
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Update the existing preview comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const { data: pull } = await github.rest.pulls.get({
+              owner, repo, pull_number: issue_number,
+            });
+            if (pull.state !== 'closed') {
+              core.info('Skipping preview comment update for a reopened PR.');
+              return;
+            }
+
+            const marker = '<!-- sadoku-pr-preview -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const existing = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' &&
+              comment.body?.startsWith(marker)
+            );
+            if (!existing) return;
+
+            const body = existing.body.replace(
+              /^Preview: .*$/m,
+              'Preview: Link removed because this pull request is closed.',
+            );
+            if (body !== existing.body) {
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: existing.id, body,
+              });
+            }
