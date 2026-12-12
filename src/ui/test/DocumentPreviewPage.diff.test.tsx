@@ -95,6 +95,7 @@ const page = (
 describe("document changes option", () => {
   it("navigates visible deleted comments and removes navigation in the comment view", async () => {
     const { container, rerender } = render(page("Old text"));
+    expect(screen.queryByText("Deleted text review")).toBeNull();
     expect(
       screen.queryByRole("group", { name: "Comment navigation" }),
     ).toBeNull();
@@ -104,6 +105,12 @@ describe("document changes option", () => {
     const next = await screen.findByRole("button", {
       name: "Next comment location",
     });
+    expect(
+      within(screen.getByRole("group", { name: "Removed content" })).getByText(
+        "Deleted text review",
+      ),
+    ).not.toBeNull();
+    expect(screen.queryByText("Resolved review")).toBeNull();
     expect(next.hasAttribute("disabled")).toBe(false);
     expect(screen.getByRole("img", { name: "Comments" }).textContent).toBe("");
     expect(
@@ -144,20 +151,6 @@ describe("document changes option", () => {
     expect(
       screen.queryByRole("group", { name: "Comment navigation" }),
     ).toBeNull();
-  });
-
-  it("passes stale comments to the removed content when changes are shown", () => {
-    render(page("Old text"));
-    expect(screen.queryByText("Deleted text review")).toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Changes since previous snapshot" }),
-    );
-    expect(
-      within(screen.getByRole("group", { name: "Removed content" })).getByText(
-        "Deleted text review",
-      ),
-    ).not.toBeNull();
-    expect(screen.queryByText("Resolved review")).toBeNull();
   });
 
   it("toggles the rendered diff and line counts from the document action bar", () => {

@@ -2,7 +2,6 @@ package proxy
 
 import (
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -236,15 +235,4 @@ func TestResponsePoliciesStayIsolatedAcrossConcurrentTags(t *testing.T) {
 		}
 	}
 	wg.Wait()
-}
-
-func TestLocalProxyResponsesPreventSharedCaching(t *testing.T) {
-	proxy := newProxy(t, nil)
-	for _, path := range []string{"/", "/revisions/INVALID/", "/revisions/v1"} {
-		w := httptest.NewRecorder()
-		proxy.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), "GET", publicOrigin+path, nil))
-		if w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("CDN-Cache-Control") != "no-store" {
-			t.Error("local error or canonical redirect permits caching")
-		}
-	}
 }

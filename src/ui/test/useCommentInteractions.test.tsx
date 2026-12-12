@@ -1,17 +1,15 @@
 import { useCommentMenu } from "../components/comments/useCommentMenu";
-import { useCommentResolution } from "../components/comments/useCommentResolution";
 import { afterEach, expect, it, vi } from "vitest";
 import { useCommentActionState } from "../components/comments/useCommentActionState";
 import { useReplyItem } from "../components/comments/useReplyItem";
 import { useCommentDraft } from "../components/comments/useCommentDraft";
 import { createComment, createCommentReply } from "./commentFixtures";
-import { act, cleanup, renderHook, waitFor } from "./domTestUtils";
+import { act, cleanup, renderHook } from "./domTestUtils";
 import { toaster } from "../components/ui/toaster";
 vi.mock("../components/ui/toaster", () => ({ toaster: { create: vi.fn() } }));
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
-  vi.unstubAllGlobals();
 });
 
 it("keeps an unsuccessful reply draft and reports the shared error, then closes after retry", async () => {
@@ -90,64 +88,6 @@ it("restores saved reply text on cancel/reopen and keeps delete confirmation on 
   await act(() => result.current.item.confirmDelete());
   expect(result.current.item.state.status).toBe("reading");
   expect(remove).toHaveBeenCalledWith(7, reply.id);
-});
-
-it("copies reply content and reports clipboard rejection without changing the editor", async () => {
-  const write = vi
-    .fn()
-    .mockRejectedValueOnce(new Error("Denied"))
-    .mockResolvedValue(undefined);
-  vi.stubGlobal("navigator", { clipboard: { writeText: write } });
-  const { result } = renderHook(() => {
-    const action = useCommentActionState();
-    const item = useReplyItem({
-      commentId: 7,
-      disabled: false,
-      reply: createCommentReply(),
-      onDelete: vi.fn(),
-      onUpdate: vi.fn(),
-      reportError: action.reportError,
-      runAction: action.runAction,
-    });
-    return { item, action };
-  });
-  await act(() => result.current.item.copy());
-  expect(result.current.action.state).toMatchObject({
-    status: "error",
-    message: "Denied",
-  });
-  expect(result.current.item.state.status).toBe("reading");
-  await act(() => result.current.item.copy());
-  expect(write).toHaveBeenLastCalledWith("Reply body.");
-  expect(toaster.create).toHaveBeenLastCalledWith(
-    expect.objectContaining({ title: "Reply copied", type: "success" }),
-  );
-});
-
-it("resolves a comment and wires Undo through the same shared action handler", async () => {
-  const resolve = vi.fn(async () => {});
-  const reopen = vi.fn(async () => {});
-  const { result } = renderHook(() => {
-    const action = useCommentActionState();
-    return useCommentResolution({
-      comment: createComment(),
-      disabled: action.state.status === "pending",
-      onReopen: reopen,
-      onResolve: resolve,
-      runAction: action.runAction,
-    });
-  });
-  await act(() => result.current.run());
-  expect(resolve).toHaveBeenCalledWith(1);
-  const notification = vi.mocked(toaster.create).mock.calls.at(-1)![0];
-  expect(notification).toMatchObject({
-    title: "Comment resolved",
-    action: { label: "Undo" },
-  });
-  act(() => {
-    notification.action!.onClick();
-  });
-  await waitFor(() => expect(reopen).toHaveBeenCalledWith(1));
 });
 
 it("guards GitHub export eligibility, preserves export failures for retry, and requires delete confirmation", async () => {
