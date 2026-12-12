@@ -82,7 +82,7 @@ it("locks filter changes during confirmation/deletion, and continues after parti
     .mockRejectedValueOnce(new Error("Failed"));
   const { result } = renderHook(() => useCommentList(comments, actions));
   act(() => result.current.bulk.toggleAll());
-  act(() => result.current.setDeleteOpen(true));
+  act(() => result.current.setConfirmation("delete"));
   act(() => {
     result.current.selectFilter("resolved");
     result.current.selectFilter("stale");
@@ -93,15 +93,52 @@ it("locks filter changes during confirmation/deletion, and continues after parti
   ]);
   let completion!: Promise<void>;
   act(() => {
-    completion = result.current.confirmDelete();
-    result.current.setDeleteOpen(false);
+    completion = result.current.confirm();
+    result.current.setConfirmation(null);
   });
-  expect(result.current.deletion.status).toBe("deleting");
+  expect(result.current.confirmation?.operation).toBe("delete");
+  expect(result.current.bulk.state).toEqual({
+    status: "pending",
+    operation: "delete",
+  });
   await act(async () => {
     request.resolve();
     await completion;
   });
-  await waitFor(() => expect(result.current.deletion.status).toBe("closed"));
+  await waitFor(() => expect(result.current.confirmation).toBeNull());
   expect(result.current.bulk.state.status).toBe("error");
   expect(result.current.bulk.selectedIds).toEqual([2]);
+});
+
+it("requires a new export preview after the selected comment or PR revision changes", async () => {
+  const onExportComment = vi.fn(async () => ({
+    state: "pending" as const,
+    url: "https://github.com/owner/repo/pull/1/files",
+  }));
+  const actions = createCommentActions({ onExportComment });
+  const original = createComment({ body: "Original text" });
+  const updated = createComment({ body: "Updated text" });
+  const { result, rerender } = renderHook(
+    ({ comment, head }) => useCommentList([comment], actions, head),
+    { initialProps: { comment: original, head: "a".repeat(40) } },
+  );
+  act(() => result.current.bulk.toggle(1));
+  act(() => result.current.setConfirmation("export"));
+  expect(result.current.exportChanged).toBe(false);
+
+  rerender({ comment: updated, head: "a".repeat(40) });
+  expect(result.current.exportChanged).toBe(true);
+  expect(result.current.confirmation).toMatchObject({ comments: [original] });
+  await act(() => result.current.confirm());
+  expect(onExportComment).not.toHaveBeenCalled();
+
+  rerender({ comment: original, head: "b".repeat(40) });
+  expect(result.current.exportChanged).toBe(true);
+  await act(() => result.current.confirm());
+  expect(onExportComment).not.toHaveBeenCalled();
+
+  act(() => result.current.setConfirmation(null));
+  act(() => result.current.setConfirmation("export"));
+  await act(() => result.current.confirm());
+  expect(onExportComment).toHaveBeenCalledExactlyOnceWith(1);
 });

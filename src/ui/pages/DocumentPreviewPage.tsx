@@ -2,7 +2,10 @@ import { DocumentHeader } from "../components/DocumentHeader";
 import { Alert, Box, Container, Text } from "@chakra-ui/react";
 import { type RefObject, useMemo, useState } from "react";
 import { useDocumentDiff } from "../hooks/useDocumentDiff";
-import { CommentListPage } from "./comments/CommentList";
+import {
+  CommentListPage,
+  type GitHubReviewTarget,
+} from "./comments/CommentList";
 import { MarkdownPreviewPage } from "./markdown/MarkdownPreviewPage";
 import { DocumentNavigation } from "../components/DocumentNavigation";
 import { DocumentActionBar } from "../components/DocumentActionBar";
@@ -20,6 +23,7 @@ type Props = {
   documentHeaderRef?: RefObject<HTMLDivElement | null>;
   documentNavigationInHeader: boolean;
   documents?: DocumentSummary[] | null;
+  githubReviewTarget?: GitHubReviewTarget;
   memoryCount: number;
   onChangeView: (view: PreviewView) => void;
   onOpenComment?: (commentId: number) => void;
@@ -40,6 +44,7 @@ export const DocumentPreviewPage = ({
   documentHeaderRef,
   documentNavigationInHeader,
   documents,
+  githubReviewTarget,
   memoryCount,
   onChangeView,
   onOpenComment,
@@ -181,6 +186,7 @@ export const DocumentPreviewPage = ({
         <CommentListPage
           documentId={documentId}
           documentDeleted={document.deleted}
+          githubReviewTarget={githubReviewTarget}
           onOpenComment={onOpenComment}
         />
       )}

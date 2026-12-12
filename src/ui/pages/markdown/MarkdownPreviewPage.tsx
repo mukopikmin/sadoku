@@ -13,7 +13,7 @@ type MarkdownPreviewPageProps = Pick<
   | "showHtmlComments"
   | "theme"
   | "urlTransform"
-> & { documentId?: number };
+> & { documentId: number };
 
 export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   documentId,

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useClipboard } from "../../hooks/useClipboard";
-import type { GitHubCommentExport } from "../../models/comment";
+import {
+  canExportCommentToGitHub,
+  type GitHubCommentExport,
+} from "../../models/comment";
 import type { CommentActionMenuProps } from "./CommentActionMenu";
 
 export const useCommentMenu = ({
@@ -37,13 +40,7 @@ export const useCommentMenu = ({
       });
     },
     exportToGitHub: () => {
-      if (
-        disabled ||
-        !onExport ||
-        comment.author.type !== "human" ||
-        comment.state !== "active"
-      )
-        return;
+      if (disabled || !onExport || !canExportCommentToGitHub(comment)) return;
       return runAction(
         async () =>
           setExportState({
