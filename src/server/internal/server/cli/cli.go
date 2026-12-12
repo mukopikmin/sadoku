@@ -73,7 +73,7 @@ func (c *commandLine) add(parent *cobra.Command, use, short string, validate cob
 	return cmd
 }
 
-func newCommandLine(start Start) *cobra.Command {
+func newCommandLine(start Start, flags *pflag.FlagSet) *cobra.Command {
 	root := &cobra.Command{
 		Use: "sadoku", Short: "Review Markdown documents and manage review comments.", Version: Version,
 		SilenceErrors: true, SilenceUsage: true,
@@ -82,7 +82,7 @@ func newCommandLine(start Start) *cobra.Command {
 	root.SetVersionTemplate("{{.Name}} {{.Version}}\n")
 	root.Flags().BoolP("version", "v", false, "Show version")
 	root.CompletionOptions.DisableDefaultCmd = true
-	c := &commandLine{flags: newFlags(), start: start}
+	c := &commandLine{flags: flags, start: start}
 	startCmd := c.add(root, "start <file.md|directory|url>", "Start the Markdown preview server", cobra.ExactArgs(1), c.runStart,
 		"port", "host", "max-depth", "max-files", "no-open", "keep-alive", "no-sync", "trust-forwarded-prefix")
 	startCmd.Long = `Start the Markdown preview server.
@@ -128,7 +128,11 @@ no_open is enabled.`
 }
 
 func Execute(ctx context.Context, args []string, out io.Writer, start Start) error {
-	root := newCommandLine(start) //nolint:contextcheck // Cobra supplies ctx to callbacks through ExecuteContext.
+	flags := newFlags()
+	if err := checkStringFlagValues(flags, args); err != nil {
+		return err
+	}
+	root := newCommandLine(start, flags) //nolint:contextcheck // Cobra supplies ctx to callbacks through ExecuteContext.
 	root.SetArgs(append([]string{}, args...))
 	root.SetOut(out)
 	return root.ExecuteContext(ctx)

@@ -54,8 +54,10 @@ update, listing, and inspection return JSON, including associated tags where app
 
 Use `sadoku --help` to list commands and `sadoku <command> <subcommand> --help`
 for the accepted arguments and options. Put command-specific options after
-the command. Use `--flag=false` to turn off a boolean option and
-`--option=value` when a value starts with a dash.
+the command. Use `--flag=false` to turn off a boolean option. A string value
+starting with a dash must use the attached form, for example
+`--content=--help`. Use decimal integers for Sadoku record IDs, line numbers,
+and sync generations.
 
 Instructions provide guidance for agents. Memories provide document-specific
 background context and are added and updated through the CLI.

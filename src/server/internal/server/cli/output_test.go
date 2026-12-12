@@ -100,6 +100,14 @@ func TestLegacyCLITranscripts(t *testing.T) {
 		if slices.Equal(tc.Args, []string{"tag", "add", "--name"}) {
 			tc.Stderr = "$HELP"
 		}
+		// Use decimal IDs when replaying historical database operations.
+		for i, arg := range tc.Args {
+			if decimal, ok := map[string]string{
+				"1e2": "100", "9.9e1": "99", "0x63": "99", "99.0": "99", "1e0": "1",
+			}[arg]; ok {
+				tc.Args[i] = decimal
+			}
+		}
 		t.Run(fmt.Sprintf("%03d_%s", i, strings.Join(tc.Args, " ")), func(t *testing.T) {
 			for name, body := range tc.Files {
 				if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0600); err != nil {

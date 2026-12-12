@@ -1,6 +1,11 @@
 package cli
 
-import "github.com/spf13/pflag"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/spf13/pflag"
+)
 
 // Define shared flag metadata once per invocation. Each command registers only its own flags.
 func newFlags() *pflag.FlagSet {
@@ -36,6 +41,30 @@ func newFlags() *pflag.FlagSet {
 	f.String("destination-hash", "", "Destination SHA-256 fingerprint")
 	f.String("generation", "", "Expected sync record generation")
 	return f
+}
+
+// A separate value must not look like a flag. Without this check, pflag
+// consumes "--help" as text in "instruction set --global --content --help".
+func checkStringFlagValues(flags *pflag.FlagSet, args []string) error {
+	for i := 0; i+1 < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			break
+		}
+		name, long := strings.CutPrefix(arg, "--")
+		if !long || strings.Contains(name, "=") {
+			continue
+		}
+		flag := flags.Lookup(name)
+		if flag == nil || flag.Value.Type() != "string" {
+			continue
+		}
+		if strings.HasPrefix(args[i+1], "-") {
+			return fmt.Errorf("%s needs a value. Use %s=value for values starting with a dash", arg, arg)
+		}
+		i++
+	}
+	return nil
 }
 
 func (c *commandLine) value(name string) string {

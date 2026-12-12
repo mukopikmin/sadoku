@@ -23,6 +23,8 @@ covered by the Cobra-focused tests in `cli_test.go`.
 The replay covers document, tag, memory, comment and reply commands, version
 output, invalid arguments and missing resources, repeated options, source
 edits, resolved/stale comments, and Unicode text.
+Historical hexadecimal, exponent, and fractional ID spellings are replayed
+with the equivalent decimal IDs. CLI validation tests cover their rejection.
 Startup logs and self-update output have separate tests because they require a
 running server or controlled GitHub responses.
 

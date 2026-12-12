@@ -84,6 +84,18 @@ func TestInstructionValueCLI(t *testing.T) {
 				t.Fatal(got)
 			}
 		}
+		args := append([]string{"instruction", "set"}, scope...)
+		args = append(args, "--content", "--help")
+		if err := Execute(t.Context(), args, &bytes.Buffer{}, nil); err == nil {
+			t.Fatal("--help was accepted as a separate content value")
+		}
+		if got := invoke("get"); got["content"] != "Keep this guidance" {
+			t.Fatal("invalid input changed guidance:", got)
+		}
+		args = append([]string{"instruction", "set", "--content=--help"}, scope...)
+		if got := run(args...); got["content"] != "--help" {
+			t.Fatal("explicit dash-prefixed content was not saved:", got)
+		}
 		invoke("set", "Clear me")
 		invoke("set", "")
 		invoke("set", "")

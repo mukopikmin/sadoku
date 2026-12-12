@@ -15,7 +15,19 @@ import (
 func TestCLIRejectsInvalidOptionsBeforeWriting(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("SADOKU_COMMENTS_DIR", filepath.Join(root, "comments"))
-	for _, args := range [][]string{{"start", "README.md", "--as-bot"}, {"document", "add", "x.md", "--title", "bad\ntitle"}, {"comment", "add", "--source", "x.md", "--ensure-document", "--start-line", "2", "--end-line", "1", "--body", "x"}, {"comment", "reply", "add", "--source", "x.md", "--comment", "1", "--body", "x", "--request-review"}, {"tag", "add", "--name", "x", "extra"}, {"memory", "delete", "1", "--source", "x.md", "--content", "x"}} {
+	for _, args := range [][]string{
+		{"start", "README.md", "--as-bot"},
+		{"document", "add", "x.md", "--title", "bad\ntitle"},
+		{"comment", "add", "--source", "x.md", "--ensure-document", "--start-line", "2", "--end-line", "1", "--body", "x"},
+		{"comment", "reply", "add", "--source", "x.md", "--comment", "1", "--body", "x", "--request-review"},
+		{"tag", "add", "--name", "x", "extra"},
+		{"memory", "delete", "1", "--source", "x.md", "--content", "x"},
+		{"document", "inspect", "1e2"},
+		{"document", "add", "x.md", "--tags", "1,0x2"},
+		{"memory", "list", "--document", "99.0"},
+		{"comment", "reply", "add", "--document", "1", "--comment", "0x63", "--body", "x"},
+		{"sync", "delete", "1", "--generation", "1e0"},
+	} {
 		if err := Execute(context.Background(), args, &bytes.Buffer{}, nil); err == nil {
 			t.Fatalf("accepted %v", args)
 		}

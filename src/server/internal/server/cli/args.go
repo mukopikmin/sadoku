@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"math"
 	"strconv"
 	"strings"
 
@@ -12,21 +11,8 @@ import (
 
 const maxSafeInteger = 1<<53 - 1
 
-// JavaScript Number accepts integral decimal/exponent and hexadecimal spellings.
 func cliInteger(value string) (int64, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return 0, nil
-	}
-	if len(value) > 2 && value[0] == '0' && strings.ContainsAny(value[1:2], "xXoObB") {
-		n, err := strconv.ParseInt(value, 0, 64)
-		return n, err
-	}
-	n, err := strconv.ParseFloat(value, 64)
-	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || math.Trunc(n) != n || n >= math.Exp2(63) || n < 0 {
-		return 0, fmt.Errorf("invalid integer")
-	}
-	return int64(n), nil
+	return strconv.ParseInt(strings.TrimSpace(value), 10, 64)
 }
 
 func number(value, name string, min int64) (int64, error) {
