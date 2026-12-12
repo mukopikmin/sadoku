@@ -54,6 +54,7 @@ type Input struct {
 	TableID           string                `json:"tableId"`
 	ColumnWidths      []float64             `json:"columnWidths"`
 	CreatedAt         string                `json:"createdAt"`
+	IncludeDetails    bool                  `json:"includeDetails"`
 	config.Settings
 }
 
@@ -70,7 +71,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "ListComments":
 		return s.listComments(ctx, int64(in.DocumentID))
 	case "GetStatistics":
-		return s.Repository.Statistics(ctx)
+		return s.Repository.Statistics(ctx, in.IncludeDetails)
 
 	case "GetSettings":
 		settings, _, err := config.Read()
