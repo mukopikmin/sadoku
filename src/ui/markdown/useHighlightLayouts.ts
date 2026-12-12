@@ -24,6 +24,7 @@ export const measureHighlightGroups = <Range>(
     elements: readonly HTMLElement[];
     table?: HTMLElement;
   }[],
+  excludedElements: Iterable<Element> = [],
 ): (Range &
   Pick<HighlightLayout, "top" | "bottom" | "outsetLeft" | "outsetRight">)[] => {
   const previewRect = preview.getBoundingClientRect();
@@ -32,9 +33,23 @@ export const measureHighlightGroups = <Range>(
     preview.offsetWidth > 0 && previewRect.width > 0
       ? previewRect.width / preview.offsetWidth
       : 1;
+  const exclusions = [...excludedElements]
+    .map((element) => element.getBoundingClientRect())
+    .filter(({ top, bottom }) => top < bottom)
+    .sort((left, right) => left.top - right.top);
+  const bands: { top: number; bottom: number }[] = [];
+  let bandTop = -Infinity;
+  for (const { top, bottom } of exclusions) {
+    if (top > bandTop) bands.push({ top: bandTop, bottom: top });
+    bandTop = Math.max(bandTop, bottom);
+  }
+  bands.push({ top: bandTop, bottom: Infinity });
+
   return groups.flatMap(({ range, elements, table }) => {
     if (elements.length === 0) return [];
-    const rects = elements.map((element) => element.getBoundingClientRect());
+    const rects = elements
+      .map((element) => element.getBoundingClientRect())
+      .sort((left, right) => left.top - right.top);
     const tableRect = table?.getBoundingClientRect();
     const outsetLeft = tableRect
       ? (previewRect.left - tableRect.left) / scale
@@ -42,19 +57,37 @@ export const measureHighlightGroups = <Range>(
     const outsetRight = tableRect
       ? (tableRect.right - previewRect.right) / scale
       : 0;
-    return [
-      {
-        ...range,
-        ...(outsetLeft > 0 && { outsetLeft }),
-        ...(outsetRight > 0 && { outsetRight }),
-        top:
-          (Math.min(...rects.map((rect) => rect.top)) - previewRect.top) /
-          scale,
-        bottom:
-          (Math.max(...rects.map((rect) => rect.bottom)) - previewRect.top) /
-          scale,
-      },
-    ];
+    // Bound each segment by its own content so gaps around excluded areas stay clear.
+    const segments: { top: number; bottom: number }[] = [];
+    // A group near the end of the preview can skip all earlier bands.
+    let firstBand = 0;
+    let end = bands.length - 1;
+    while (firstBand < end) {
+      const middle = Math.floor((firstBand + end) / 2);
+      if (bands[middle].bottom <= rects[0].top) firstBand = middle + 1;
+      else end = middle;
+    }
+    for (const rect of rects) {
+      while (bands[firstBand].bottom <= rect.top) firstBand++;
+      for (let index = firstBand; index < bands.length; index++) {
+        const band = bands[index];
+        if (band.top >= rect.bottom) break;
+        const bottom = Math.min(band.bottom, rect.bottom);
+        const segment = segments[index];
+        if (segment) {
+          segment.bottom = Math.max(segment.bottom, bottom);
+        } else {
+          segments[index] = { top: Math.max(band.top, rect.top), bottom };
+        }
+      }
+    }
+    return segments.map(({ top, bottom }) => ({
+      ...range,
+      ...(outsetLeft > 0 && { outsetLeft }),
+      ...(outsetRight > 0 && { outsetRight }),
+      top: (top - previewRect.top) / scale,
+      bottom: (bottom - previewRect.top) / scale,
+    }));
   });
 };
 
