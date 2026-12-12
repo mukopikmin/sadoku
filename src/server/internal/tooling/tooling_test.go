@@ -242,7 +242,15 @@ cp "$FAKE_RELEASE_DIR/${url##*/}" "$output"
 			}
 			gz := gzip.NewWriter(f)
 			tw := tar.NewWriter(gz)
-			content := "sadoku " + tc.version + "\n"
+			content := "#!/bin/sh\n# sadoku " + tc.version + "\n"
+			supportsCompletion := tc.os == "Linux"
+			if supportsCompletion {
+				content += `case "$*" in
+  "completion install --help") echo "  sadoku completion install [flags]" ;;
+  "completion install") echo installed > "$FAKE_RELEASE_DIR/completion" ;;
+esac
+`
+			}
 			if err = tw.WriteHeader(&tar.Header{Name: root + "/sadoku", Mode: 0755, Size: int64(len(content))}); err != nil {
 				t.Fatal(err)
 			}
@@ -279,6 +287,10 @@ cp "$FAKE_RELEASE_DIR/${url##*/}" "$output"
 			stat, err := os.Stat(installed)
 			if err != nil || stat.Mode().Perm() != 0755 {
 				t.Fatal(stat, err)
+			}
+			_, err = os.Stat(filepath.Join(dir, "completion"))
+			if want := !tc.fail && supportsCompletion; want && err != nil || !want && !os.IsNotExist(err) {
+				t.Fatalf("completion registration: want=%t, stat error=%v", want, err)
 			}
 		})
 	}
