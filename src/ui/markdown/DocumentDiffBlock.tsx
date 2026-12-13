@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Stack } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import type { CommentRange } from "./commentable/commentRanges";
 
@@ -11,32 +11,37 @@ export const DocumentDiffBlock = ({
   kind: "addition" | "deletion";
   previousRange?: CommentRange;
 }) => (
-  <Box
+  <Stack
     className={`document-diff-${kind}`}
     data-revision-kind={kind}
     data-previous-source-line={previousRange?.startLine}
     data-previous-source-end-line={previousRange?.endLine}
     role="group"
     aria-label={kind === "addition" ? "Added content" : "Removed content"}
-    borderLeftWidth="3px"
-    borderLeftColor={`syntax.${kind}.fg`}
+    bg={`highlight.${kind}.bg`}
+    borderRadius="md"
+    gap="2"
+    px="3"
+    py="2"
     position="relative"
-    ps="3"
     css={{
-      [`&:has(+ .document-diff-${kind})::after`]: {
-        content: '""',
-        position: "absolute",
-        top: "100%",
-        insetInlineStart: "-3px",
-        insetInlineEnd: "0",
-        height: "3",
-        bg: `highlight.${kind}.bg`,
-        borderInlineStartWidth: "3px",
-        borderInlineStartColor: `syntax.${kind}.fg`,
-        pointerEvents: "none",
+      [`.document-diff-${kind} + &`]: {
+        borderTopRadius: 0,
+      },
+      [`&:has(+ .document-diff-${kind})`]: {
+        borderBottomRadius: 0,
+        _after: {
+          content: '""',
+          position: "absolute",
+          insetBlockStart: "100%",
+          insetInline: 0,
+          blockSize: "var(--markdown-block-gap)",
+          backgroundColor: "inherit",
+          pointerEvents: "none",
+        },
       },
     }}
   >
     {children}
-  </Box>
+  </Stack>
 );
