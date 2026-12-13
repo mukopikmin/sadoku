@@ -3,7 +3,7 @@
   "description": "Preview a Markdown file in a local browser-friendly server.",
   "private": true,
   "engines": {
-    "node": "^26.13.0"
+    "node": "^26.15.0"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0"

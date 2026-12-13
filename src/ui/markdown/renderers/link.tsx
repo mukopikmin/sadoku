@@ -1,5 +1,8 @@
 import { Link } from "@chakra-ui/react";
+import { useMemo } from "react";
 import type { MarkdownComponentProps } from "../rendererTypes";
+import { getMarkdownUrl } from "./urlLabel";
+import { MarkdownExternalLinkIcon, MarkdownUrlLabel } from "./urlLink";
 
 export const MarkdownLink = ({
   children,
@@ -9,11 +12,22 @@ export const MarkdownLink = ({
 }: MarkdownComponentProps<"a">) => {
   const isHeadingAnchor =
     className?.split(/\s+/).includes("heading-anchor") ?? false;
+  const { href, title } = props;
+  const isWebLink = !isHeadingAnchor && /^https?:\/\//i.test(href ?? "");
+  const url = useMemo(
+    () => (isHeadingAnchor ? undefined : getMarkdownUrl(children, href)),
+    [children, href, isHeadingAnchor],
+  );
+  const linkTitle =
+    url && title && title !== url.label
+      ? `${title}\n${url.label}`
+      : (url?.label ?? title);
+
   return (
     <Link
       className={className}
       color={isHeadingAnchor ? "inherit" : "link"}
-      display={isHeadingAnchor ? "inline" : undefined}
+      display={isHeadingAnchor || isWebLink ? "inline" : undefined}
       draggable={isHeadingAnchor ? false : undefined}
       rel={isHeadingAnchor ? undefined : "noopener noreferrer"}
       target={isHeadingAnchor ? undefined : "_blank"}
@@ -21,8 +35,17 @@ export const MarkdownLink = ({
       userSelect={isHeadingAnchor ? "text" : undefined}
       _hover={isHeadingAnchor ? undefined : { textDecoration: "underline" }}
       {...props}
+      aria-label={url?.label ?? props["aria-label"]}
+      title={linkTitle}
     >
-      {children}
+      {url ? (
+        <MarkdownUrlLabel url={url} />
+      ) : (
+        <>
+          {children}
+          {isWebLink && <MarkdownExternalLinkIcon />}
+        </>
+      )}
     </Link>
   );
 };
