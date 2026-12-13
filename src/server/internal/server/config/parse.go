@@ -82,6 +82,7 @@ func settingsFromConfig(values map[string]any) (Settings, error) {
 		{"show_highlight_boundaries", &s.ShowHighlightBoundaries},
 		{"wide_layout", &s.WideLayout},
 		{"wide_tables", &s.WideTables},
+		{"inline_comments", &s.InlineComments},
 	} {
 		if value, exists := values[field.key]; exists {
 			b, ok := value.(bool)

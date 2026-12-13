@@ -58,6 +58,7 @@ const route = (
           theme: body.theme,
           wideLayout: body.wideLayout,
           wideTables: body.wideTables,
+          inlineComments: body.inlineComments,
         }),
         settings,
       ];

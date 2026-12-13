@@ -35,6 +35,7 @@ export const usePreviewSettings = () => {
     theme: getPreferredThemeMode(),
     wideLayout: false,
     wideTables: false,
+    inlineComments: false,
   }));
   const [pendingChanges, setPendingChanges] = useState<SettingsChanges>({});
   // Consecutive events can stage changes before React renders them.
@@ -61,6 +62,7 @@ export const usePreviewSettings = () => {
         ...changes,
         wideLayout: changes.wideLayout,
         wideTables: changes.wideTables,
+        inlineComments: changes.inlineComments,
       });
     },
     scope: { id: "preview-settings" },
@@ -146,6 +148,10 @@ export const usePreviewSettings = () => {
     changeSettings({ wideLayout: next });
   };
 
+  const changeInlineComments = (next: boolean) => {
+    changeSettings({ inlineComments: next });
+  };
+
   const changeWideTables = (next: boolean) => {
     changeSettings({ wideTables: next });
   };
@@ -183,6 +189,7 @@ export const usePreviewSettings = () => {
     changeThemeMode,
     changeWideLayout,
     changeWideTables,
+    changeInlineComments,
     retrySettings,
     state: settingsState(
       settings,

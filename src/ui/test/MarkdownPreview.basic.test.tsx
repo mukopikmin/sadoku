@@ -397,7 +397,7 @@ After
 
     fireEvent.click(screen.getByLabelText("Add comment on line 3"));
     const nestedCommentThread = container.querySelector(
-      '[data-source-line="3"] .comment-thread',
+      '[data-margin-card="current-3"]',
     );
     expect(nestedCommentThread).not.toBeNull();
   });

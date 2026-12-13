@@ -19,16 +19,19 @@ const defaults = {
   theme: "light" as const,
   wideLayout: false,
   wideTables: false,
+  inlineComments: false,
 };
 
 const echoSettings = async ({
   wideLayout = false,
   wideTables = false,
+  inlineComments = false,
   ...settings
 }: Parameters<typeof api.saveSettings>[0]) => ({
   ...settings,
   wideLayout,
   wideTables,
+  inlineComments,
 });
 
 afterEach(() => {
@@ -96,6 +99,7 @@ it("applies edits immediately and merges them with the settings loaded before sa
     fontScale: 0.8,
     wideLayout: true,
     wideTables: undefined,
+    inlineComments: undefined,
     codeWrap: "wrap",
   });
 });
@@ -162,6 +166,7 @@ it("retains edits after a failed load and retries against the saved settings", a
     codeWrap: "wrap",
     wideLayout: true,
     wideTables: undefined,
+    inlineComments: undefined,
   });
 });
 
@@ -172,6 +177,7 @@ it("serializes writes so an earlier save cannot overwrite the latest settings", 
     .mockReturnValueOnce(first.promise)
     .mockImplementation(async (settings) => ({
       ...settings,
+      inlineComments: settings.inlineComments ?? false,
       wideLayout: true,
       wideTables: true,
     }));
@@ -200,5 +206,6 @@ it("serializes writes so an earlier save cannot overwrite the latest settings", 
     fontScale: 1.2,
     wideLayout: undefined,
     wideTables: undefined,
+    inlineComments: undefined,
   });
 });
