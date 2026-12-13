@@ -16,10 +16,10 @@ Create and register a file in an existing directory (`--title` is optional):
 sadoku document add docs/notes.md --create --title "Notes"
 ```
 
-Existing files are never overwritten; missing extensions default to `.md`. The
-file starts empty; `--title` sets its display title in Sadoku. You can also use
-`--title` without `--create` when registering an existing file. `add` rejects
-already registered documents; use `update` to change their attributes.
+`--create` creates an empty file and fails if the file already exists. Missing
+extensions default to `.md`. `--title` sets the display title when creating a
+file or registering an existing one. `document add` rejects already registered
+documents. Use `document update` to change their attributes.
 
 Manage tags independently of documents:
 
@@ -43,11 +43,10 @@ sadoku document inspect 1
 sadoku document list
 ```
 
-Omitted attributes are unchanged. An empty title clears the display title; an
-empty tag collection removes all tag associations. `--tags` replaces the entire
-collection with existing tag IDs, up to 20 distinct tags. Repeated IDs count once.
-Title and tag changes are saved atomically. Tag definitions are managed separately
-with `tag add/list/delete`; replacing associations does not delete tags.
+Omitted attributes keep their values. Pass an empty title to clear the display
+title or `--tags ""` to clear tag associations. `--tags` replaces the collection
+with up to 20 distinct existing tag IDs. Title and tag changes are saved
+atomically, and tag definitions are retained. Repeated IDs count once.
 
 `document add` also accepts `--tags`. Tag creation and listing, plus document
 update, listing, and inspection return JSON, including associated tags where applicable.
