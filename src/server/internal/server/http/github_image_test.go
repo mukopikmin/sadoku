@@ -14,8 +14,8 @@ import (
 	"testing"
 
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/session"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func TestGitHubMarkdownImages(t *testing.T) {
@@ -47,7 +47,7 @@ func TestGitHubMarkdownImages(t *testing.T) {
 	t.Setenv("SADOKU_HTTP_GH_RAW_IMAGES", "1")
 	s := &session.Session{
 		GitHub:    &session.Pull{Owner: "owner", Repo: "repo", HeadSHA: ref},
-		Documents: []u.Document{{ID: 1, RelativePath: "guides/setup/local.md"}},
+		Documents: []model.Document{{ID: 1, RelativePath: "guides/setup/local.md"}},
 	}
 	handler, err := httpadapter.New(s, httpadapter.Options{})
 	if err != nil {

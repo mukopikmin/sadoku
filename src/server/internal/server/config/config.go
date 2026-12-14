@@ -23,6 +23,7 @@ type Settings struct {
 	ShowHighlightBoundaries bool     `json:"showHighlightBoundaries,omitempty" toml:"show_highlight_boundaries"`
 	WideLayout              bool     `json:"wideLayout,omitempty" toml:"wide_layout"`
 	WideTables              bool     `json:"wideTables,omitempty" toml:"wide_tables"`
+	InlineComments          bool     `json:"inlineComments,omitempty" toml:"inline_comments"`
 }
 
 func Defaults() Settings {

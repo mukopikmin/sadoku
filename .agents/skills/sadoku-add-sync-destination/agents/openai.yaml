@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add a Sadoku Sync Destination"
+  short_description: "Extend Sadoku document transfer and sync"
+  default_prompt: "Use $sadoku-add-sync-destination to add support for a new external document service to Sadoku."

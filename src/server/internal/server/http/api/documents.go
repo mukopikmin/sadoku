@@ -7,7 +7,7 @@ import (
 
 	"connectrpc.com/connect"
 	pb "github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
 func documentResponse[T any](value *T) *connect.Response[T] {
@@ -23,7 +23,7 @@ func documentWireID(id int64) (uint64, error) {
 	return uint64(id), nil
 }
 
-func documentTags(tags []u.Tag) ([]*pb.Tag, error) {
+func documentTags(tags []model.Tag) ([]*pb.Tag, error) {
 	result := make([]*pb.Tag, 0, len(tags))
 	for _, tag := range tags {
 		id, err := documentWireID(tag.ID)
@@ -35,7 +35,7 @@ func documentTags(tags []u.Tag) ([]*pb.Tag, error) {
 	return result, nil
 }
 
-func documentSummary(doc u.Document) (*pb.DocumentSummary, error) {
+func documentSummary(doc model.Document) (*pb.DocumentSummary, error) {
 	id, err := documentWireID(doc.ID)
 	if err != nil {
 		return nil, err
@@ -44,13 +44,25 @@ func documentSummary(doc u.Document) (*pb.DocumentSummary, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &pb.DocumentSummary{
+	summary := &pb.DocumentSummary{
 		Id: id, RelativePath: doc.RelativePath, Title: doc.Title,
 		DisplayTitle: doc.DisplayTitle, Deleted: doc.Deleted, Tags: tags,
-	}, nil
+	}
+	if progress := doc.CommentProgress; progress != nil {
+		total, err := documentWireID(progress.Total)
+		if err != nil {
+			return nil, err
+		}
+		resolved, err := documentWireID(progress.Resolved)
+		if err != nil {
+			return nil, err
+		}
+		summary.CommentProgress = &pb.CommentProgress{Total: total, Resolved: resolved}
+	}
+	return summary, nil
 }
 
-func documentSummaryResponse(doc u.Document, err error) (*connect.Response[pb.DocumentSummary], error) {
+func documentSummaryResponse(doc model.Document, err error) (*connect.Response[pb.DocumentSummary], error) {
 	if err != nil {
 		return nil, rpcError(err)
 	}
@@ -61,8 +73,8 @@ func documentSummaryResponse(doc u.Document, err error) (*connect.Response[pb.Do
 	return documentResponse(summary), nil
 }
 
-func (s *Service) ListDocuments(ctx context.Context, _ *connect.Request[pb.ListDocumentsRequest]) (*connect.Response[pb.ListDocumentsResponse], error) {
-	docs, err := s.Session.ListDocuments(ctx)
+func (s *Service) ListDocuments(ctx context.Context, req *connect.Request[pb.ListDocumentsRequest]) (*connect.Response[pb.ListDocumentsResponse], error) {
+	docs, err := s.Session.ListDocuments(ctx, req.Msg.GetIncludeCommentProgress())
 	if err != nil {
 		return nil, rpcError(err)
 	}

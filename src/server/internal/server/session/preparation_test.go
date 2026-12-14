@@ -10,12 +10,12 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 type snapshotRepository struct {
-	u.Repository
+	usecase.Repository
 	failID int64
 }
 
@@ -25,7 +25,7 @@ func (r snapshotRepository) InitializeSnapshot(ctx context.Context, id int64, ma
 	}
 	return r.Repository.InitializeSnapshot(ctx, id, markdown)
 }
-func snapshotSession(t *testing.T, count int) (*Session, *storage.Repository) {
+func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository) {
 	t.Helper()
 	root := t.TempDir()
 	path := filepath.Join(root, "sadoku.sqlite3")
@@ -34,7 +34,7 @@ func snapshotSession(t *testing.T, count int) (*Session, *storage.Repository) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	repo := &storage.Repository{DB: database, Path: path}
+	repo := &repository.Repository{DB: database, Path: path}
 	s := &Session{Repository: repo, Sources: map[int64]string{}}
 	for i := 1; i <= count; i++ {
 		source := filepath.Join(root, fmt.Sprintf("%d.md", i))
@@ -106,6 +106,30 @@ func TestBackgroundSnapshotsDoNotStartAnotherFileAfterCancellation(t *testing.T)
 	}
 }
 
+func TestBackgroundSnapshotsOnlyFetchMissingContent(t *testing.T) {
+	s, repo := snapshotSession(t, 3)
+	if err := repo.InitializeSnapshot(t.Context(), 1, ""); err != nil {
+		t.Fatal(err)
+	}
+	s.Documents[2].Deleted = true
+	reads := 0
+	s.ReadRemote = func(ctx context.Context, source string) (string, error) {
+		if source != s.Sources[2] {
+			t.Fatalf("unexpected fetch: %s", source)
+		}
+		reads++
+		return "snapshot", nil
+	}
+	for range 2 {
+		if progress := s.InitializeSnapshots(t.Context()); progress != (SnapshotProgress{Target: 2, Completed: 2}) {
+			t.Fatalf("snapshot queue: %+v", progress)
+		}
+	}
+	if reads != 1 {
+		t.Fatalf("queue fetched contents %d times", reads)
+	}
+}
+
 func TestReloadKeepsFilesCreatedPastDiscoveryLimit(t *testing.T) {
 	_, repo := snapshotSession(t, 0)
 	root := t.TempDir()
@@ -134,7 +158,7 @@ func TestReloadKeepsFilesCreatedPastDiscoveryLimit(t *testing.T) {
 		if err := s.ReloadDocuments(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		docs, err := s.ListDocuments(t.Context())
+		docs, err := s.ListDocuments(t.Context(), false)
 		if err != nil || len(docs) != 2 || docs[1].RelativePath != "existing.md" ||
 			docs[0].ID != created.ID || docs[0].Deleted != deleted ||
 			docs[0].DisplayTitle == nil || *docs[0].DisplayTitle != "Saved title" {

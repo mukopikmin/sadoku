@@ -31,8 +31,8 @@ const Harness = ({ html }: { html: string }) => {
 };
 
 const thread = (id: number, articles = 1) =>
-  `<div class="comment-thread" data-location="${id}">${"<article>Comment</article>".repeat(articles)}</div>`;
-const preview = (html: string) => `<div class="markdown-preview">${html}</div>`;
+  `<div class="margin-marker" data-marker data-location="${id}">${"<article>Comment</article>".repeat(articles)}</div>`;
+const preview = (html: string) => `<div class="comment-margin">${html}</div>`;
 const next = () => screen.getByRole("button", { name: "Next" });
 const previous = () => screen.getByRole("button", { name: "Previous" });
 const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
@@ -97,7 +97,7 @@ describe("useCommentNavigation", () => {
         html={`<header></header>${preview(thread(1) + thread(2) + thread(3))}`}
       />,
     );
-    const root = container.querySelector(".markdown-preview")!.parentElement!;
+    const root = container.querySelector(".comment-margin")!.parentElement!;
     const collect = vi.spyOn(root, "querySelectorAll");
     fireEvent.click(previous());
     expect(screen.getByRole("status").textContent).toBe("1 / 3");
@@ -132,7 +132,7 @@ describe("useCommentNavigation", () => {
       />,
     );
     fireEvent.click(next());
-    const root = container.querySelector(".markdown-preview")!;
+    const root = container.querySelector(".comment-margin")!;
     act(() => root.insertAdjacentHTML("beforeend", thread(2)));
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe("1 / 2"),
@@ -157,7 +157,7 @@ describe("useCommentNavigation", () => {
         html={preview(`<div class="document-diff-deletion">${thread(1)}</div>`)}
       />,
     );
-    const target = container.querySelector<HTMLElement>(".comment-thread")!;
+    const target = container.querySelector<HTMLElement>(".margin-marker")!;
     fireEvent.click(next());
     expect(target.hasAttribute("data-comment-navigation-current")).toBe(true);
     unmount();
@@ -167,12 +167,12 @@ describe("useCommentNavigation", () => {
 
 it("updates membership when existing elements gain or lose their thread class", async () => {
   const { container } = render(<Harness html={preview(thread(1))} />);
-  const target = container.querySelector(".comment-thread")!;
-  act(() => target.classList.remove("comment-thread"));
+  const target = container.querySelector(".margin-marker")!;
+  act(() => target.classList.remove("margin-marker"));
   await waitFor(() =>
     expect(screen.getByRole("status").textContent).toBe("– / 0"),
   );
-  act(() => target.classList.add("comment-thread"));
+  act(() => target.classList.add("margin-marker"));
   await waitFor(() =>
     expect(screen.getByRole("status").textContent).toBe("– / 1"),
   );

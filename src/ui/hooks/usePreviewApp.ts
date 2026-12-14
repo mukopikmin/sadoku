@@ -41,6 +41,7 @@ export const usePreviewApp = () => {
     });
   });
   const documentsQuery = useDocumentsQuery();
+  const refetchDocuments = documentsQuery.refetch;
   const documentsReload = useReloadDocuments();
   const sessionQuery = useSessionQuery();
   const directoryStatusQuery = useDirectoryStatusQuery();
@@ -98,6 +99,7 @@ export const usePreviewApp = () => {
     changeThemeMode,
     changeWideLayout,
     changeWideTables,
+    changeInlineComments,
     retrySettings,
     state: settingsState,
   } = usePreviewSettings();
@@ -116,6 +118,7 @@ export const usePreviewApp = () => {
     onThemeModeChange: changeThemeMode,
     onWideLayoutChange: changeWideLayout,
     onWideTablesChange: changeWideTables,
+    onInlineCommentsChange: changeInlineComments,
   };
 
   useEffect(
@@ -123,8 +126,11 @@ export const usePreviewApp = () => {
       connectPreviewKeepAlive({
         onConnectionLost: () => reportConnection(true),
         onConnectionRestored: () => reportConnection(false),
+        onDocumentsChanged: () => {
+          void refetchDocuments();
+        },
       }),
-    [],
+    [refetchDocuments],
   );
 
   const changeView = (nextView: PreviewView) => {
@@ -206,7 +212,6 @@ export const usePreviewApp = () => {
     selectedDocumentId,
   ]);
 
-  const refetchDocuments = documentsQuery.refetch;
   useEffect(() => {
     if (directoryStatus?.state === "ready") void refetchDocuments();
   }, [directoryStatus?.state, refetchDocuments]);
@@ -356,6 +361,7 @@ export const usePreviewApp = () => {
       memoryCount: memoriesQuery.data?.length ?? 0,
       onChangeView: changeView,
       onOpenComment: openComment,
+      linkedCommentId: targetComment?.id,
       onOpenInstructions: instructionsDisclosure.onOpen,
       onOpenMemories: memoriesDisclosure.onOpen,
       onOpenTags: documentTagsDisclosure.onOpen,

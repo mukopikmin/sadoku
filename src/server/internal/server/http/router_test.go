@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,8 +19,8 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
 )
 
 func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
@@ -42,7 +43,7 @@ func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	repo := &storage.Repository{DB: database, Path: path}
+	repo := &repository.Repository{DB: database, Path: path}
 	s, err := session.New(context.Background(), docs, repo, config.Defaults())
 	if err != nil {
 		t.Fatal(err)
@@ -216,6 +217,13 @@ func TestConnectWorkflow(t *testing.T) {
 			if err != nil || len(tags.Msg.Tags) != 1 {
 				t.Fatalf("tags %v %v", tags, err)
 			}
+			duplicateTag := &pb.TagReference{Reference: &pb.TagReference_Id{Id: tags.Msg.Tags[0].Id}}
+			_, err = client.ReplaceDocumentTags(ctx, connect.NewRequest(&pb.ReplaceDocumentTagsRequest{
+				DocumentId: id, Tags: slices.Repeat([]*pb.TagReference{duplicateTag}, 21),
+			}))
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("accepted 21 tag references: %v", err)
+			}
 			_, err = client.UpdateTag(ctx, connect.NewRequest(&pb.UpdateTagRequest{Id: tags.Msg.Tags[0].Id, Name: "Done", BackgroundColor: "#abcdef"}))
 			if err != nil {
 				t.Fatal(err)
@@ -240,9 +248,15 @@ func TestConnectWorkflow(t *testing.T) {
 			if err != nil || settings.Msg.GetTheme() != "dark" || settings.Msg.FontScale != 1.1 {
 				t.Fatalf("settings %v %v", settings, err)
 			}
-			newDoc, err := client.CreateDocument(ctx, connect.NewRequest(&pb.CreateDocumentRequest{Filename: "new", Title: "Custom"}))
+			newDoc, err := client.CreateDocument(ctx, connect.NewRequest(&pb.CreateDocumentRequest{Filename: "new", Title: "Custom\r\n"}))
 			if err != nil || newDoc.Msg.RelativePath != "new.md" || newDoc.Msg.GetDisplayTitle() != "Custom" {
 				t.Fatalf("new doc %v %v", newDoc, err)
+			}
+			_, err = client.UpdateDocumentTitle(ctx, connect.NewRequest(&pb.UpdateDocumentTitleRequest{
+				DocumentId: newDoc.Msg.Id, Title: "Changed\r\n",
+			}))
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("title update accepted a trailing newline: %v", err)
 			}
 			_, err = client.GetDocument(ctx, connect.NewRequest(&pb.GetDocumentRequest{DocumentId: ^uint64(0)}))
 			if connect.CodeOf(err) != connect.CodeInvalidArgument && connect.CodeOf(err) != connect.CodeNotFound {
@@ -259,6 +273,79 @@ func TestConnectWorkflow(t *testing.T) {
 		})
 	}
 }
+
+func TestDocumentCommentProgress(t *testing.T) {
+	_, server, file := setup(t)
+	ctx := t.Context()
+	client := previewv1connect.NewPreviewServiceClient(server.Client(), server.URL)
+	empty, err := client.CreateDocument(ctx, connect.NewRequest(&pb.CreateDocumentRequest{Filename: "empty"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := client.ListDocuments(ctx, connect.NewRequest(&pb.ListDocumentsRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var documentID uint64
+	for _, doc := range initial.Msg.Documents {
+		if doc.CommentProgress != nil {
+			t.Fatal("progress was included without being requested")
+		}
+		if doc.RelativePath == "readme.md" {
+			documentID = doc.Id
+		}
+	}
+	assertCounts := func(total, resolved uint64) {
+		t.Helper()
+		list, err := client.ListDocuments(ctx, connect.NewRequest(&pb.ListDocumentsRequest{IncludeCommentProgress: true}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(list.Msg.Documents) != 2 {
+			t.Fatalf("expected two documents, got %v", list.Msg.Documents)
+		}
+		for _, doc := range list.Msg.Documents {
+			wantTotal, wantResolved := total, resolved
+			if doc.Id == empty.Msg.Id {
+				wantTotal, wantResolved = 0, 0
+			}
+			if got := doc.CommentProgress; got == nil || got.Total != wantTotal || got.Resolved != wantResolved {
+				t.Errorf("%s progress = %v, want %d/%d resolved", doc.RelativePath, got, wantResolved, wantTotal)
+			}
+		}
+	}
+	assertCounts(0, 0)
+	thread, err := client.CreateComment(ctx, connect.NewRequest(&pb.CreateCommentRequest{DocumentId: documentID, StartLine: 3, EndLine: 3, Body: "Review"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := thread.Msg.Id
+	assertCounts(1, 0)
+	if _, err = client.CreateReply(ctx, connect.NewRequest(&pb.CreateReplyRequest{DocumentId: documentID, CommentId: id, Body: "Reply"})); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(file, []byte("# New text\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	comments, err := client.ListComments(ctx, connect.NewRequest(&pb.ListCommentsRequest{DocumentId: documentID}))
+	if err != nil || len(comments.Msg.Comments) != 1 || !comments.Msg.Comments[0].Stale {
+		t.Fatalf("expected one stale thread, got %v, err %v", comments, err)
+	}
+	assertCounts(1, 0)
+	if _, err = client.SetCommentResolution(ctx, connect.NewRequest(&pb.SetCommentResolutionRequest{DocumentId: documentID, CommentId: id, Resolved: true})); err != nil {
+		t.Fatal(err)
+	}
+	assertCounts(1, 1)
+	if _, err = client.SetCommentResolution(ctx, connect.NewRequest(&pb.SetCommentResolutionRequest{DocumentId: documentID, CommentId: id})); err != nil {
+		t.Fatal(err)
+	}
+	assertCounts(1, 0)
+	if _, err = client.DeleteComment(ctx, connect.NewRequest(&pb.DeleteCommentRequest{DocumentId: documentID, CommentId: id})); err != nil {
+		t.Fatal(err)
+	}
+	assertCounts(0, 0)
+}
+
 func TestHTTPAssetsAndValidation(t *testing.T) {
 	_, server, _ := setup(t)
 	request := func(method, path, body string) *http.Response {

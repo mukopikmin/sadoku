@@ -24,6 +24,7 @@ type Props = {
   documentNavigationInHeader: boolean;
   documents?: DocumentSummary[] | null;
   githubReviewTarget?: GitHubReviewTarget;
+  linkedCommentId?: number;
   memoryCount: number;
   onChangeView: (view: PreviewView) => void;
   onOpenComment?: (commentId: number) => void;
@@ -45,6 +46,7 @@ export const DocumentPreviewPage = ({
   documentNavigationInHeader,
   documents,
   githubReviewTarget,
+  linkedCommentId,
   memoryCount,
   onChangeView,
   onOpenComment,
@@ -158,6 +160,8 @@ export const DocumentPreviewPage = ({
           )}
           <Box className="document-preview-content" ref={previewRef}>
             <MarkdownPreviewPage
+              linkedCommentId={linkedCommentId}
+              inlineComments={settings.inlineComments}
               documentId={documentId}
               documentPath={documentPath}
               key={`${documentId}-${settings.theme}-${settings.fontScale}`}
@@ -170,6 +174,7 @@ export const DocumentPreviewPage = ({
               showHtmlComments={showHtmlComments}
               theme={settings.theme === "dark" ? "dark" : "default"}
               urlTransform={urlTransform}
+              wideLayout={settings.wideLayout}
             />
           </Box>
           <DocumentActionBar
