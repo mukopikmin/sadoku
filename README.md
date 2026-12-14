@@ -90,10 +90,9 @@ using paths relative to the document or the repository root.
 
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
-In a local preview, **Apply patch** in a comment or reply applies its `diff`
-code block to one existing UTF-8 text file. Use a unified diff with paths
-relative to the opened folder or to the Markdown file's parent folder when
-opening a single document. The patch must match the file at the specified lines.
+In a local preview, **Apply suggestion** in a comment or reply replaces the
+lines selected by the comment with the contents of its `suggest` code block.
+The selected text must still match the original comment selection.
 
 Web links have an external-link icon. Long URLs displayed as link text are
 shortened to fit while keeping the full hostname visible. Hover over a URL to

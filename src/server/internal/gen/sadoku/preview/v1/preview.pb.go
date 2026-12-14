@@ -4523,28 +4523,29 @@ func (x *ExportCommentToGitHubResponse) GetState() string {
 	return ""
 }
 
-type ApplyFileDiffRequest struct {
+type ApplySuggestionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
-	Diff          string                 `protobuf:"bytes,2,opt,name=diff,proto3" json:"diff,omitempty"`
+	CommentId     uint64                 `protobuf:"varint,2,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	Replacement   *string                `protobuf:"bytes,3,opt,name=replacement,proto3,oneof" json:"replacement,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ApplyFileDiffRequest) Reset() {
-	*x = ApplyFileDiffRequest{}
+func (x *ApplySuggestionRequest) Reset() {
+	*x = ApplySuggestionRequest{}
 	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ApplyFileDiffRequest) String() string {
+func (x *ApplySuggestionRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ApplyFileDiffRequest) ProtoMessage() {}
+func (*ApplySuggestionRequest) ProtoMessage() {}
 
-func (x *ApplyFileDiffRequest) ProtoReflect() protoreflect.Message {
+func (x *ApplySuggestionRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -4556,46 +4557,53 @@ func (x *ApplyFileDiffRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ApplyFileDiffRequest.ProtoReflect.Descriptor instead.
-func (*ApplyFileDiffRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ApplySuggestionRequest.ProtoReflect.Descriptor instead.
+func (*ApplySuggestionRequest) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{78}
 }
 
-func (x *ApplyFileDiffRequest) GetDocumentId() uint64 {
+func (x *ApplySuggestionRequest) GetDocumentId() uint64 {
 	if x != nil {
 		return x.DocumentId
 	}
 	return 0
 }
 
-func (x *ApplyFileDiffRequest) GetDiff() string {
+func (x *ApplySuggestionRequest) GetCommentId() uint64 {
 	if x != nil {
-		return x.Diff
+		return x.CommentId
+	}
+	return 0
+}
+
+func (x *ApplySuggestionRequest) GetReplacement() string {
+	if x != nil && x.Replacement != nil {
+		return *x.Replacement
 	}
 	return ""
 }
 
-type ApplyFileDiffResponse struct {
+type ApplySuggestionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RelativePath  string                 `protobuf:"bytes,1,opt,name=relative_path,json=relativePath,proto3" json:"relative_path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ApplyFileDiffResponse) Reset() {
-	*x = ApplyFileDiffResponse{}
+func (x *ApplySuggestionResponse) Reset() {
+	*x = ApplySuggestionResponse{}
 	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ApplyFileDiffResponse) String() string {
+func (x *ApplySuggestionResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ApplyFileDiffResponse) ProtoMessage() {}
+func (*ApplySuggestionResponse) ProtoMessage() {}
 
-func (x *ApplyFileDiffResponse) ProtoReflect() protoreflect.Message {
+func (x *ApplySuggestionResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -4607,12 +4615,12 @@ func (x *ApplyFileDiffResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ApplyFileDiffResponse.ProtoReflect.Descriptor instead.
-func (*ApplyFileDiffResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use ApplySuggestionResponse.ProtoReflect.Descriptor instead.
+func (*ApplySuggestionResponse) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{79}
 }
 
-func (x *ApplyFileDiffResponse) GetRelativePath() string {
+func (x *ApplySuggestionResponse) GetRelativePath() string {
 	if x != nil {
 		return x.RelativePath
 	}
@@ -5139,18 +5147,21 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\bend_line\x18\b \x01(\rR\aendLine\"G\n" +
 	"\x1dExportCommentToGitHubResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
-	"\x05state\x18\x02 \x01(\tR\x05state\"K\n" +
-	"\x14ApplyFileDiffRequest\x12\x1f\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\"\x8f\x01\n" +
+	"\x16ApplySuggestionRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
-	"documentId\x12\x12\n" +
-	"\x04diff\x18\x02 \x01(\tR\x04diff\"<\n" +
-	"\x15ApplyFileDiffResponse\x12#\n" +
+	"documentId\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\x02 \x01(\x04R\tcommentId\x12%\n" +
+	"\vreplacement\x18\x03 \x01(\tH\x00R\vreplacement\x88\x01\x01B\x0e\n" +
+	"\f_replacement\">\n" +
+	"\x17ApplySuggestionResponse\x12#\n" +
 	"\rrelative_path\x18\x01 \x01(\tR\frelativePath\"C\n" +
 	"\x0fCommentProgress\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x04R\x05total\x12\x1a\n" +
 	"\bresolved\x18\x02 \x01(\x04R\bresolved\"\x18\n" +
 	"\x16ReloadDocumentsRequest\"\x19\n" +
-	"\x17ReloadDocumentsResponse2\xe8\x1f\n" +
+	"\x17ReloadDocumentsResponse2\xee\x1f\n" +
 	"\x0ePreviewService\x12Y\n" +
 	"\n" +
 	"GetSession\x12$.sadoku.preview.v1.GetSessionRequest\x1a%.sadoku.preview.v1.GetSessionResponse\x12b\n" +
@@ -5190,8 +5201,8 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\vCreateReply\x12%.sadoku.preview.v1.CreateReplyRequest\x1a\x1a.sadoku.preview.v1.Comment\x12P\n" +
 	"\vUpdateReply\x12%.sadoku.preview.v1.UpdateReplyRequest\x1a\x1a.sadoku.preview.v1.Comment\x12\\\n" +
 	"\vDeleteReply\x12%.sadoku.preview.v1.DeleteReplyRequest\x1a&.sadoku.preview.v1.DeleteReplyResponse\x12z\n" +
-	"\x15ExportCommentToGitHub\x12/.sadoku.preview.v1.ExportCommentToGitHubRequest\x1a0.sadoku.preview.v1.ExportCommentToGitHubResponse\x12b\n" +
-	"\rApplyFileDiff\x12'.sadoku.preview.v1.ApplyFileDiffRequest\x1a(.sadoku.preview.v1.ApplyFileDiffResponse\x12h\n" +
+	"\x15ExportCommentToGitHub\x12/.sadoku.preview.v1.ExportCommentToGitHubRequest\x1a0.sadoku.preview.v1.ExportCommentToGitHubResponse\x12h\n" +
+	"\x0fApplySuggestion\x12).sadoku.preview.v1.ApplySuggestionRequest\x1a*.sadoku.preview.v1.ApplySuggestionResponse\x12h\n" +
 	"\x0fReloadDocuments\x12).sadoku.preview.v1.ReloadDocumentsRequest\x1a*.sadoku.preview.v1.ReloadDocumentsResponseb\x06proto3"
 
 var (
@@ -5286,8 +5297,8 @@ var file_sadoku_preview_v1_preview_proto_goTypes = []any{
 	(*DeleteReplyResponse)(nil),             // 75: sadoku.preview.v1.DeleteReplyResponse
 	(*ExportCommentToGitHubRequest)(nil),    // 76: sadoku.preview.v1.ExportCommentToGitHubRequest
 	(*ExportCommentToGitHubResponse)(nil),   // 77: sadoku.preview.v1.ExportCommentToGitHubResponse
-	(*ApplyFileDiffRequest)(nil),            // 78: sadoku.preview.v1.ApplyFileDiffRequest
-	(*ApplyFileDiffResponse)(nil),           // 79: sadoku.preview.v1.ApplyFileDiffResponse
+	(*ApplySuggestionRequest)(nil),          // 78: sadoku.preview.v1.ApplySuggestionRequest
+	(*ApplySuggestionResponse)(nil),         // 79: sadoku.preview.v1.ApplySuggestionResponse
 	(*CommentProgress)(nil),                 // 80: sadoku.preview.v1.CommentProgress
 	(*ReloadDocumentsRequest)(nil),          // 81: sadoku.preview.v1.ReloadDocumentsRequest
 	(*ReloadDocumentsResponse)(nil),         // 82: sadoku.preview.v1.ReloadDocumentsResponse
@@ -5353,7 +5364,7 @@ var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	73, // 57: sadoku.preview.v1.PreviewService.UpdateReply:input_type -> sadoku.preview.v1.UpdateReplyRequest
 	74, // 58: sadoku.preview.v1.PreviewService.DeleteReply:input_type -> sadoku.preview.v1.DeleteReplyRequest
 	76, // 59: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:input_type -> sadoku.preview.v1.ExportCommentToGitHubRequest
-	78, // 60: sadoku.preview.v1.PreviewService.ApplyFileDiff:input_type -> sadoku.preview.v1.ApplyFileDiffRequest
+	78, // 60: sadoku.preview.v1.PreviewService.ApplySuggestion:input_type -> sadoku.preview.v1.ApplySuggestionRequest
 	81, // 61: sadoku.preview.v1.PreviewService.ReloadDocuments:input_type -> sadoku.preview.v1.ReloadDocumentsRequest
 	1,  // 62: sadoku.preview.v1.PreviewService.GetSession:output_type -> sadoku.preview.v1.GetSessionResponse
 	4,  // 63: sadoku.preview.v1.PreviewService.GetStatistics:output_type -> sadoku.preview.v1.GetStatisticsResponse
@@ -5393,7 +5404,7 @@ var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	64, // 97: sadoku.preview.v1.PreviewService.UpdateReply:output_type -> sadoku.preview.v1.Comment
 	75, // 98: sadoku.preview.v1.PreviewService.DeleteReply:output_type -> sadoku.preview.v1.DeleteReplyResponse
 	77, // 99: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:output_type -> sadoku.preview.v1.ExportCommentToGitHubResponse
-	79, // 100: sadoku.preview.v1.PreviewService.ApplyFileDiff:output_type -> sadoku.preview.v1.ApplyFileDiffResponse
+	79, // 100: sadoku.preview.v1.PreviewService.ApplySuggestion:output_type -> sadoku.preview.v1.ApplySuggestionResponse
 	82, // 101: sadoku.preview.v1.PreviewService.ReloadDocuments:output_type -> sadoku.preview.v1.ReloadDocumentsResponse
 	62, // [62:102] is the sub-list for method output_type
 	22, // [22:62] is the sub-list for method input_type
@@ -5424,6 +5435,7 @@ func file_sadoku_preview_v1_preview_proto_init() {
 	file_sadoku_preview_v1_preview_proto_msgTypes[63].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[64].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[66].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[78].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

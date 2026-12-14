@@ -252,11 +252,9 @@ add_comment "$documents/japanese.md" '# ' \
 add_comment "$documents/japanese.md" '0123456789' \
   'Check digit readability and compare half-width and full-width numbers.' --as-bot
 
-patch_line="$(awk '/^Paragraph before a diff code block\.$/ { print NR; exit }' "$review")"
-add_comment "$review" '## Code Blocks' "$(printf '%s\n' \
-  'Try Apply patch to update the paragraph above the diff example.' \
-  '' '```diff' '--- a/comprehensive.md' '+++ b/comprehensive.md' \
-  "@@ -$patch_line +$patch_line @@" \
-  '-Paragraph before a diff code block.' \
-  '+The following diff shows a proposed change to the status value.' \
-  '```')" --as-bot
+add_comment "$review" 'Paragraph before a diff code block.' \
+  'Try Apply suggestion to clarify what the diff example shows.
+
+```suggest
+The following diff shows a proposed change to the status value.
+```' --as-bot

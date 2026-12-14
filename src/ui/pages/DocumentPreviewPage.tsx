@@ -13,7 +13,7 @@ import type { ResolvedPreviewSettings } from "../models/theme";
 import type { PreviewView } from "../models/previewView";
 import { useCommentNavigation } from "../hooks/useCommentNavigation";
 import { createGitHubMarkdownUrlTransform } from "../markdown/githubImageUrls";
-import { DiffApplyContext } from "../markdown/DiffApplyAction";
+import { SuggestionApplyContext } from "../markdown/SuggestionApplyAction";
 
 type Props = {
   document: PreviewDocument;
@@ -74,7 +74,7 @@ export const DocumentPreviewPage = ({
     document.previousMarkdown,
   );
   const changes = diff.state.status === "on" ? diff.state.changes : undefined;
-  const patchDocumentId =
+  const suggestionDocumentId =
     document.canRestore && !document.deleted ? documentId : undefined;
   const documentPath =
     selectedDocument?.relativePath ?? document.fileUrl ?? document.title;
@@ -157,7 +157,7 @@ export const DocumentPreviewPage = ({
             </Text>
           )}
           <Box className="document-preview-content" ref={previewRef}>
-            <DiffApplyContext.Provider value={patchDocumentId}>
+            <SuggestionApplyContext.Provider value={suggestionDocumentId}>
               <MarkdownPreviewPage
                 linkedCommentId={linkedCommentId}
                 inlineComments={settings.inlineComments}
@@ -175,7 +175,7 @@ export const DocumentPreviewPage = ({
                 urlTransform={urlTransform}
                 wideLayout={settings.wideLayout}
               />
-            </DiffApplyContext.Provider>
+            </SuggestionApplyContext.Provider>
           </Box>
           <DocumentActionBar
             commentNavigation={commentNavigation}
@@ -188,13 +188,13 @@ export const DocumentPreviewPage = ({
           />
         </>
       ) : (
-        <DiffApplyContext.Provider value={patchDocumentId}>
+        <SuggestionApplyContext.Provider value={suggestionDocumentId}>
           <CommentListPage
             documentId={documentId}
             documentDeleted={document.deleted}
             onOpenComment={onOpenComment}
           />
-        </DiffApplyContext.Provider>
+        </SuggestionApplyContext.Provider>
       )}
     </Container>
   );

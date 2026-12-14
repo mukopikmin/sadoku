@@ -4,6 +4,7 @@ import {
   cleanup,
   createComment,
   createCommentActions,
+  createCommentReply,
   fireEvent,
   render,
   screen,
@@ -11,9 +12,11 @@ import {
   within,
 } from "./testUtils";
 
-const patchDocumentId = 3;
-const diff = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-old\n+new";
-const patchMarkdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`diff\n-before\n+after\n\`\`\``;
+const suggestionDocumentId = 3;
+const suggestionCommentId = 4;
+const replacement = "New first line\nNew second line  ";
+const suggestion = `\`\`\`suggest\n${replacement}\n\`\`\``;
+const replySuggestion = "```suggest\nNew reply\n```";
 
 vi.mock("../markdown/mermaid", () => ({
   initializeMermaid: vi.fn(async () => {}),
@@ -22,8 +25,14 @@ vi.mock("../hooks/useComments", () => ({
   useCommentsQuery: (documentId?: number) => ({
     data: {
       comments:
-        documentId === patchDocumentId
-          ? [createComment({ body: patchMarkdown })]
+        documentId === suggestionDocumentId
+          ? [
+              createComment({
+                id: suggestionCommentId,
+                body: suggestion,
+                replies: [createCommentReply({ body: replySuggestion })],
+              }),
+            ]
           : [
               createComment({
                 state: "stale",
@@ -104,49 +113,70 @@ const page = (
   />
 );
 
-describe("applying unified diffs", () => {
+describe("applying review suggestions", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("reports a conflict and applies the original code block on retry", async () => {
-    const requests: unknown[] = [];
-    vi.stubGlobal(
-      "fetch",
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        const request = new Request(input, init);
-        expect(new URL(request.url).pathname).toBe(
-          "/sadoku.preview.v1.PreviewService/ApplyFileDiff",
-        );
-        requests.push(await request.json());
-        if (requests.length === 1) {
-          return Response.json(
-            { code: "aborted", message: "The patch does not match the file." },
-            { status: 409 },
+  it.each([
+    ["comment", replacement],
+    ["reply", "New reply"],
+  ])(
+    "reports a conflict and applies the %s suggestion on retry",
+    async (where, text) => {
+      const requests: unknown[] = [];
+      vi.stubGlobal(
+        "fetch",
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const request = new Request(input, init);
+          expect(new URL(request.url).pathname).toBe(
+            "/sadoku.preview.v1.PreviewService/ApplySuggestion",
           );
-        }
-        return Response.json({ relativePath: "app.txt" });
-      },
-    );
+          requests.push(await request.json());
+          if (requests.length === 1) {
+            return Response.json(
+              { code: "aborted", message: "The commented text has changed." },
+              { status: 409 },
+            );
+          }
+          return Response.json({ relativePath: "doc.md" });
+        },
+      );
 
-    render(page(undefined, "comments", "New text", true, patchDocumentId));
-    fireEvent.click(screen.getByRole("button", { name: "Apply patch" }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "The patch does not match the file.",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Apply patch" }));
-    expect(await screen.findByText("Applied to app.txt")).not.toBeNull();
-    expect(requests).toEqual([
-      { documentId: String(patchDocumentId), diff },
-      { documentId: String(patchDocumentId), diff },
-    ]);
-  });
+      render(
+        page(undefined, "comments", "New text", true, suggestionDocumentId),
+      );
+      const button = () =>
+        where === "reply"
+          ? within(screen.getByRole("article", { name: "Reply" })).getByRole(
+              "button",
+              { name: "Apply suggestion" },
+            )
+          : screen.getAllByRole("button", { name: "Apply suggestion" })[0];
+      fireEvent.click(button());
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "The commented text has changed.",
+      );
+      fireEvent.click(button());
+      expect(await screen.findByText("Applied to doc.md")).not.toBeNull();
+      const request = {
+        documentId: String(suggestionDocumentId),
+        commentId: String(suggestionCommentId),
+        replacement: text,
+      };
+      expect(requests).toEqual([request, request]);
+    },
+  );
 
-  it("keeps patches read-only in the document body and remote comments", () => {
-    const { rerender } = render(
-      page(undefined, "preview", patchMarkdown, true),
+  it("keeps suggestions read-only in the document body and remote comments", () => {
+    const { rerender } = render(page(undefined, "preview", suggestion, true));
+    expect(
+      screen.queryByRole("button", { name: "Apply suggestion" }),
+    ).toBeNull();
+    rerender(
+      page(undefined, "comments", "New text", false, suggestionDocumentId),
     );
-    expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
-    rerender(page(undefined, "comments", "New text", false, patchDocumentId));
-    expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Apply suggestion" }),
+    ).toBeNull();
   });
 });
 

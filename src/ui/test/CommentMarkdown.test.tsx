@@ -4,7 +4,7 @@ import { CommentMarkdown } from "../components/comments/CommentMarkdown";
 import { CommentSourceMarkdown } from "../components/comments/CommentSourceMarkdown";
 import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
 import { initializeMermaid } from "../markdown/mermaid";
-import { DiffApplyContext } from "../markdown/DiffApplyAction";
+import { SuggestionApplyContext } from "../markdown/SuggestionApplyAction";
 
 vi.mock("../markdown/mermaid", () => ({
   initializeMermaid: vi.fn(async () => {}),
@@ -28,20 +28,24 @@ const callbacks = {
 };
 
 describe("CommentMarkdown", () => {
-  it("offers to apply unified diffs in local comments", () => {
+  it("offers to apply a suggestion when the comment has a source selection", () => {
     const diff = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-old\n+new";
-    const markdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`suggest\n${diff}\n\`\`\``;
+    const markdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`suggest\nnew\n\`\`\``;
     const { rerender } = render(<CommentMarkdown>{markdown}</CommentMarkdown>);
-    expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Apply suggestion" }),
+    ).toBeNull();
 
     rerender(
-      <DiffApplyContext.Provider value={1}>
-        <CommentMarkdown>{markdown}</CommentMarkdown>
-      </DiffApplyContext.Provider>,
+      <SuggestionApplyContext.Provider value={1}>
+        <CommentMarkdown sourceText="old" suggestionCommentId={2}>
+          {markdown}
+        </CommentMarkdown>
+      </SuggestionApplyContext.Provider>,
     );
-    expect(screen.getAllByRole("button", { name: "Apply patch" })).toHaveLength(
-      1,
-    );
+    expect(
+      screen.getAllByRole("button", { name: "Apply suggestion" }),
+    ).toHaveLength(1);
   });
 
   it.each(["\n", "\r\n"])(

@@ -20,6 +20,7 @@ import type {
 } from "./useCommentActionState";
 
 export type ReplyItemProps = {
+  allowSuggestion?: boolean;
   commentId: number;
   disabled: boolean;
   onDelete: (commentId: number, replyId: number) => Promise<void>;
@@ -31,6 +32,7 @@ export type ReplyItemProps = {
 };
 
 export const ReplyItem = ({
+  allowSuggestion = false,
   commentId,
   disabled,
   onDelete,
@@ -147,7 +149,10 @@ export const ReplyItem = ({
         />
       ) : (
         <Box pr="8">
-          <CommentMarkdown sourceText={sourceText}>
+          <CommentMarkdown
+            sourceText={sourceText}
+            suggestionCommentId={allowSuggestion ? commentId : undefined}
+          >
             {reply.body}
           </CommentMarkdown>
         </Box>

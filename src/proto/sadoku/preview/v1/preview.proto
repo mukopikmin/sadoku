@@ -41,7 +41,7 @@ service PreviewService {
   rpc UpdateReply(UpdateReplyRequest) returns (Comment);
   rpc DeleteReply(DeleteReplyRequest) returns (DeleteReplyResponse);
   rpc ExportCommentToGitHub(ExportCommentToGitHubRequest) returns (ExportCommentToGitHubResponse);
-  rpc ApplyFileDiff(ApplyFileDiffRequest) returns (ApplyFileDiffResponse);
+  rpc ApplySuggestion(ApplySuggestionRequest) returns (ApplySuggestionResponse);
   rpc ReloadDocuments(ReloadDocumentsRequest) returns (ReloadDocumentsResponse);
 }
 
@@ -311,11 +311,12 @@ message ExportCommentToGitHubRequest {
 }
 message ExportCommentToGitHubResponse { string url = 1; string state = 2; }
 
-message ApplyFileDiffRequest {
+message ApplySuggestionRequest {
   uint64 document_id = 1;
-  string diff = 2;
+  uint64 comment_id = 2;
+  optional string replacement = 3;
 }
-message ApplyFileDiffResponse { string relative_path = 1; }
+message ApplySuggestionResponse { string relative_path = 1; }
 
 message CommentProgress {
   uint64 total = 1;

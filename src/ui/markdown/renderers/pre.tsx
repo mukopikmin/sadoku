@@ -4,7 +4,7 @@ import { Children, isValidElement } from "react";
 import type React from "react";
 import { MermaidDiagram } from "../MermaidDiagram";
 import { MarkdownCodeBlock } from "../MarkdownCodeBlock";
-import { DiffApplyAction } from "../DiffApplyAction";
+import { SuggestionApplyAction } from "../SuggestionApplyAction";
 import type {
   MarkdownComponentProps,
   MarkdownElementProps,
@@ -122,7 +122,7 @@ const getMermaidCodeText = (children: React.ReactNode): string | undefined => {
 export const renderMarkdownPre = (
   elementProps: Omit<MarkdownElementProps, "children">,
   children: React.ReactNode,
-  allowDiffApply = false,
+  suggestionCommentId?: number,
 ) => {
   const mermaidCode = getMermaidCodeText(children);
   if (mermaidCode !== undefined) {
@@ -132,6 +132,11 @@ export const renderMarkdownPre = (
   const language = getCodeBlockLanguage(children);
   const label = getCodeBlockLabel(children, language);
   const code = getCodeBlockText(children).replace(/\n$/, "");
+  const replacement = isValidElement<{
+    "data-suggestion-replacement"?: string;
+  }>(children)
+    ? children.props["data-suggestion-replacement"]
+    : undefined;
 
   return (
     <Box py="2">
@@ -154,8 +159,12 @@ export const renderMarkdownPre = (
               )}
               {label}
             </ChakraCodeBlock.Title>
-            {allowDiffApply && label === "Diff" && (
-              <DiffApplyAction key={code} diff={code} />
+            {suggestionCommentId !== undefined && replacement !== undefined && (
+              <SuggestionApplyAction
+                key={replacement}
+                commentId={suggestionCommentId}
+                replacement={replacement}
+              />
             )}
           </ChakraCodeBlock.Header>
         )}
@@ -180,9 +189,3 @@ export const MarkdownPre = ({
   node: _node,
   ...props
 }: MarkdownComponentProps<"pre">) => renderMarkdownPre(props, children);
-
-export const PatchableMarkdownPre = ({
-  children,
-  node: _node,
-  ...props
-}: MarkdownComponentProps<"pre">) => renderMarkdownPre(props, children, true);

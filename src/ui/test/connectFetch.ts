@@ -222,7 +222,7 @@ const json = (method: string, body: unknown): RequestInit => ({
     method === "ListDocumentRevisions" ||
     method === "GetDocumentRevision" ||
     method === "RestoreDocumentRevision" ||
-    method === "ApplyFileDiff" ||
+    method === "ApplySuggestion" ||
     method === "GetTableLayouts" ||
     method === "UpdateTableLayout"
   ) {
