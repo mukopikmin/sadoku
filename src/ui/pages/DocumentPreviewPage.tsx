@@ -20,6 +20,7 @@ type Props = {
   documentHeaderRef?: RefObject<HTMLDivElement | null>;
   documentNavigationInHeader: boolean;
   documents?: DocumentSummary[] | null;
+  linkedCommentId?: number;
   memoryCount: number;
   onChangeView: (view: PreviewView) => void;
   onOpenComment?: (commentId: number) => void;
@@ -40,6 +41,7 @@ export const DocumentPreviewPage = ({
   documentHeaderRef,
   documentNavigationInHeader,
   documents,
+  linkedCommentId,
   memoryCount,
   onChangeView,
   onOpenComment,
@@ -153,6 +155,8 @@ export const DocumentPreviewPage = ({
           )}
           <Box className="document-preview-content" ref={previewRef}>
             <MarkdownPreviewPage
+              linkedCommentId={linkedCommentId}
+              inlineComments={settings.inlineComments}
               documentId={documentId}
               documentPath={documentPath}
               key={`${documentId}-${settings.theme}-${settings.fontScale}`}
@@ -165,6 +169,7 @@ export const DocumentPreviewPage = ({
               showHtmlComments={showHtmlComments}
               theme={settings.theme === "dark" ? "dark" : "default"}
               urlTransform={urlTransform}
+              wideLayout={settings.wideLayout}
             />
           </Box>
           <DocumentActionBar

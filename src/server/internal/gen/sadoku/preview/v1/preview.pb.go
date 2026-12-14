@@ -1782,6 +1782,7 @@ type Settings struct {
 	ShowHighlightBoundaries *bool                  `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3,oneof" json:"show_highlight_boundaries,omitempty"`
 	WideLayout              *bool                  `protobuf:"varint,10,opt,name=wide_layout,json=wideLayout,proto3,oneof" json:"wide_layout,omitempty"`
 	WideTables              *bool                  `protobuf:"varint,11,opt,name=wide_tables,json=wideTables,proto3,oneof" json:"wide_tables,omitempty"`
+	InlineComments          *bool                  `protobuf:"varint,12,opt,name=inline_comments,json=inlineComments,proto3,oneof" json:"inline_comments,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -1893,6 +1894,13 @@ func (x *Settings) GetWideTables() bool {
 	return false
 }
 
+func (x *Settings) GetInlineComments() bool {
+	if x != nil && x.InlineComments != nil {
+		return *x.InlineComments
+	}
+	return false
+}
+
 type UpdateSettingsRequest struct {
 	state                   protoimpl.MessageState `protogen:"open.v1"`
 	Theme                   string                 `protobuf:"bytes,1,opt,name=theme,proto3" json:"theme,omitempty"`
@@ -1906,6 +1914,7 @@ type UpdateSettingsRequest struct {
 	ShowHighlightBoundaries *bool                  `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3,oneof" json:"show_highlight_boundaries,omitempty"`
 	WideLayout              *bool                  `protobuf:"varint,10,opt,name=wide_layout,json=wideLayout,proto3,oneof" json:"wide_layout,omitempty"`
 	WideTables              *bool                  `protobuf:"varint,11,opt,name=wide_tables,json=wideTables,proto3,oneof" json:"wide_tables,omitempty"`
+	InlineComments          *bool                  `protobuf:"varint,12,opt,name=inline_comments,json=inlineComments,proto3,oneof" json:"inline_comments,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -2013,6 +2022,13 @@ func (x *UpdateSettingsRequest) GetWideLayout() bool {
 func (x *UpdateSettingsRequest) GetWideTables() bool {
 	if x != nil && x.WideTables != nil {
 		return *x.WideTables
+	}
+	return false
+}
+
+func (x *UpdateSettingsRequest) GetInlineComments() bool {
+	if x != nil && x.InlineComments != nil {
+		return *x.InlineComments
 	}
 	return false
 }
@@ -4772,7 +4788,7 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\x0eDirectoryError\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"\x14\n" +
-	"\x12GetSettingsRequest\"\xb1\x04\n" +
+	"\x12GetSettingsRequest\"\xf3\x04\n" +
 	"\bSettings\x12\x19\n" +
 	"\x05theme\x18\x01 \x01(\tH\x00R\x05theme\x88\x01\x01\x12 \n" +
 	"\tcode_wrap\x18\x02 \x01(\tH\x01R\bcodeWrap\x88\x01\x01\x12\x1d\n" +
@@ -4788,14 +4804,16 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	" \x01(\bH\x04R\n" +
 	"wideLayout\x88\x01\x01\x12$\n" +
 	"\vwide_tables\x18\v \x01(\bH\x05R\n" +
-	"wideTables\x88\x01\x01B\b\n" +
+	"wideTables\x88\x01\x01\x12,\n" +
+	"\x0finline_comments\x18\f \x01(\bH\x06R\x0einlineComments\x88\x01\x01B\b\n" +
 	"\x06_themeB\f\n" +
 	"\n" +
 	"_code_wrapB\x15\n" +
 	"\x13_show_html_commentsB\x1c\n" +
 	"\x1a_show_highlight_boundariesB\x0e\n" +
 	"\f_wide_layoutB\x0e\n" +
-	"\f_wide_tables\"\x9c\x04\n" +
+	"\f_wide_tablesB\x12\n" +
+	"\x10_inline_comments\"\xde\x04\n" +
 	"\x15UpdateSettingsRequest\x12\x14\n" +
 	"\x05theme\x18\x01 \x01(\tR\x05theme\x12\x1b\n" +
 	"\tcode_wrap\x18\x02 \x01(\tR\bcodeWrap\x12\x1d\n" +
@@ -4811,11 +4829,13 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	" \x01(\bH\x02R\n" +
 	"wideLayout\x88\x01\x01\x12$\n" +
 	"\vwide_tables\x18\v \x01(\bH\x03R\n" +
-	"wideTables\x88\x01\x01B\x15\n" +
+	"wideTables\x88\x01\x01\x12,\n" +
+	"\x0finline_comments\x18\f \x01(\bH\x04R\x0einlineComments\x88\x01\x01B\x15\n" +
 	"\x13_show_html_commentsB\x1c\n" +
 	"\x1a_show_highlight_boundariesB\x0e\n" +
 	"\f_wide_layoutB\x0e\n" +
-	"\f_wide_tables\"\x19\n" +
+	"\f_wide_tablesB\x12\n" +
+	"\x10_inline_comments\"\x19\n" +
 	"\x17GetGitHubAccountRequest\"\xa2\x01\n" +
 	"\x18GetGitHubAccountResponse\x12\x0e\n" +
 	"\x02ok\x18\x01 \x01(\bR\x02ok\x12?\n" +

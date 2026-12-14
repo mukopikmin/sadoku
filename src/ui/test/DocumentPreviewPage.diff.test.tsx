@@ -84,6 +84,7 @@ const page = (
       showHtmlComments: true,
       wideLayout: false,
       wideTables: false,
+      inlineComments: false,
       theme: "light",
     }}
     staleCommentCount={0}
@@ -106,7 +107,7 @@ describe("document changes option", () => {
       name: "Next comment location",
     });
     expect(
-      within(screen.getByRole("group", { name: "Removed content" })).getByText(
+      within(screen.getByRole("complementary", { name: "Comments" })).getByText(
         "Deleted text review",
       ),
     ).not.toBeNull();
@@ -127,8 +128,14 @@ describe("document changes option", () => {
     const target = container.querySelector<HTMLElement>(
       "[data-comment-navigation-current]",
     );
-    expect(target?.textContent).toContain("Deleted text review");
-    expect(target?.scrollIntoView).toHaveBeenCalledOnce();
+    expect(
+      document.getElementById(target?.getAttribute("aria-controls") ?? "")
+        ?.textContent,
+    ).toContain("Deleted text review");
+    expect(target?.scrollIntoView).toHaveBeenCalledWith({
+      block: "start",
+      behavior: "instant",
+    });
     expect(next.hasAttribute("disabled")).toBe(true);
     expect(
       screen
@@ -151,6 +158,20 @@ describe("document changes option", () => {
     expect(
       screen.queryByRole("group", { name: "Comment navigation" }),
     ).toBeNull();
+  });
+
+  it("passes stale comments to the removed content when changes are shown", () => {
+    render(page("Old text"));
+    expect(screen.queryByText("Deleted text review")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Changes since previous snapshot" }),
+    );
+    expect(
+      within(screen.getByRole("complementary", { name: "Comments" })).getByText(
+        "Deleted text review",
+      ),
+    ).not.toBeNull();
+    expect(screen.queryByText("Resolved review")).toBeNull();
   });
 
   it("toggles the rendered diff and line counts from the document action bar", () => {

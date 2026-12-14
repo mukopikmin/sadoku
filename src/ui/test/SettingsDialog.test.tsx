@@ -40,6 +40,7 @@ it("closes statistics when settings closes and keeps it closed on reopening", as
     onThemeModeChange: vi.fn(),
     onWideLayoutChange: vi.fn(),
     onWideTablesChange: vi.fn(),
+    onInlineCommentsChange: vi.fn(),
     open: true,
     settingsState: {
       status: "ready",
@@ -55,6 +56,7 @@ it("closes statistics when settings closes and keeps it closed on reopening", as
         theme: "light",
         wideLayout: false,
         wideTables: false,
+        inlineComments: false,
       },
     },
   };
