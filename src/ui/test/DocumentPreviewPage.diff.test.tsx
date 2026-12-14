@@ -11,29 +11,36 @@ import {
   within,
 } from "./testUtils";
 
+const patchDocumentId = 3;
+const diff = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-old\n+new";
+const patchMarkdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`diff\n-before\n+after\n\`\`\``;
+
 vi.mock("../markdown/mermaid", () => ({
   initializeMermaid: vi.fn(async () => {}),
 }));
 vi.mock("../hooks/useComments", () => ({
-  useCommentsQuery: () => ({
+  useCommentsQuery: (documentId?: number) => ({
     data: {
-      comments: [
-        createComment({
-          state: "stale",
-          startLine: 1,
-          endLine: 1,
-          sourceText: "Old text",
-          body: "Deleted text review",
-        }),
-        createComment({
-          id: 2,
-          state: "resolved",
-          startLine: 1,
-          endLine: 1,
-          sourceText: "Old text",
-          body: "Resolved review",
-        }),
-      ],
+      comments:
+        documentId === patchDocumentId
+          ? [createComment({ body: patchMarkdown })]
+          : [
+              createComment({
+                state: "stale",
+                startLine: 1,
+                endLine: 1,
+                sourceText: "Old text",
+                body: "Deleted text review",
+              }),
+              createComment({
+                id: 2,
+                state: "resolved",
+                startLine: 1,
+                endLine: 1,
+                sourceText: "Old text",
+                body: "Resolved review",
+              }),
+            ],
     },
   }),
   useCommentActions: () => createCommentActions(),
@@ -56,6 +63,7 @@ const page = (
   view: "preview" | "comments" = "preview",
   markdown = "New text",
   canRestore = false,
+  documentId = 1,
 ) => (
   <DocumentPreviewPage
     document={{
@@ -67,7 +75,7 @@ const page = (
       title: "doc.md",
       tags: [],
     }}
-    documentId={1}
+    documentId={documentId}
     documentNavigationInHeader={false}
     memoryCount={0}
     onChangeView={() => {}}
@@ -97,9 +105,6 @@ const page = (
 );
 
 describe("applying unified diffs", () => {
-  const diff = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-old\n+new";
-  const markdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`diff\n-before\n+after\n\`\`\``;
-
   afterEach(() => vi.unstubAllGlobals());
 
   it("reports a conflict and applies the original code block on retry", async () => {
@@ -122,7 +127,7 @@ describe("applying unified diffs", () => {
       },
     );
 
-    render(page(undefined, "preview", markdown, true));
+    render(page(undefined, "comments", "New text", true, patchDocumentId));
     fireEvent.click(screen.getByRole("button", { name: "Apply patch" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "The patch does not match the file.",
@@ -130,18 +135,17 @@ describe("applying unified diffs", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apply patch" }));
     expect(await screen.findByText("Applied to app.txt")).not.toBeNull();
     expect(requests).toEqual([
-      { documentId: "1", diff },
-      { documentId: "1", diff },
+      { documentId: String(patchDocumentId), diff },
+      { documentId: String(patchDocumentId), diff },
     ]);
   });
 
-  it("keeps patches read-only in remote previews and removed Markdown", () => {
-    const { rerender } = render(page(undefined, "preview", markdown));
-    expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
-    rerender(page(markdown, "preview", "New text", true));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Changes since previous snapshot" }),
+  it("keeps patches read-only in the document body and remote comments", () => {
+    const { rerender } = render(
+      page(undefined, "preview", patchMarkdown, true),
     );
+    expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
+    rerender(page(undefined, "comments", "New text", false, patchDocumentId));
     expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
   });
 });

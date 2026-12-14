@@ -74,6 +74,8 @@ export const DocumentPreviewPage = ({
     document.previousMarkdown,
   );
   const changes = diff.state.status === "on" ? diff.state.changes : undefined;
+  const patchDocumentId =
+    document.canRestore && !document.deleted ? documentId : undefined;
   const documentPath =
     selectedDocument?.relativePath ?? document.fileUrl ?? document.title;
   return (
@@ -155,13 +157,7 @@ export const DocumentPreviewPage = ({
             </Text>
           )}
           <Box className="document-preview-content" ref={previewRef}>
-            <DiffApplyContext.Provider
-              value={
-                document.canRestore && !document.deleted
-                  ? documentId
-                  : undefined
-              }
-            >
+            <DiffApplyContext.Provider value={patchDocumentId}>
               <MarkdownPreviewPage
                 linkedCommentId={linkedCommentId}
                 inlineComments={settings.inlineComments}
@@ -192,11 +188,13 @@ export const DocumentPreviewPage = ({
           />
         </>
       ) : (
-        <CommentListPage
-          documentId={documentId}
-          documentDeleted={document.deleted}
-          onOpenComment={onOpenComment}
-        />
+        <DiffApplyContext.Provider value={patchDocumentId}>
+          <CommentListPage
+            documentId={documentId}
+            documentDeleted={document.deleted}
+            onOpenComment={onOpenComment}
+          />
+        </DiffApplyContext.Provider>
       )}
     </Container>
   );

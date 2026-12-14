@@ -121,7 +121,7 @@ const createCommentablePre = () => {
     const context = useCommentRenderingContext();
     const ancestorSourceLines = useContext(SourceLineContext);
     const sourceRange = getSourceRange({ node });
-    const element = renderMarkdownPre(elementProps, children, true);
+    const element = renderMarkdownPre(elementProps, children);
     if (!sourceRange || ancestorSourceLines.has(sourceRange.startLine)) {
       return element;
     }
