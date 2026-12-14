@@ -45,6 +45,7 @@ type Input struct {
 	Filename          string            `json:"filename"`
 	Title             string            `json:"title"`
 	ExpectedMarkdown  *string           `json:"expectedMarkdown"`
+	Diff              string            `json:"diff"`
 	Content           string            `json:"content"`
 	Name              string            `json:"name"`
 	BackgroundColor   string            `json:"backgroundColor"`
@@ -294,6 +295,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 		return r.Revision(ctx, id, int64(in.RevisionID))
 	case "RestoreDocumentRevision":
 		return struct{}{}, s.restore(ctx, doc, in)
+	case "ApplyFileDiff":
+		return s.applyFileDiff(doc, in.Diff)
 	case "ReplaceDocumentTags":
 		if len(in.Tags) > 20 {
 			return nil, u.Fail("invalid_argument", "A document can have at most 20 tags.")

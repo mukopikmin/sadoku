@@ -4,6 +4,7 @@ import { Children, isValidElement } from "react";
 import type React from "react";
 import { MermaidDiagram } from "../MermaidDiagram";
 import { MarkdownCodeBlock } from "../MarkdownCodeBlock";
+import { DiffApplyAction } from "../DiffApplyAction";
 import type {
   MarkdownComponentProps,
   MarkdownElementProps,
@@ -121,6 +122,7 @@ const getMermaidCodeText = (children: React.ReactNode): string | undefined => {
 export const renderMarkdownPre = (
   elementProps: Omit<MarkdownElementProps, "children">,
   children: React.ReactNode,
+  allowDiffApply = false,
 ) => {
   const mermaidCode = getMermaidCodeText(children);
   if (mermaidCode !== undefined) {
@@ -129,11 +131,12 @@ export const renderMarkdownPre = (
 
   const language = getCodeBlockLanguage(children);
   const label = getCodeBlockLabel(children, language);
+  const code = getCodeBlockText(children).replace(/\n$/, "");
 
   return (
     <Box py="2">
       <MarkdownCodeBlock
-        code={getCodeBlockText(children).replace(/\n$/, "")}
+        code={code}
         language={language ?? "plaintext"}
         borderColor="border.muted"
         borderRadius="sm"
@@ -151,6 +154,9 @@ export const renderMarkdownPre = (
               )}
               {label}
             </ChakraCodeBlock.Title>
+            {allowDiffApply && label === "Diff" && (
+              <DiffApplyAction key={code} diff={code} />
+            )}
           </ChakraCodeBlock.Header>
         )}
         <ChakraCodeBlock.Content>
@@ -174,3 +180,9 @@ export const MarkdownPre = ({
   node: _node,
   ...props
 }: MarkdownComponentProps<"pre">) => renderMarkdownPre(props, children);
+
+export const PatchableMarkdownPre = ({
+  children,
+  node: _node,
+  ...props
+}: MarkdownComponentProps<"pre">) => renderMarkdownPre(props, children, true);

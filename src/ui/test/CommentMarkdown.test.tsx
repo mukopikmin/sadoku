@@ -4,6 +4,7 @@ import { CommentMarkdown } from "../components/comments/CommentMarkdown";
 import { CommentSourceMarkdown } from "../components/comments/CommentSourceMarkdown";
 import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
 import { initializeMermaid } from "../markdown/mermaid";
+import { DiffApplyContext } from "../markdown/DiffApplyAction";
 
 vi.mock("../markdown/mermaid", () => ({
   initializeMermaid: vi.fn(async () => {}),
@@ -27,6 +28,22 @@ const callbacks = {
 };
 
 describe("CommentMarkdown", () => {
+  it("offers to apply unified diffs in local comments", () => {
+    const diff = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-old\n+new";
+    const markdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`suggest\n${diff}\n\`\`\``;
+    const { rerender } = render(<CommentMarkdown>{markdown}</CommentMarkdown>);
+    expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
+
+    rerender(
+      <DiffApplyContext.Provider value={1}>
+        <CommentMarkdown>{markdown}</CommentMarkdown>
+      </DiffApplyContext.Provider>,
+    );
+    expect(screen.getAllByRole("button", { name: "Apply patch" })).toHaveLength(
+      1,
+    );
+  });
+
   it.each(["\n", "\r\n"])(
     "renders single %j newlines as line breaks",
     (newline) => {

@@ -96,6 +96,14 @@ func (s *Service) GetDocumentRevision(ctx context.Context, req *connect.Request[
 	res.Header().Set("Cache-Control", "no-store")
 	return res, nil
 }
+func (s *Service) ApplyFileDiff(ctx context.Context, req *connect.Request[pb.ApplyFileDiffRequest]) (*connect.Response[pb.ApplyFileDiffResponse], error) {
+	out := new(pb.ApplyFileDiffResponse)
+	if err := invoke(ctx, s, "ApplyFileDiff", req.Msg, out); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (s *Service) RestoreDocumentRevision(ctx context.Context, req *connect.Request[pb.RestoreDocumentRevisionRequest]) (*connect.Response[pb.RestoreDocumentRevisionResponse], error) {
 	out := new(pb.RestoreDocumentRevisionResponse)
 	if err := invoke(ctx, s, "RestoreDocumentRevision", req.Msg, out); err != nil {

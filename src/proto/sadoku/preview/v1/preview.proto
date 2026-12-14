@@ -41,6 +41,7 @@ service PreviewService {
   rpc UpdateReply(UpdateReplyRequest) returns (Comment);
   rpc DeleteReply(DeleteReplyRequest) returns (DeleteReplyResponse);
   rpc ExportCommentToGitHub(ExportCommentToGitHubRequest) returns (ExportCommentToGitHubResponse);
+  rpc ApplyFileDiff(ApplyFileDiffRequest) returns (ApplyFileDiffResponse);
 }
 
 message GetSessionRequest {}
@@ -301,3 +302,9 @@ message ExportCommentToGitHubRequest {
   uint32 end_line = 8;
 }
 message ExportCommentToGitHubResponse { string url = 1; string state = 2; }
+
+message ApplyFileDiffRequest {
+  uint64 document_id = 1;
+  string diff = 2;
+}
+message ApplyFileDiffResponse { string relative_path = 1; }

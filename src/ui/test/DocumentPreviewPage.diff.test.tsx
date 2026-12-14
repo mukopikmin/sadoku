@@ -54,12 +54,15 @@ afterEach(() => {
 const page = (
   previousMarkdown?: string,
   view: "preview" | "comments" = "preview",
+  markdown = "New text",
+  canRestore = false,
 ) => (
   <DocumentPreviewPage
     document={{
+      canRestore,
       deleted: false,
       fileUrl: "file:///doc.md",
-      markdown: "New text",
+      markdown,
       previousMarkdown,
       title: "doc.md",
       tags: [],
@@ -89,6 +92,56 @@ const page = (
     view={view}
   />
 );
+
+describe("applying unified diffs", () => {
+  const diff = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-old\n+new";
+  const markdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`diff\n-before\n+after\n\`\`\``;
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reports a conflict and applies the original code block on retry", async () => {
+    const requests: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        expect(new URL(request.url).pathname).toBe(
+          "/sadoku.preview.v1.PreviewService/ApplyFileDiff",
+        );
+        requests.push(await request.json());
+        if (requests.length === 1) {
+          return Response.json(
+            { code: "aborted", message: "The patch does not match the file." },
+            { status: 409 },
+          );
+        }
+        return Response.json({ relativePath: "app.txt" });
+      },
+    );
+
+    render(page(undefined, "preview", markdown, true));
+    fireEvent.click(screen.getByRole("button", { name: "Apply patch" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "The patch does not match the file.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Apply patch" }));
+    expect(await screen.findByText("Applied to app.txt")).not.toBeNull();
+    expect(requests).toEqual([
+      { documentId: "1", diff },
+      { documentId: "1", diff },
+    ]);
+  });
+
+  it("keeps patches read-only in remote previews and removed Markdown", () => {
+    const { rerender } = render(page(undefined, "preview", markdown));
+    expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
+    rerender(page(markdown, "preview", "New text", true));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Changes since previous snapshot" }),
+    );
+    expect(screen.queryByRole("button", { name: "Apply patch" })).toBeNull();
+  });
+});
 
 describe("document changes option", () => {
   it("navigates visible deleted comments and removes navigation in the comment view", async () => {

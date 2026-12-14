@@ -12,6 +12,7 @@ import type { DocumentSummary, PreviewDocument } from "../models/document";
 import type { ResolvedPreviewSettings } from "../models/theme";
 import type { PreviewView } from "../models/previewView";
 import { useCommentNavigation } from "../hooks/useCommentNavigation";
+import { DiffApplyContext } from "../markdown/DiffApplyAction";
 
 type Props = {
   document: PreviewDocument;
@@ -140,27 +141,35 @@ export const DocumentPreviewPage = ({
           {changes.previous.size} lines
         </Text>
       )}
-      {view === "preview" ? (
-        <Box className="document-preview-content" ref={previewRef}>
-          <MarkdownPreviewPage
+      <DiffApplyContext.Provider
+        value={
+          document.canRestore && !document.deleted ? documentId : undefined
+        }
+      >
+        {view === "preview" ? (
+          <Box className="document-preview-content" ref={previewRef}>
+            <MarkdownPreviewPage
+              documentId={documentId}
+              documentPath={documentPath}
+              key={`${documentId}-${settings.theme}-${settings.fontScale}`}
+              markdown={document.markdown}
+              previousMarkdown={
+                diff.state.status === "on"
+                  ? document.previousMarkdown
+                  : undefined
+              }
+              showHtmlComments={showHtmlComments}
+              theme={settings.theme === "dark" ? "dark" : "default"}
+            />
+          </Box>
+        ) : (
+          <CommentListPage
             documentId={documentId}
-            documentPath={documentPath}
-            key={`${documentId}-${settings.theme}-${settings.fontScale}`}
-            markdown={document.markdown}
-            previousMarkdown={
-              diff.state.status === "on" ? document.previousMarkdown : undefined
-            }
-            showHtmlComments={showHtmlComments}
-            theme={settings.theme === "dark" ? "dark" : "default"}
+            documentDeleted={document.deleted}
+            onOpenComment={onOpenComment}
           />
-        </Box>
-      ) : (
-        <CommentListPage
-          documentId={documentId}
-          documentDeleted={document.deleted}
-          onOpenComment={onOpenComment}
-        />
-      )}
+        )}
+      </DiffApplyContext.Provider>
       <DocumentActionBar
         commentNavigation={view === "preview" ? commentNavigation : undefined}
         markdown={document.markdown}

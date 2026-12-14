@@ -79,6 +79,9 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 		case "GetTableLayouts", "UpdateTableLayout":
 			// New RPCs are covered by TestTableLayoutWorkflowAcrossClientsAndEdits.
 			continue
+		case "ApplyFileDiff":
+			// This RPC was added after the capture and is covered by TestApplyFileDiff.
+			continue
 		}
 		if !covered[string(methods.Get(i).Name())] {
 			t.Errorf("missing legacy RPC transcript: %s", methods.Get(i).Name())

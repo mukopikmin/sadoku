@@ -9,6 +9,12 @@ import {
 import { useMermaidRendering } from "../../markdown/useMermaidRendering";
 import { remarkSuggestions } from "../../markdown/remarkSuggestions";
 import { remarkCommentBreaks } from "../../markdown/remarkCommentBreaks";
+import { PatchableMarkdownPre } from "../../markdown/renderers/pre";
+
+const commentMarkdownComponents = {
+  ...sharedMarkdownComponents,
+  pre: PatchableMarkdownPre,
+};
 
 export type CommentMarkdownProps = {
   children: string;
@@ -30,7 +36,7 @@ export const CommentMarkdown = ({
       ref={containerRef}
     >
       <ReactMarkdown
-        components={sharedMarkdownComponents}
+        components={commentMarkdownComponents}
         rehypePlugins={sharedMarkdownRehypePlugins}
         remarkPlugins={[
           ...sharedMarkdownRemarkPlugins,
