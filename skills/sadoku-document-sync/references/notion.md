@@ -2,11 +2,10 @@
 
 Use the connected Notion tools. Before a content write, read
 `notion://docs/notion-flavored-markdown-spec` using Notion fetch or the Notion MCP
-resource interface. Fetch the destination and resolve the canonical page ID from
-its URL or response. Normalize UUIDs to lowercase hyphenated form. Use a normal
-parent page ID as the new target's parent key. For an explicitly chosen private
-draft, use `draft:<stable-workspace-id>` as the parent key and select the
-matching connection on each run. Creation in a database needs a separate
+resource interface. Fetch the destination and resolve the page ID from its URL
+or response for use in Notion tool calls. Save the canonical page URL returned by
+Notion in Sadoku. For creation, resolve the parent page or the intended workspace
+for an explicitly chosen private draft. Creation in a database needs a separate
 procedure for the data source and its properties.
 
 1. Convert the source into supported Notion-flavored Markdown while preserving
@@ -16,8 +15,8 @@ procedure for the data source and its properties.
    and preserve existing page properties.
 2. For a new page, use `create_pages` with the converted body in `content`
    and the resolved parent `page_id` or `creation_mode: draft`. In sync mode,
-   use the unique temporary title. Poll any returned task ID with
-   `get_async_task`. If the fetched page is empty while the request supplied a
+   use a unique temporary title with a random suffix. Poll any returned task ID
+   with `get_async_task`. If the fetched page is empty while the request supplied a
    nonempty body, retry the read within the tool's time budget. Report an
    unverified outcome if the body fails to appear. Use reads for this check
    and reserve the existing-page edit path for a separate, authorized update.
@@ -112,10 +111,14 @@ previous sync record. A whole-page replacement is subject to the same check.
 
 ## Recover and finalize a created page
 
-Check the original async task ID, if available, before searching or retrying.
-If it returns no page ID, search within the intended workspace for the temporary
-title from the create request. Fetch candidates to verify the exact title and
-direct parent or private draft location. After saving the verified sync record,
-use `update_page` with `command: update_properties` to set the regular page's
-`title` to the intended title while its current title still matches the
-temporary one.
+Keep the async task ID or page ID from the create response. Check the original
+async task ID, if available, before searching or retrying. If it returns no
+page ID, search within the intended workspace for the temporary title from the
+create request. Fetch candidates to verify the exact title and direct parent or
+private draft location. A search with no match can reflect delayed indexing.
+
+After saving the verified sync record, including on a repeat run, use
+`update_page` with `command: update_properties` to set the `title` to the
+intended title while its current title still matches the temporary one from
+the original create. Preserve and report a title edited independently. On an
+uncertain rename response, read the current title.
