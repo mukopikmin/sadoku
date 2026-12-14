@@ -60,7 +60,7 @@ const openReplyMenu = async () => {
 };
 
 describe("ReplyItem", () => {
-  it("renders an accessible reply card with safe Markdown and bot badges", async () => {
+  it("renders an accessible reply card with safe Markdown and a review request from a bot", async () => {
     const { container } = render(
       <ReplyItemHarness
         reply={createCommentReply({
@@ -73,7 +73,11 @@ describe("ReplyItem", () => {
 
     const card = screen.getByRole("article", { name: "Reply" });
     expect(within(card).queryByText("Reply")).toBeNull();
-    expect(within(card).getByText("Bot")).not.toBeNull();
+    const bot = within(card).getByText("Bot");
+    expect(
+      bot.parentElement?.querySelector('svg[aria-hidden="true"]'),
+    ).not.toBeNull();
+    expect(card.querySelector("time")).toBeNull();
     expect(within(card).getByText("Review requested")).not.toBeNull();
     expect(
       within(card)

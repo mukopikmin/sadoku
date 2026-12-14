@@ -29,6 +29,7 @@ export type SettingsDialogProps = {
   onThemeModeChange: (value: ThemeMode) => void;
   onWideLayoutChange: (value: boolean) => void;
   onWideTablesChange: (value: boolean) => void;
+  onInlineCommentsChange: (value: boolean) => void;
   open: boolean;
   settingsState: PreviewSettingsState;
 };
@@ -102,6 +103,8 @@ export const SettingsDialog = ({
                   themeMode={settings.theme}
                   wideLayout={settings.wideLayout}
                   wideTables={settings.wideTables}
+                  inlineComments={settings.inlineComments}
+                  onInlineCommentsChange={actions.onInlineCommentsChange}
                 />
                 <DirectoryDiscoverySettings
                   excludedDirectories={settings.excludedDirectories}

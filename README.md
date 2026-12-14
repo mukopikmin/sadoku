@@ -45,13 +45,18 @@ Use `--no-open` to start without opening a browser, or `--port 4000` to choose
 the starting port. `--no-sync` disables automatic external updates. Use **Reload
 preview** in a document or **Reload document list** in the list to fetch updates
 manually. The server then runs until Ctrl+C.
-Run `sadoku --help` for all commands and options.
+Run `sadoku --help` to list commands and `sadoku start --help` for preview options.
 
 ### Review
 
 - Use the **+** button beside a document block to comment. Comments support
   Markdown and replies; discussions can be resolved and reopened. Use the up/down
   arrows in the bottom toolbar to move between visible comment locations.
+  Comments appear in the right margin when space is available. **Wide layout**
+  uses the full window for the document and comments. Select a comment icon
+  to find its card, or select the card’s line number to return to the passage.
+  When there is not enough room in the margin, comments appear below their
+  passages. Enable **Inline comments** in **Settings** to use that layout at any width.
 - **Documents** and **Comments** show how many threads are resolved and how many
   remain for each document. The **Comments** tab shows the remaining count.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
@@ -67,8 +72,8 @@ Run `sadoku --help` for all commands and options.
   See [GitHub export details](docs/github-comment-export.md) for limitations.
 
 Comments can also be managed from the terminal and coding agents. See
-[CLI and coding agents](docs/cli-and-agents.md) for commands and skills to initialize documents, post AI review comments,
-and act on human feedback.
+[CLI and coding agents](docs/cli-and-agents.md) for commands and skills to
+initialize documents, post AI review comments, and act on human feedback.
 
 ### Markdown
 
@@ -85,6 +90,9 @@ using paths relative to the document or the repository root.
 
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
+Web links have an external-link icon. Long URLs displayed as link text are
+shortened to fit while keeping the full hostname visible. Hover over a URL to
+see the full address, or use the browser’s link menu to copy it.
 Table columns can be resized by dragging or using the arrow keys on a focused
 header boundary. Widths are saved; use **Reset column widths** for automatic sizing.
 Tables fit the document column by default and scroll horizontally when they
@@ -137,12 +145,12 @@ the command stops and prints the error with the configuration file path.
 ## Development
 
 Requires GNU Make, Go 1.27.3 or later, Node.js matching
-[`src/proto/package.json`](src/proto/package.json), and a C compiler for SQLite (GCC and libc headers
-on Linux, Xcode Command Line Tools on macOS, or MinGW-w64 GCC on Windows).
+[`src/proto/package.json`](src/proto/package.json), and a C compiler for SQLite
+(GCC and libc headers on Linux, Xcode Command Line Tools on macOS, or MinGW-w64
+GCC on Windows).
 Make enables CGO for backend tasks.
 Lint checks also require the golangci-lint version pinned in
-[`.golangci-lint-version`](.golangci-lint-version); see
-[development details](docs/development.md) for installation.
+[`.golangci-lint-version`](.golangci-lint-version).
 
 ```sh
 make deps                       # install dependencies from lockfiles
@@ -155,6 +163,5 @@ make test                       # server, client, action, and proxy tests
 Build, server test, server lint, and vet targets build the client assets first.
 The resulting binary runs without Go or Node.js installed.
 
-See [development details](docs/development.md) for additional build targets,
-code generation, and release operations, and [AGENTS.md](AGENTS.md) for
-contribution and documentation rules.
+See [development details](docs/development.md) for lint setup, code generation,
+and operations guides, and [AGENTS.md](AGENTS.md) for contribution rules.

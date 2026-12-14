@@ -1115,6 +1115,7 @@ describe("App", () => {
     { label: "Show highlight boundaries", setting: "showHighlightBoundaries" },
     { label: "Wide layout", setting: "wideLayout" },
     { label: "Wide tables", setting: "wideTables" },
+    { label: "Inline comments", setting: "inlineComments" },
   ])(
     "defaults $label off and saves and restores the toggle",
     async ({ label, setting }) => {
@@ -1171,8 +1172,16 @@ describe("App", () => {
       const toggle = await screen.findByRole<HTMLInputElement>("checkbox", {
         name: label,
       });
+      const appliedSetting = () =>
+        setting === "inlineComments"
+          ? String(
+              document
+                .querySelector(".review-layout")
+                ?.hasAttribute("data-inline-comments"),
+            )
+          : document.documentElement.dataset[setting];
       expect(toggle.checked).toBe(false);
-      expect(document.documentElement.dataset[setting]).toBe("false");
+      expect(appliedSetting()).toBe("false");
       fireEvent.click(toggle);
       if (setting === "wideLayout") {
         await screen.findByText("Could not save settings");
@@ -1181,14 +1190,12 @@ describe("App", () => {
         fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       }
       await waitFor(() => expect(savedSettings[setting]).toBe(true));
-      expect(document.documentElement.dataset[setting]).toBe("true");
+      expect(appliedSetting()).toBe("true");
       app.unmount();
 
       render(<App />);
       await screen.findByText("Body");
-      await waitFor(() =>
-        expect(document.documentElement.dataset[setting]).toBe("true"),
-      );
+      await waitFor(() => expect(appliedSetting()).toBe("true"));
       fireEvent.click(
         await screen.findByRole("button", { name: "Open settings" }),
       );
@@ -1215,7 +1222,7 @@ describe("App", () => {
       }
       fireEvent.click(restored);
       await waitFor(() => expect(savedSettings[setting]).toBe(false));
-      expect(document.documentElement.dataset[setting]).toBe("false");
+      expect(appliedSetting()).toBe("false");
     },
   );
 
