@@ -1,7 +1,9 @@
-import { Button, Flex, Text } from "@chakra-ui/react";
+import { Flex, IconButton, Text } from "@chakra-ui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Check } from "lucide-react";
 import { createContext, useContext } from "react";
 import { applySuggestion } from "../api/suggestions";
+import { Tooltip } from "../components/ui/tooltip";
 import {
   documentCommentsQueryKey,
   previewDocumentsQueryKey,
@@ -61,17 +63,20 @@ const ApplyButton = ({
           Applied to {apply.data}
         </Text>
       ) : (
-        <Button
-          type="button"
-          size="xs"
-          variant="outline"
-          loading={apply.isPending}
-          disabled={apply.isPending}
-          loadingText="Applying suggestion"
-          onClick={() => apply.mutate()}
-        >
-          Apply suggestion
-        </Button>
+        <Tooltip content="Apply suggestion">
+          <IconButton
+            aria-busy={apply.isPending}
+            aria-label="Apply suggestion"
+            type="button"
+            size="xs"
+            variant="ghost"
+            loading={apply.isPending}
+            disabled={apply.isPending}
+            onClick={() => apply.mutate()}
+          >
+            <Check aria-hidden="true" />
+          </IconButton>
+        </Tooltip>
       )}
     </Flex>
   );
