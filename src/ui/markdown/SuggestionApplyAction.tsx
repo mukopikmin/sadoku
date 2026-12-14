@@ -1,4 +1,4 @@
-import { IconButton, Text } from "@chakra-ui/react";
+import { IconButton } from "@chakra-ui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { createContext, useContext, useState } from "react";
@@ -62,6 +62,15 @@ const ApplyButton = ({
         queryClient.invalidateQueries({ queryKey: documentCommentsQueryKey }),
       ]);
     },
+    onError: (error) => {
+      setConfirmOpen(false);
+      toaster.create({
+        title: "Could not apply suggestion",
+        description: error.message,
+        type: "error",
+        closable: true,
+      });
+    },
   });
   return (
     <>
@@ -95,11 +104,6 @@ const ApplyButton = ({
         {replacement === ""
           ? "This deletes the lines selected by the comment from the original file."
           : "This replaces the lines selected by the comment in the original file."}
-        {apply.isError && (
-          <Text as="span" display="block" role="alert" color="fg.error">
-            {apply.error.message}
-          </Text>
-        )}
       </ConfirmDialog>
     </>
   );

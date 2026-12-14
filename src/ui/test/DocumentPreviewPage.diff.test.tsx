@@ -124,7 +124,7 @@ describe("applying review suggestions", () => {
     ["comment", replacement],
     ["reply", "New reply"],
   ])(
-    "confirms the %s suggestion and lets the user retry a conflict",
+    "shows the %s suggestion outcome in a toast and confirms retries",
     async (where, text) => {
       const requests: unknown[] = [];
       vi.stubGlobal(
@@ -165,15 +165,23 @@ describe("applying review suggestions", () => {
       expect(requests).toEqual([]);
 
       fireEvent.click(button());
-      const confirmation = within(await dialog());
-      const confirm = () =>
-        confirmation.getByRole("button", { name: "Apply suggestion" });
+      const confirm = async () =>
+        within(await dialog()).getByRole("button", {
+          name: "Apply suggestion",
+        });
       expect(requests).toEqual([]);
-      fireEvent.click(confirm());
-      expect((await confirmation.findByRole("alert")).textContent).toContain(
-        "The commented text has changed.",
-      );
-      fireEvent.click(confirm());
+      fireEvent.click(await confirm());
+      expect(
+        await screen.findByText("Could not apply suggestion"),
+      ).not.toBeNull();
+      expect(
+        screen.getByText("The commented text has changed."),
+      ).not.toBeNull();
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(requests).toHaveLength(1);
+
+      fireEvent.click(button());
+      fireEvent.click(await confirm());
       expect(
         await screen.findByText("Updated doc.md and resolved the comment."),
       ).not.toBeNull();
