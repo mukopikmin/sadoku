@@ -15,11 +15,14 @@ application CI, preview builds, and nightly application releases. PR closure
 still triggers tag cleanup if application changes were reverted. Stable releases
 remain explicit. The [proxy deployment workflow](../.github/workflows/cloud_run_proxy.yml)
 runs for changes to `src/proxy/` or its deployment workflow on `main`, and can
-also be started manually on `main`.
+also be started manually on `main`. See [revision proxy setup](../src/proxy/README.md)
+for service configuration and manual deployment.
 
 Deployments use `--no-traffic`, preserving existing service traffic. URLs appear
 in the workflow summary and `cloud-run-preview` deployment environment. PR
 builds create or update one bot comment containing the URL, commit, and run link.
+When a PR is merged or closed, the workflow removes the URL from that comment
+and keeps the commit and deployment logs link.
 Main deployments do not post PR comments.
 
 Preview URLs use the proxy's `PUBLIC_ORIGIN` and `/revisions/<tag>/` route,

@@ -149,6 +149,9 @@ const (
 	// PreviewServiceApplyFileDiffProcedure is the fully-qualified name of the PreviewService's
 	// ApplyFileDiff RPC.
 	PreviewServiceApplyFileDiffProcedure = "/sadoku.preview.v1.PreviewService/ApplyFileDiff"
+	// PreviewServiceReloadDocumentsProcedure is the fully-qualified name of the PreviewService's
+	// ReloadDocuments RPC.
+	PreviewServiceReloadDocumentsProcedure = "/sadoku.preview.v1.PreviewService/ReloadDocuments"
 )
 
 // PreviewServiceClient is a client for the sadoku.preview.v1.PreviewService service.
@@ -192,6 +195,7 @@ type PreviewServiceClient interface {
 	DeleteReply(context.Context, *connect.Request[v1.DeleteReplyRequest]) (*connect.Response[v1.DeleteReplyResponse], error)
 	ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error)
 	ApplyFileDiff(context.Context, *connect.Request[v1.ApplyFileDiffRequest]) (*connect.Response[v1.ApplyFileDiffResponse], error)
+	ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error)
 }
 
 // NewPreviewServiceClient constructs a client for the sadoku.preview.v1.PreviewService service. By
@@ -439,6 +443,12 @@ func NewPreviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(previewServiceMethods.ByName("ApplyFileDiff")),
 			connect.WithClientOptions(opts...),
 		),
+		reloadDocuments: connect.NewClient[v1.ReloadDocumentsRequest, v1.ReloadDocumentsResponse](
+			httpClient,
+			baseURL+PreviewServiceReloadDocumentsProcedure,
+			connect.WithSchema(previewServiceMethods.ByName("ReloadDocuments")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -483,6 +493,7 @@ type previewServiceClient struct {
 	deleteReply             *connect.Client[v1.DeleteReplyRequest, v1.DeleteReplyResponse]
 	exportCommentToGitHub   *connect.Client[v1.ExportCommentToGitHubRequest, v1.ExportCommentToGitHubResponse]
 	applyFileDiff           *connect.Client[v1.ApplyFileDiffRequest, v1.ApplyFileDiffResponse]
+	reloadDocuments         *connect.Client[v1.ReloadDocumentsRequest, v1.ReloadDocumentsResponse]
 }
 
 // GetSession calls sadoku.preview.v1.PreviewService.GetSession.
@@ -680,6 +691,11 @@ func (c *previewServiceClient) ApplyFileDiff(ctx context.Context, req *connect.R
 	return c.applyFileDiff.CallUnary(ctx, req)
 }
 
+// ReloadDocuments calls sadoku.preview.v1.PreviewService.ReloadDocuments.
+func (c *previewServiceClient) ReloadDocuments(ctx context.Context, req *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error) {
+	return c.reloadDocuments.CallUnary(ctx, req)
+}
+
 // PreviewServiceHandler is an implementation of the sadoku.preview.v1.PreviewService service.
 type PreviewServiceHandler interface {
 	GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.GetSessionResponse], error)
@@ -721,6 +737,7 @@ type PreviewServiceHandler interface {
 	DeleteReply(context.Context, *connect.Request[v1.DeleteReplyRequest]) (*connect.Response[v1.DeleteReplyResponse], error)
 	ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error)
 	ApplyFileDiff(context.Context, *connect.Request[v1.ApplyFileDiffRequest]) (*connect.Response[v1.ApplyFileDiffResponse], error)
+	ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error)
 }
 
 // NewPreviewServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -964,6 +981,12 @@ func NewPreviewServiceHandler(svc PreviewServiceHandler, opts ...connect.Handler
 		connect.WithSchema(previewServiceMethods.ByName("ApplyFileDiff")),
 		connect.WithHandlerOptions(opts...),
 	)
+	previewServiceReloadDocumentsHandler := connect.NewUnaryHandler(
+		PreviewServiceReloadDocumentsProcedure,
+		svc.ReloadDocuments,
+		connect.WithSchema(previewServiceMethods.ByName("ReloadDocuments")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/sadoku.preview.v1.PreviewService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PreviewServiceGetSessionProcedure:
@@ -1044,6 +1067,8 @@ func NewPreviewServiceHandler(svc PreviewServiceHandler, opts ...connect.Handler
 			previewServiceExportCommentToGitHubHandler.ServeHTTP(w, r)
 		case PreviewServiceApplyFileDiffProcedure:
 			previewServiceApplyFileDiffHandler.ServeHTTP(w, r)
+		case PreviewServiceReloadDocumentsProcedure:
+			previewServiceReloadDocumentsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1207,4 +1232,8 @@ func (UnimplementedPreviewServiceHandler) ExportCommentToGitHub(context.Context,
 
 func (UnimplementedPreviewServiceHandler) ApplyFileDiff(context.Context, *connect.Request[v1.ApplyFileDiffRequest]) (*connect.Response[v1.ApplyFileDiffResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.ApplyFileDiff is not implemented"))
+}
+
+func (UnimplementedPreviewServiceHandler) ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.ReloadDocuments is not implemented"))
 }

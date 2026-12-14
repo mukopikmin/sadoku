@@ -11,9 +11,10 @@ export const documentRevisionQueryKey = (
   documentId: number,
   revisionId?: number,
 ) => ["document-revision", documentId, revisionId] as const;
-export const documentCommentsQueryKey = ["comments"] as const;
+export const allCommentsQueryKey = ["comments"] as const;
+export const documentCommentsQueryKey = allCommentsQueryKey;
 export const commentsQueryKey = (documentId?: number) =>
-  [...documentCommentsQueryKey, documentId] as const;
+  [...allCommentsQueryKey, documentId] as const;
 export const tableLayoutsQueryKey = (
   documentId: number | undefined,
   markdown: string,

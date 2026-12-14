@@ -68,7 +68,7 @@ jobs:
           fi
 
       - name: Setup Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: src/server/go.mod
           # Native release builds must not share a snapshot with Vet or generators.
@@ -100,15 +100,25 @@ jobs:
           make dist VERSION="${VERSION}" BINARY_VERSION="${BINARY_VERSION}"
           TARGET="${TARGET}"
 
+      - name: Extract Windows archive for smoke test
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = @(Get-ChildItem -Path 'dist/*.zip' -File)
+          if ($archive.Count -ne 1) {
+            throw 'Expected exactly one Windows ZIP archive in dist.'
+          }
+          $packageDir = Join-Path $env:RUNNER_TEMP 'sadoku-package'
+          Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath $packageDir
+
       - name: Smoke test packaged SQLite
         run: |
           set -euo pipefail
           package_dir="${RUNNER_TEMP}/sadoku-package"
-          mkdir "${package_dir}"
           if [[ "${RUNNER_OS}" == Windows ]]; then
-            unzip -q dist/*.zip -d "${package_dir}"
             binary="$(find "${package_dir}" -name sadoku.exe -type f)"
           else
+            mkdir "${package_dir}"
             tar -xzf dist/*.tar.gz -C "${package_dir}"
             binary="$(find "${package_dir}" -name sadoku -type f)"
           fi

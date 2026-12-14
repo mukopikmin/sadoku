@@ -6,6 +6,15 @@ source document. Comments are saved locally.
 
 ## Install
 
+**mise (Linux x64 / macOS arm64 / Windows x64)**
+
+```sh
+mise use -g github:mukopikmin/sadoku
+mise exec -- sadoku --version
+```
+
+Update with `mise upgrade github:mukopikmin/sadoku`.
+
 **Linux x64 / macOS arm64:**
 
 ```sh
@@ -18,8 +27,9 @@ curl -fsSL https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/inst
 irm https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/install.ps1 | iex
 ```
 
-On Linux and macOS, make sure `$HOME/.local/bin` is on `PATH`.
-Update with `sadoku update`.
+The Linux and macOS install script places `sadoku` in `$HOME/.local/bin`.
+Make sure that directory is on `PATH`. For script installations, update with
+`sadoku update`.
 
 ## Usage
 
@@ -32,51 +42,76 @@ sadoku start https://github.com/<owner>/<repo>/pull/<number>
 
 Sadoku opens your browser at `127.0.0.1:3334` (or the next available port).
 Use `--no-open` to start without opening a browser, or `--port 4000` to choose
-the starting port. `--no-sync` disables automatic external updates; use **Reload
-preview** to fetch updates manually. The server then runs until Ctrl+C.
-Run `sadoku --help` for all commands and options.
+the starting port. `--no-sync` disables automatic external updates. Use **Reload
+preview** in a document or **Reload document list** in the list to fetch updates
+manually. The server then runs until Ctrl+C.
+Run `sadoku --help` to list commands and `sadoku start --help` for preview options.
 
 ### Review
 
 - Use the **+** button beside a document block to comment. Comments support
   Markdown and replies; discussions can be resolved and reopened. Use the up/down
   arrows in the bottom toolbar to move between visible comment locations.
+  Comments appear in the right margin when space is available. **Wide layout**
+  uses the full window for the document and comments. Select a comment icon
+  to find its card, or select the card’s line number to return to the passage.
+  When there is not enough room in the margin, comments appear below their
+  passages. Enable **Inline comments** in **Settings** to use that layout at any width.
+- **Documents** and **Comments** show how many threads are resolved and how many
+  remain for each document. The **Comments** tab shows the remaining count.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. Remote documents are read-only.
-- Directory previews let you browse and create Markdown files. Discovery limits
-  can be changed in **Settings → Directory discovery**.
+- Directory previews let you browse and create Markdown files. Use **Search
+  documents** to filter by a title or a path relative to the preview root.
+  Search works alongside tag filters. Use **Reload document list** next to
+  **Documents** to detect files added, removed, or restored on disk. Discovery
+  limits can be changed in **Settings → Directory discovery**.
 - For GitHub PRs, install the [GitHub CLI](https://cli.github.com/) and run
   `gh auth login`. **Save to GitHub review** adds a comment to your pending review;
   finish or discard it on GitHub. Nothing is submitted automatically.
   See [GitHub export details](docs/github-comment-export.md) for limitations.
 
 Comments can also be managed from the terminal and coding agents. See
-[CLI and coding agents](docs/cli-and-agents.md) for commands and skills to initialize documents, post AI review comments,
-and act on human feedback.
+[CLI and coding agents](docs/cli-and-agents.md) for commands and skills to
+initialize documents, post AI review comments, and act on human feedback.
 
 ### Markdown
 
 Supports GitHub Flavored Markdown, including tables, task lists, and syntax
 highlighting, plus GitHub-style alerts (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`,
-and `CAUTION`) and Mermaid diagrams rendered offline. Table headers and body rows
-can be commented on individually or selected as a range. Raw HTML is escaped;
-footnotes, definition lists, and math/LaTeX are not supported.
+and `CAUTION`) and Mermaid diagrams rendered offline. You can comment on
+individual lines of quoted text, table headers, and table rows. Shift-click to
+select a range. Raw HTML is escaped; footnotes, definition lists, and math/LaTeX
+are not supported.
+The Raw Markdown dialog highlights the selected source.
+
+In GitHub PR previews, Markdown images can reference files in the PR's head commit
+using paths relative to the document or the repository root.
+
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
 In a local preview, **Apply patch** in a `diff` code block applies a unified
 diff to one existing UTF-8 text file. Use paths relative to the opened folder
 or to the Markdown file's parent folder when opening a single document. The
 patch must match the file at the specified lines.
+
+Web links have an external-link icon. Long URLs displayed as link text are
+shortened to fit while keeping the full hostname visible. Hover over a URL to
+see the full address, or use the browser’s link menu to copy it.
 Table columns can be resized by dragging or using the arrow keys on a focused
 header boundary. Widths are saved; use **Reset column widths** for automatic sizing.
-Standalone tables can extend past the text column and scroll horizontally when
-they exceed the available screen width.
+Tables fit the document column by default and scroll horizontally when they
+exceed the available width.
 Japanese fonts are bundled; see [font licenses](src/ui/public/fonts/noto-sans-jp/README.md).
 
 ### Settings and storage
 
-Appearance and review settings are available under **Settings**. Comments,
-instructions, memories, and table widths are saved in `sadoku.sqlite3` under:
+Appearance and review settings are available under **Settings**. Turn on
+**Wide layout** to use the available width throughout the preview. With
+**Wide layout** off, turn on **Wide tables** to let standalone tables extend
+past the text column.
+Comments, instructions, memories, and table widths are saved in
+`sadoku.sqlite3` under:
 
 - macOS: `~/Library/Application Support/sadoku/comments`
 - Linux: `$XDG_DATA_HOME/sadoku/comments` or `~/.local/share/sadoku/comments`
@@ -115,12 +150,12 @@ the command stops and prints the error with the configuration file path.
 ## Development
 
 Requires GNU Make, Go 1.27.3 or later, Node.js matching
-[`src/proto/package.json`](src/proto/package.json), and a C compiler for SQLite (GCC and libc headers
-on Linux, Xcode Command Line Tools on macOS, or MinGW-w64 GCC on Windows).
+[`src/proto/package.json`](src/proto/package.json), and a C compiler for SQLite
+(GCC and libc headers on Linux, Xcode Command Line Tools on macOS, or MinGW-w64
+GCC on Windows).
 Make enables CGO for backend tasks.
 Lint checks also require the golangci-lint version pinned in
-[`.golangci-lint-version`](.golangci-lint-version); see
-[development details](docs/development.md) for installation.
+[`.golangci-lint-version`](.golangci-lint-version).
 
 ```sh
 make deps                       # install dependencies from lockfiles
@@ -133,6 +168,5 @@ make test                       # server, client, action, and proxy tests
 Build, server test, server lint, and vet targets build the client assets first.
 The resulting binary runs without Go or Node.js installed.
 
-See [development details](docs/development.md) for additional build targets,
-code generation, and release operations, and [AGENTS.md](AGENTS.md) for
-contribution and documentation rules.
+See [development details](docs/development.md) for lint setup, code generation,
+and operations guides, and [AGENTS.md](AGENTS.md) for contribution rules.

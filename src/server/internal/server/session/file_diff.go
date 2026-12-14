@@ -9,12 +9,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/mukopikmin/sadoku/internal/server/model"
 	u "github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 const maxDiffTargetBytes = 32 << 20
 
-func (s *Session) applyFileDiff(doc u.Document, source string) (any, error) {
+func (s *Session) applyFileDiff(doc model.Document, source string) (any, error) {
 	_, _, remote := Source(s.Sources[doc.ID])
 	if remote || s.GitHub != nil || doc.Deleted {
 		return nil, u.Fail("failed_precondition", "Open a local document to apply a patch.")
