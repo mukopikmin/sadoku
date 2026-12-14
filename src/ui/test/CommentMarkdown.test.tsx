@@ -104,9 +104,9 @@ describe("CommentMarkdown", () => {
     render(
       <>
         <div data-testid="suggested-diff">
-          <CommentMarkdown sourceText={"Original\nUnchanged"}>
+          <CommentMarkdown sourceText={"設定 = 旧\n  共通: value"}>
             {
-              "Please revise this.\n\n```suggest\n<script>edited</script>\nUnchanged\n```\n\nThanks."
+              "Please revise this.\n\n```suggest\n<script>edited</script>\n  共通: value\n```\n\nThanks."
             }
           </CommentMarkdown>
         </div>
@@ -115,7 +115,9 @@ describe("CommentMarkdown", () => {
         </div>
         <div data-testid="ordinary-diff">
           <CommentMarkdown>
-            {"```diff\n-Original\n+<script>edited</script>\n Unchanged\n```"}
+            {
+              "```diff\n-設定 = 旧\n+<script>edited</script>\n   共通: value\n```"
+            }
           </CommentMarkdown>
         </div>
       </>,
@@ -136,11 +138,20 @@ describe("CommentMarkdown", () => {
     ).toBe("Diff");
     expect(suggestion.querySelector("code.language-diff")).not.toBeNull();
     expect(ordinary.querySelector("code.language-diff")).not.toBeNull();
-    await waitFor(() => {
-      expect(
-        suggestion.querySelector("code.language-diff span[style]"),
-      ).not.toBeNull();
-    });
+    for (const block of [suggestion, ordinary]) {
+      await waitFor(() => {
+        expect(
+          block.querySelector('[data-diff-line="deletion"]')?.textContent,
+        ).toBe("-設定 = 旧");
+        expect(
+          block.querySelector('[data-diff-line="addition"]')?.textContent,
+        ).toBe("+<script>edited</script>");
+      });
+      expect(block.querySelector("code.language-diff")?.textContent).toBe(
+        "-設定 = 旧\n+<script>edited</script>\n   共通: value",
+      );
+      expect(block.querySelectorAll("[data-diff-line]")).toHaveLength(2);
+    }
     expect(suggestion.querySelector("script")).toBeNull();
     expect(screen.getByText("Please revise this.")).not.toBeNull();
     expect(screen.getByText("Thanks.")).not.toBeNull();

@@ -41,6 +41,7 @@ export const sadokuChakraSystem = createSystem(
         fonts: {
           body: { value: bodyFont },
           heading: { value: bodyFont },
+          diff: { value: '"BIZ UDGothic", {fonts.mono}' },
           mono: {
             value:
               '"JetBrains Mono", "Fira Code", "Cascadia Code", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", Menlo, Monaco, "UDEV Gothic", "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace',
