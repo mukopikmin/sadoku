@@ -1,8 +1,9 @@
 import { Flex, IconButton, Text } from "@chakra-ui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { applySuggestion } from "../api/suggestions";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Tooltip } from "../components/ui/tooltip";
 import {
   documentCommentsQueryKey,
@@ -42,6 +43,7 @@ const ApplyButton = ({
   replacement: string;
 }) => {
   const queryClient = useQueryClient();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const apply = useMutation({
     mutationFn: () => applySuggestion(documentId, commentId, replacement),
     onSuccess: async () => {
@@ -49,15 +51,11 @@ const ApplyButton = ({
         queryClient.invalidateQueries({ queryKey: previewDocumentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: documentCommentsQueryKey }),
       ]);
+      setConfirmOpen(false);
     },
   });
   return (
     <Flex align="center" gap="2" wrap="wrap">
-      {apply.isError && (
-        <Text role="alert" textStyle="sm" color="fg.error">
-          {apply.error.message}
-        </Text>
-      )}
       {apply.isSuccess ? (
         <Text role="status" textStyle="sm">
           Applied to {apply.data}
@@ -72,12 +70,32 @@ const ApplyButton = ({
             variant="ghost"
             loading={apply.isPending}
             disabled={apply.isPending}
-            onClick={() => apply.mutate()}
+            onClick={() => {
+              apply.reset();
+              setConfirmOpen(true);
+            }}
           >
             <Check aria-hidden="true" />
           </IconButton>
         </Tooltip>
       )}
+      <ConfirmDialog
+        title="Apply suggestion?"
+        confirmLabel="Apply suggestion"
+        open={confirmOpen}
+        isPending={apply.isPending}
+        onOpenChange={setConfirmOpen}
+        onConfirm={() => apply.mutate()}
+      >
+        {replacement === ""
+          ? "This deletes the lines selected by the comment from the original file."
+          : "This replaces the lines selected by the comment in the original file."}
+        {apply.isError && (
+          <Text as="span" display="block" role="alert" color="fg.error">
+            {apply.error.message}
+          </Text>
+        )}
+      </ConfirmDialog>
     </Flex>
   );
 };

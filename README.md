@@ -90,9 +90,9 @@ using paths relative to the document or the repository root.
 
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
-In a local preview, **Apply suggestion** in a comment or reply replaces the
-lines selected by the comment with the contents of its `suggest` code block.
-The selected text must still match the original comment selection.
+In a local preview, choose **Apply suggestion** in a comment or reply and
+confirm to replace the selected lines with the contents of its `suggest` code
+block. The selected text must still match the original comment selection.
 
 Web links have an external-link icon. Long URLs displayed as link text are
 shortened to fit while keeping the full hostname visible. Hover over a URL to

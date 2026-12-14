@@ -120,7 +120,7 @@ describe("applying review suggestions", () => {
     ["comment", replacement],
     ["reply", "New reply"],
   ])(
-    "reports a conflict and applies the %s suggestion on retry",
+    "confirms the %s suggestion and lets the user retry a conflict",
     async (where, text) => {
       const requests: unknown[] = [];
       vi.stubGlobal(
@@ -152,11 +152,26 @@ describe("applying review suggestions", () => {
             )
           : screen.getAllByRole("button", { name: "Apply suggestion" })[0];
       fireEvent.click(button());
-      expect((await screen.findByRole("alert")).textContent).toContain(
+      const dialog = () =>
+        screen.findByRole("alertdialog", { name: "Apply suggestion?" });
+      fireEvent.click(
+        within(await dialog()).getByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(requests).toEqual([]);
+
+      fireEvent.click(button());
+      const confirmation = within(await dialog());
+      const confirm = () =>
+        confirmation.getByRole("button", { name: "Apply suggestion" });
+      expect(requests).toEqual([]);
+      fireEvent.click(confirm());
+      expect((await confirmation.findByRole("alert")).textContent).toContain(
         "The commented text has changed.",
       );
-      fireEvent.click(button());
+      fireEvent.click(confirm());
       expect(await screen.findByText("Applied to doc.md")).not.toBeNull();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
       const request = {
         documentId: String(suggestionDocumentId),
         commentId: String(suggestionCommentId),
