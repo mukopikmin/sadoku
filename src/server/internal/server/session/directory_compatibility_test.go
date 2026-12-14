@@ -12,10 +12,10 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 )
 
-func directoryRepository(t *testing.T) *storage.Repository {
+func directoryRepository(t *testing.T) *repository.Repository {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "db.sqlite3")
 	database, err := db.Open(path)
@@ -23,7 +23,7 @@ func directoryRepository(t *testing.T) *storage.Repository {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	return &storage.Repository{DB: database, Path: path}
+	return &repository.Repository{DB: database, Path: path}
 }
 
 func TestLegacyDirectoryOrderAndRegistration(t *testing.T) {
@@ -89,7 +89,7 @@ func TestLegacyDirectoryOrderAndRegistration(t *testing.T) {
 	}
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("APPDATA", "")
-	if _, err = s.Invoke(context.Background(), "CreateDocument", Input{Filename: "Added"}); err != nil {
+	if _, err = s.CreateDocument(context.Background(), "", "Added", ""); err != nil {
 		t.Fatal(err)
 	}
 	check(fixture.AfterCreate)

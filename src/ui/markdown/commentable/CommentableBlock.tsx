@@ -1,34 +1,32 @@
 import {
   Box,
-  Button,
   Flex,
   IconButton,
-  Stack,
   Popover,
   Portal,
+  Stack,
   useBreakpointValue,
-  Text,
-  Textarea,
 } from "@chakra-ui/react";
-import { CodeXml, FilePenLine, Link, Plus, RotateCcw } from "lucide-react";
+import { CodeXml, Link, Plus, RotateCcw } from "lucide-react";
 import { useContext, useMemo } from "react";
 import { TableResizeControllerContext } from "../tableResizeControllerContext";
 import type React from "react";
-import { submitCommentOnShortcut } from "../../components/comments/commentShortcuts";
-import { CommentItem } from "../../components/comments/CommentItem";
-import { Tooltip } from "../../components/ui/tooltip";
 import type { ActiveComment } from "../../models/comment";
+import { CommentItem } from "../../components/comments/CommentItem";
+import { NewCommentForm } from "./NewCommentForm";
+import { Tooltip } from "../../components/ui/tooltip";
 import {
   MarkdownListDepthContext,
   markdownListIndentEm,
   markdownTopLevelListIndentEm,
 } from "../markdownRenderers";
-import { useCommentComposer } from "./useCommentComposer";
 import type { CommentRange } from "./commentRanges";
 import {
   type CommentControlProps,
+  getTextSelectionWithin,
   formatRangeLabel,
   SourceLineContext,
+  QuoteContext,
 } from "./commentRendering";
 
 export type CommentableBlockLayout = {
@@ -39,13 +37,17 @@ export type CommentableBlockLayout = {
   content: (children: React.ReactNode) => React.ReactNode;
   anchor: (element: React.ReactElement) => React.ReactNode;
   thread: React.ReactNode;
-  onContentClick: React.MouseEventHandler<HTMLElement>;
+  contentProps: Pick<
+    React.HTMLAttributes<HTMLElement>,
+    "onClick" | "onMouseDown"
+  >;
 };
 
 type CommentableBlockProps = CommentControlProps & {
   children: React.ReactNode;
+  inlineComments?: boolean;
+  inlineThreadComments?: ActiveComment[];
   className?: string;
-  comments: ActiveComment[];
   hasRangeHighlight: boolean;
   headingId?: string;
   isAdding: boolean;
@@ -55,12 +57,19 @@ type CommentableBlockProps = CommentControlProps & {
   renderLayout?: (layout: CommentableBlockLayout) => React.ReactNode;
 };
 
+const isCommentRangeTarget = (target: EventTarget): target is Element =>
+  target instanceof Element &&
+  !target.closest(
+    "button, input, label, select, textarea, a:not(.heading-anchor)",
+  );
+
 export const CommentableBlock = ({
   actions,
   activeRange,
   children,
+  inlineComments,
+  inlineThreadComments,
   className,
-  comments,
   hasRangeHighlight,
   headingId,
   isAdding,
@@ -73,31 +82,43 @@ export const CommentableBlock = ({
   onOpenRawMarkdown,
   onSelectCommentRange,
   selectedRange,
+  selectionAnchorRef,
 }: CommentableBlockProps) => {
   const compact = useBreakpointValue(
     { base: true, md: false },
     { fallback: "md" },
   );
   const resize = useContext(TableResizeControllerContext);
-  const composer = useCommentComposer({
-    actions,
-    sourceRange,
-    activeRange,
-    selectedRange,
-    headingId,
-    onCloseCommentForm,
-    onSelectCommentRange,
-  });
-  const { state, pendingRange, textareaRef } = composer;
-  const isSaving = state.status === "saving";
-  const error = state.status === "error" ? state.message : undefined;
-  const draft = state.draft;
+  const pendingRange = activeRange ?? selectedRange ?? sourceRange;
+  const contentProps: CommentableBlockLayout["contentProps"] = {
+    onMouseDown: (event: React.MouseEvent<HTMLElement>) => {
+      if (
+        event.shiftKey &&
+        event.button === 0 &&
+        isCommentRangeTarget(event.target)
+      ) {
+        event.preventDefault();
+      }
+    },
+    onClick: (event: React.MouseEvent<HTMLElement>) => {
+      if (!isCommentRangeTarget(event.target)) return;
+      if (event.target.closest("a.heading-anchor")) event.preventDefault();
+      event.stopPropagation();
+      if (event.shiftKey) {
+        const preview = event.currentTarget.closest(".markdown-preview");
+        if (preview) getTextSelectionWithin(preview)?.removeAllRanges();
+      } else if (getTextSelectionWithin(event.currentTarget)) return;
+      onSelectCommentRange(sourceRange, { extend: event.shiftKey });
+    },
+  };
   const ancestorSourceLines = useContext(SourceLineContext);
   const listDepth = useContext(MarkdownListDepthContext);
-  const commentIndentEm =
-    listDepth === 0
-      ? 0
-      : markdownTopLevelListIndentEm + (listDepth - 1) * markdownListIndentEm;
+  const inQuote = useContext(QuoteContext);
+  const inList = listDepth > 0;
+  const useSelectionBounds = inList || inQuote;
+  const commentIndentEm = inList
+    ? markdownTopLevelListIndentEm + (listDepth - 1) * markdownListIndentEm
+    : 0;
   const sourceLines = useMemo(() => {
     return new Set([...ancestorSourceLines, sourceRange.startLine]);
   }, [ancestorSourceLines, sourceRange.startLine]);
@@ -173,7 +194,9 @@ export const CommentableBlock = ({
             bg="canvas"
             borderColor="border"
             color="fg.muted"
-            onClick={composer.setHeadingLink}
+            onClick={() => {
+              globalThis.location.hash = headingId;
+            }}
             size="xs"
             type="button"
             variant="outline"
@@ -200,109 +223,52 @@ export const CommentableBlock = ({
       </Tooltip>
     </Flex>
   );
-  const thread = (isAdding || comments.length > 0 || error) && (
-    <Stack className="comment-thread" gap="3">
-      {comments.map((comment) => (
-        <CommentItem
-          actions={actions}
-          comment={comment}
-          key={comment.id}
-          lineLabel={
-            comment.startLine === comment.endLine
-              ? `Line ${comment.startLine}`
-              : `Lines ${comment.startLine}-${comment.endLine}`
-          }
-        />
-      ))}
-      {isAdding && (
-        <Box
-          borderLeftColor="accent"
-          borderLeftWidth="3px"
-          mb="1.5"
-          pb="0.5"
-          pl="3"
-          pt="2"
-        >
-          <Flex align="center" justify="space-between" gap="2" mb="1">
-            <Text color="fg.muted" fontSize="xs" fontWeight="semibold">
-              Commenting on {formatRangeLabel(pendingRange)}.
-            </Text>
-            <Tooltip content="Suggest edit">
-              <IconButton
-                aria-label="Suggest edit"
-                disabled={isSaving}
-                onClick={composer.insertSuggestion}
-                size="xs"
-                type="button"
-                variant="ghost"
-              >
-                <FilePenLine aria-hidden="true" />
-              </IconButton>
-            </Tooltip>
-          </Flex>
-          <Textarea
-            aria-label="Comment body"
-            autoFocus
-            fontSize="comment"
-            minH="90px"
-            onChange={(event) => composer.change(event.target.value)}
-            onKeyDown={(event) =>
-              submitCommentOnShortcut(event, () => {
-                void composer.create();
-              })
-            }
-            placeholder="Write a GitHub PR comment..."
-            ref={textareaRef}
-            value={draft}
-          />
-          <Flex wrap="wrap" gap="2">
-            <Button
-              size="xs"
-              variant="outline"
-              disabled={isSaving || draft.trim() === ""}
-              onClick={composer.create}
-              type="button"
-            >
-              Add comment
-            </Button>
-            <Button
-              size="xs"
-              variant="outline"
-              disabled={isSaving}
-              onClick={onCloseCommentForm}
-              type="button"
-            >
-              Cancel
-            </Button>
-          </Flex>
-        </Box>
-      )}
-      {error && (
-        <Text color="fg.error" fontSize="sm">
-          {error}
-        </Text>
-      )}
-    </Stack>
-  );
-
   const anchor = (element: React.ReactElement) => (
     <Popover.Anchor asChild>{element}</Popover.Anchor>
+  );
+  const blockContent = (
+    <Box className="commentable-content" {...contentProps}>
+      {useSelectionBounds && gutter && (
+        <Popover.Anchor
+          as="span"
+          aria-hidden="true"
+          className="comment-selection-fallback-anchor"
+        />
+      )}
+      <Box className="comment-markdown-body">{content(children)}</Box>
+    </Box>
+  );
+  const showComposer = inlineComments && isAdding && activeRange;
+  const thread = (showComposer || Boolean(inlineThreadComments?.length)) && (
+    <Stack className="comment-thread" gap="3">
+      {inlineThreadComments?.map((comment) => (
+        <CommentItem
+          actions={actions}
+          key={comment.id}
+          comment={comment}
+          lineLabel={formatRangeLabel(comment).replace("line", "Line")}
+        />
+      ))}
+      {showComposer && (
+        <NewCommentForm
+          key={activeRange.startLine}
+          range={activeRange}
+          anchorLine={sourceRange.startLine}
+        />
+      )}
+    </Stack>
   );
   const layout = renderLayout ? (
     renderLayout({
       blockProps,
       content,
       anchor,
+      contentProps,
       thread,
-      onContentClick: composer.contentClick,
     })
   ) : (
     <Box {...blockProps}>
-      {anchor(
-        <Box className="commentable-content" onClick={composer.contentClick}>
-          <Box className="comment-markdown-body">{content(children)}</Box>
-        </Box>,
-      )}
+      {useSelectionBounds ? blockContent : anchor(blockContent)}
       {thread}
     </Box>
   );
@@ -315,12 +281,15 @@ export const CommentableBlock = ({
         if (!open) onCloseCommentForm();
       }}
       positioning={{
+        getAnchorElement: useSelectionBounds
+          ? () => selectionAnchorRef?.current ?? null
+          : undefined,
         placement: compact ? "top-start" : "left-start",
         strategy: "fixed",
         flip: compact ? true : ["top-start", "bottom-start"],
         slide: true,
-        // Keep actions reachable even when a code block is taller than the viewport.
-        overlap: true,
+        // Keep actions reachable even when a block anchored to its own content is taller than the viewport.
+        overlap: !useSelectionBounds,
         hideWhenDetached: true,
       }}
     >

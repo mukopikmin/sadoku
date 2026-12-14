@@ -62,13 +62,11 @@ describe("rendered document diff", () => {
       const { rerender } = render(
         <MarkdownPreview {...props} previousMarkdown={previousMarkdown} />,
       );
-      const removed = screen.getByRole("group", { name: "Removed content" });
-      expect(
-        within(removed).getByText("Review deleted content"),
-      ).not.toBeNull();
-      expect(within(removed).getByText("Stale")).not.toBeNull();
+      const margin = screen.getByRole("complementary", { name: "Comments" });
+      expect(within(margin).getByText("Review deleted content")).not.toBeNull();
+      expect(within(margin).getByText("Stale")).not.toBeNull();
       fireEvent.click(
-        within(removed).getByRole("button", { name: "Resolve", exact: true }),
+        within(margin).getByRole("button", { name: /^Resolve$/ }),
       );
       await waitFor(() => expect(onResolveComment).toHaveBeenCalledWith(1));
       rerender(<MarkdownPreview {...props} />);
@@ -162,6 +160,21 @@ describe("rendered document diff", () => {
         role,
       ).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("highlights the selected source line of an added quote", () => {
+    const { container } = render(
+      preview("> Unchanged\n> Revised", "> Unchanged\n> Old"),
+    );
+    const removed = screen.getByRole("group", { name: "Removed content" });
+    expect(removed.querySelector("[data-source-line]")).toBeNull();
+    fireEvent.click(screen.getByText("Revised"));
+    expect(screen.getByLabelText("Add comment on line 2")).not.toBeNull();
+    const highlight = container.querySelector(
+      ".markdown-range-highlight-selection",
+    );
+    expect(highlight?.getAttribute("data-start-line")).toBe("2");
+    expect(highlight?.getAttribute("data-end-line")).toBe("2");
   });
 
   it("comments on individual rows of an added table", async () => {
@@ -407,14 +420,18 @@ describe("rendered document diff", () => {
     );
     expect(screen.getByText("Existing comment")).not.toBeNull();
     const removed = screen.getByRole("group", { name: "Removed content" });
-    expect(within(removed).getByText("Comment on old text")).not.toBeNull();
-    expect(within(removed).getByText("Previous reply")).not.toBeNull();
-    expect(within(removed).queryByText("Existing comment")).toBeNull();
+    const stale = screen.getByText("Comment on old text").closest("article")!;
     expect(
-      within(screen.getByRole("group", { name: "Added content" })).getByText(
-        "Existing comment",
-      ),
-    ).not.toBeNull();
+      stale.closest("[data-margin-card]")?.getAttribute("data-margin-card"),
+    ).toBe("previous-3");
+    fireEvent.click(within(stale).getByRole("button", { name: "1 reply" }));
+    expect(within(stale).getByText("Previous reply")).not.toBeNull();
+    expect(
+      screen
+        .getByText("Existing comment")
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-3");
     fireEvent.click(within(removed).getByText("Old text"));
     expect(screen.queryByLabelText(/Add comment on/)).toBeNull();
     fireEvent.click(container.querySelector('[data-source-line="3"] p')!);
@@ -428,3 +445,23 @@ describe("rendered document diff", () => {
     );
   });
 });
+
+it.each([
+  ['> [target]: /first\n>   "Title"\n\n[target]: /shadowed', "/first"],
+  ['[target]: /first "Title"\n\n> [target]: /shadowed', "/first"],
+])(
+  "keeps document-order reference precedence in both revisions: %s",
+  (definitions, url) => {
+    render(
+      preview(
+        "[Added][target]\n\n" + definitions,
+        "[Removed][target]\n\n" + definitions,
+      ),
+    );
+    for (const name of ["Removed", "Added"]) {
+      const link = screen.getByRole("link", { name });
+      expect(link.getAttribute("href")).toBe(url);
+      expect(link.getAttribute("title")).toBe("Title");
+    }
+  },
+);

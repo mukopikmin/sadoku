@@ -15,9 +15,9 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/cli"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 type previewOutput struct {
@@ -34,14 +34,14 @@ func TestGitHubPreviewLogsCanonicalTargetAndImmutableSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = database.Close() }()
-	repo := &storage.Repository{DB: database, Path: path}
+	repo := &repository.Repository{DB: database, Path: path}
 	const target = "https://github.com/owner/repo/pull/1"
 	const contentURL = "https://api.github.com/repos/owner/repo/contents/readme.md?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	doc, err := repo.Ensure(t.Context(), target+"/files/readme.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &session.Session{Repository: repo, GitHub: &session.Pull{URL: target}, Documents: []u.Document{doc}, Sources: map[int64]string{doc.ID: contentURL}, ReadRemote: func(context.Context, string) (string, error) { return "# Test\n", nil }}
+	s := &session.Session{Repository: repo, GitHub: &session.Pull{URL: target}, Documents: []model.Document{doc}, Sources: map[int64]string{doc.ID: contentURL}, ReadRemote: func(context.Context, string) (string, error) { return "# Test\n", nil }}
 	output := &previewOutput{ready: make(chan string, 1)}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

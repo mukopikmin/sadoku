@@ -25,7 +25,7 @@ it("coordinates selection, composing and raw source without losing the document 
   expect(result.current.commentRenderingContext.selectedRange).toEqual(range);
   act(() => result.current.commentRenderingContext.onOpenCommentForm());
   expect(result.current.commentRenderingContext.activeRange).toEqual(range);
-  expect(result.current.commentRenderingContext.activeCommentLine).toBe(2);
+  expect(result.current.commentRenderingContext.actionLine).toBe(1);
   act(() => result.current.commentRenderingContext.onOpenRawMarkdown(range));
   expect(result.current.raw).toEqual({ status: "open", range });
   act(() => result.current.closeRaw());
@@ -42,10 +42,10 @@ it("keeps drafts across Markdown and diff updates", () => {
     { initialProps: { previousMarkdown: undefined as string | undefined } },
   );
   const drafts = result.current.commentRenderingContext.drafts!;
-  drafts.set(2, "Keep this unfinished comment");
+  drafts.set(2, { status: "editing", draft: "Keep this unfinished comment" });
   rerender({ previousMarkdown: "Old text" });
   expect(result.current.commentRenderingContext.drafts).toBe(drafts);
-  expect(result.current.commentRenderingContext.drafts?.get(2)).toBe(
+  expect(result.current.commentRenderingContext.drafts?.get(2).draft).toBe(
     "Keep this unfinished comment",
   );
 });
