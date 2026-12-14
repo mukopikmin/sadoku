@@ -1,12 +1,14 @@
-import { Flex, IconButton, Text } from "@chakra-ui/react";
+import { IconButton, Text } from "@chakra-ui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import { applySuggestion } from "../api/suggestions";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { toaster } from "../components/ui/toaster";
 import { Tooltip } from "../components/ui/tooltip";
 import {
   documentCommentsQueryKey,
+  documentsQueryKey,
   previewDocumentsQueryKey,
 } from "../hooks/previewQueryKeys";
 
@@ -46,21 +48,24 @@ const ApplyButton = ({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const apply = useMutation({
     mutationFn: () => applySuggestion(documentId, commentId, replacement),
-    onSuccess: async () => {
+    onSuccess: async (path) => {
+      setConfirmOpen(false);
+      toaster.create({
+        title: "Suggestion applied",
+        description: `Updated ${path} and resolved the comment.`,
+        type: "success",
+        closable: true,
+      });
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: documentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: previewDocumentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: documentCommentsQueryKey }),
       ]);
-      setConfirmOpen(false);
     },
   });
   return (
-    <Flex align="center" gap="2" wrap="wrap">
-      {apply.isSuccess ? (
-        <Text role="status" textStyle="sm">
-          Applied to {apply.data}
-        </Text>
-      ) : (
+    <>
+      {!apply.isSuccess && (
         <Tooltip content="Apply suggestion">
           <IconButton
             aria-busy={apply.isPending}
@@ -96,6 +101,6 @@ const ApplyButton = ({
           </Text>
         )}
       </ConfirmDialog>
-    </Flex>
+    </>
   );
 };

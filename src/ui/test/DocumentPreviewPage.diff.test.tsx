@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toaster } from "../components/ui/toaster";
 import { DocumentPreviewPage } from "../pages/DocumentPreviewPage";
 import {
   cleanup,
@@ -114,7 +115,10 @@ const page = (
 );
 
 describe("applying review suggestions", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    toaster.remove();
+  });
 
   it.each([
     ["comment", replacement],
@@ -170,8 +174,10 @@ describe("applying review suggestions", () => {
         "The commented text has changed.",
       );
       fireEvent.click(confirm());
-      expect(await screen.findByText("Applied to doc.md")).not.toBeNull();
-      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(
+        await screen.findByText("Updated doc.md and resolved the comment."),
+      ).not.toBeNull();
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
       const request = {
         documentId: String(suggestionDocumentId),
         commentId: String(suggestionCommentId),
