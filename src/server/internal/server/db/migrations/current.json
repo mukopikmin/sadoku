@@ -82,5 +82,17 @@
       "ALTER TABLE document_sync_new RENAME TO document_sync",
       "CREATE INDEX idx_document_sync_document_id ON document_sync(document_id)"
     ]
+  },
+  {
+    "version": "0022",
+    "name": "document_sync_history",
+    "checksum": "sha256:bdf04c9e87dc7b570ade9b652b9323e94fa7cbba0883516c5f25932621f3ba87",
+    "statements": [
+      "CREATE TABLE document_sync_history (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, url TEXT NOT NULL, synced_at TEXT NOT NULL)",
+      "CREATE INDEX idx_document_sync_history_document_time ON document_sync_history(document_id, synced_at DESC, id DESC)",
+      "INSERT INTO document_sync_history(document_id, url, synced_at) SELECT document_id, url, synced_at FROM document_sync ORDER BY id",
+      "CREATE TRIGGER record_document_sync_add AFTER INSERT ON document_sync BEGIN INSERT INTO document_sync_history(document_id, url, synced_at) VALUES (NEW.document_id, NEW.url, NEW.synced_at); END",
+      "CREATE TRIGGER record_document_sync_update AFTER UPDATE OF source_hash, destination_hash ON document_sync WHEN OLD.source_hash <> NEW.source_hash OR OLD.destination_hash <> NEW.destination_hash BEGIN INSERT INTO document_sync_history(document_id, url, synced_at) VALUES (NEW.document_id, NEW.url, NEW.synced_at); END"
+    ]
   }
 ]
