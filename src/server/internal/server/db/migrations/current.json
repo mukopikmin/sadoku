@@ -69,5 +69,18 @@
     "statements": [
       "CREATE TABLE document_sync (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, service TEXT NOT NULL, target TEXT NOT NULL, destination_id TEXT NOT NULL, source_hash TEXT NOT NULL, destination_hash TEXT NOT NULL, synced_at TEXT NOT NULL, generation INTEGER NOT NULL CHECK (generation > 0), UNIQUE (document_id, service, target), UNIQUE (service, destination_id))"
     ]
+  },
+  {
+    "version": "0021",
+    "name": "document_sync_urls",
+    "checksum": "sha256:2a4c6a1d2a986705fa2b7bb0a7d20b97e129933cc209ee98cf261765aae8aef0",
+    "rebuild": true,
+    "statements": [
+      "CREATE TABLE document_sync_new (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES comment_document(id) ON DELETE CASCADE, url TEXT NOT NULL UNIQUE CHECK (length(url) > 0), source_hash TEXT NOT NULL, destination_hash TEXT NOT NULL, synced_at TEXT NOT NULL, generation INTEGER NOT NULL CHECK (generation > 0))",
+      "INSERT INTO sqlite_sequence (name, seq) SELECT 'document_sync_new', seq FROM sqlite_sequence WHERE name='document_sync'",
+      "DROP TABLE document_sync",
+      "ALTER TABLE document_sync_new RENAME TO document_sync",
+      "CREATE INDEX idx_document_sync_document_id ON document_sync(document_id)"
+    ]
   }
 ]
