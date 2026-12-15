@@ -1,24 +1,34 @@
 # One-way sync records
 
-Use a Sadoku binary with `sadoku sync list`, `add`, `update`, and `delete`.
 Use the same configured Sadoku database on later runs.
 
-## Identify the source and destination
+## Check readiness before a remote write
 
+- Check that `sadoku sync list --help` and `sadoku sync add --help` include
+  `--url`. Report a missing option before any remote write.
 - `DOC_ID` is the registered local document ID. Find it with
-  `sadoku document list` or register the existing file with
-  `sadoku document add <markdown-path>`. Recheck the list after an
+  `sadoku document list`. For a sync write, register the existing file with
+  `sadoku document add <markdown-path>` if needed. Recheck the list after an
   already-registered error.
+- Run `sadoku sync list --document DOC_ID` and check that it returns a JSON
+  array. Do this before creating a document even when its URL is still unknown.
+  Report a failed command before any remote write.
+
+## Find the destination record
+
 - `URL` is the stable HTTP or HTTPS URL for the document itself. Use the URL
   returned by the provider or a user-supplied URL verified to address the same
-  document. Prefer the provider's canonical URL when resolving aliases, and
-  reuse it on later runs. Keep temporary links and URLs containing credentials
-  out of sync records.
-- Before writing to or recording a known, created, or recovered document, run
-  `sadoku sync list --url "$URL"` without a document filter. Stop if another
-  source owns that URL. A matching record for this source is its baseline.
-  `sadoku sync list --document DOC_ID` shows its recorded destinations. The
-  list always returns a JSON array.
+  document. For a new record, prefer the provider's canonical URL. Keep
+  temporary links and URLs containing credentials out of sync records.
+- Run `sadoku sync list --url "$URL"` without a document filter for the
+  resolved URL and any distinct verified URL supplied by the user. Follow
+  service guidance for matching a renamed or aliased destination against
+  saved URLs. A failed lookup leaves ownership and the baseline unknown.
+- If a matching record belongs to another source, or multiple records match the
+  same document, report the conflict and stop. For a single record belonging to
+  this source, use its fingerprints and record ID to check or update the
+  baseline, even if the provider now returns a different URL for the document.
+  Add a record only when no match exists.
 
 ## Hash and save a verified result
 

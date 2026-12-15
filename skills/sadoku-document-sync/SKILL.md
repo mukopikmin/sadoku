@@ -37,11 +37,13 @@ Work in the user's language. Process each destination independently.
 
 ## Check sync status
 
-For a status-only request, use `sadoku document list`, `sadoku sync list`, and
-connector reads. If a record exists, compare the current source and destination
-fingerprints independently with that record. Report which side changed or
-whether the destination could be read. If there is no record, report that a
-baseline is unavailable. End after reporting, even if a difference is found.
+For a status-only request, use `sadoku document list` and connector reads to
+identify the source and destination. Find the matching baseline as described
+in [sync records](references/sync-state.md#find-the-destination-record). Compare
+the current source and destination fingerprints independently with that
+record. Report which side changed, whether the destination could be read, or
+whether a baseline is unavailable. End after reporting, even if a difference
+is found.
 
 ## Copy once
 
@@ -53,11 +55,12 @@ A copy does not create a sync baseline.
 
 ## Sync one-way
 
-Read [sync records](references/sync-state.md). Use the destination document's
-URL with `sadoku sync list` to find the last verified record before choosing a
-provider operation. When resuming or repeating a sync, use the previously
-verified document URL. A parent may contain several documents. Establish the
-specific document when the request leaves it ambiguous.
+Read [sync records](references/sync-state.md). Confirm the local CLI and
+database can record the result before creating or updating a remote document.
+Look up the last verified record for the destination. When resuming or
+repeating a sync, use the previously verified document URL. A parent may
+contain several documents. Establish the specific document when the request
+leaves it ambiguous.
 
 1. Resolve the destination, read the live body, and prepare the conversion
    from the source snapshot. If the recorded destination cannot be read,

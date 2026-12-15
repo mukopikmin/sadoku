@@ -3,10 +3,10 @@
 Use the connected Notion tools. Before a content write, read
 `notion://docs/notion-flavored-markdown-spec` using Notion fetch or the Notion MCP
 resource interface. Fetch the destination and resolve the page ID from its URL
-or response for use in Notion tool calls. Save the canonical page URL returned by
-Notion in Sadoku. For creation, resolve the parent page or the intended workspace
-for an explicitly chosen private draft. Creation in a database needs a separate
-procedure for the data source and its properties.
+or response for use in Notion tool calls. For a new sync record, save the
+canonical page URL returned by Notion. For creation, resolve the parent page or
+the intended workspace for an explicitly chosen private draft. Creation in a
+database needs a separate procedure for the data source and its properties.
 
 1. Convert the source into supported Notion-flavored Markdown while preserving
    the text, hierarchy, and links. Apply the
@@ -38,7 +38,17 @@ procedure for the data source and its properties.
    child content to force an update.
 4. Wait for any asynchronous update to complete and report connector warnings.
    For sync, fetch the page again for the baseline and compare it to the planned
-   conversion. Use the canonical page URL returned by Notion.
+   conversion.
+
+## Match saved sync records after a rename
+
+Notion links can include a page title. A rename, including finalizing the
+temporary title used during creation, can change the URL returned by Notion.
+In addition to exact URL lookups, use `sadoku sync list` without a document
+filter to find saved Notion URLs with the same verified page ID. Recognize the
+page ID from the URL or resolve a candidate through Notion. Compare page IDs
+independently of UUID casing and hyphens. For a match, follow the ownership and
+baseline checks in [sync records](sync-state.md#find-the-destination-record).
 
 For fingerprinting, use the complete Markdown in the page's content section
 with LF line endings. Exclude fetch metadata, title properties, and wrapping
