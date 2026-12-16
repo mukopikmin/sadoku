@@ -24,11 +24,9 @@ import {
 import type { useDocumentDiff } from "../hooks/useDocumentDiff";
 import type { CommentNavigation } from "../hooks/useCommentNavigation";
 import { Tooltip } from "./ui/tooltip";
-import { DocumentSyncHistory } from "./DocumentSyncHistory";
 
 type DocumentActionBarProps = {
   commentNavigation?: CommentNavigation;
-  documentId: number;
   markdown: string;
   diff?: ReturnType<typeof useDocumentDiff>;
   memoryCount: number;
@@ -39,7 +37,6 @@ type DocumentActionBarProps = {
 
 export const DocumentActionBar = ({
   commentNavigation,
-  documentId,
   markdown,
   diff,
   memoryCount,
@@ -193,7 +190,6 @@ export const DocumentActionBar = ({
                   <History aria-hidden="true" />
                 </IconButton>
               </Tooltip>
-              <DocumentSyncHistory key={documentId} documentId={documentId} />
             </Flex>
           </ActionBar.Content>
         </ActionBar.Positioner>

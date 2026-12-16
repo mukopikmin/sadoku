@@ -7,8 +7,6 @@ export const previewDocumentQueryKey = (documentId?: number) =>
   [...previewDocumentsQueryKey, documentId] as const;
 export const documentRevisionsQueryKey = (documentId: number) =>
   ["document-revisions", documentId] as const;
-export const documentSyncHistoryQueryKey = (documentId: number) =>
-  ["document-sync-history", documentId] as const;
 export const documentRevisionQueryKey = (
   documentId: number,
   revisionId?: number,

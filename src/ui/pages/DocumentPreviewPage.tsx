@@ -174,7 +174,6 @@ export const DocumentPreviewPage = ({
           </Box>
           <DocumentActionBar
             commentNavigation={commentNavigation}
-            documentId={documentId}
             markdown={document.markdown}
             diff={diff}
             memoryCount={memoryCount}
