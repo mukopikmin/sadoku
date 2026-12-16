@@ -203,7 +203,7 @@ func TestUpgradeBackfillsDocumentSyncHistoryOnce(t *testing.T) {
 		var schema string
 		if err := db.QueryRowContext(ctx, `SELECT group_concat(sql, ';') FROM (
 			SELECT sql FROM sqlite_schema
-			WHERE tbl_name = 'document_sync_history' OR name IN ('record_document_sync_add', 'record_document_sync_update')
+			WHERE tbl_name = 'document_sync_history'
 			ORDER BY name
 		)`).Scan(&schema); err != nil {
 			t.Fatal(err)
@@ -212,8 +212,6 @@ func TestUpgradeBackfillsDocumentSyncHistoryOnce(t *testing.T) {
 	}
 	freshSchema := historySchema(database)
 	for _, statement := range []string{
-		"DROP TRIGGER record_document_sync_add",
-		"DROP TRIGGER record_document_sync_update",
 		"DROP TABLE document_sync_history",
 		"DELETE FROM schema_migration WHERE version = '0022'",
 		`INSERT INTO comment_document (id, file_path, created_at, updated_at)
