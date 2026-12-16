@@ -76,34 +76,70 @@ func (r *Repository) DocumentSyncHistory(ctx context.Context, documentID, before
 }
 
 func (r *Repository) AddDocumentSync(ctx context.Context, record model.DocumentSync) (*model.DocumentSync, error) {
-	result, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `INSERT INTO document_sync
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	result, err := scanDocumentSync(tx.QueryRowContext(ctx, `INSERT INTO document_sync
 		(document_id, url, source_hash, destination_hash, synced_at, generation)
 		SELECT id, ?, ?, ?, ?, 1 FROM comment_document WHERE id = ?
 		ON CONFLICT DO NOTHING RETURNING `+syncColumns,
 		record.URL, record.SourceHash, record.DestinationHash, db.Now(), record.DocumentID))
-	if !errors.Is(err, sql.ErrNoRows) {
-		return result, err
+	if errors.Is(err, sql.ErrNoRows) {
+		var registered bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM comment_document WHERE id = ?)`, record.DocumentID).Scan(&registered); err != nil {
+			return nil, err
+		}
+		if !registered {
+			return nil, usecase.Fail("not_found", fmt.Sprintf("Document %d not found. Register the source with sadoku document add.", record.DocumentID))
+		}
+		return nil, usecase.Fail("conflict", "A sync record already exists for this URL.")
 	}
-	var registered bool
-	if err := r.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM comment_document WHERE id = ?)`,
-		record.DocumentID).Scan(&registered); err != nil {
+	if err != nil {
 		return nil, err
 	}
-	if !registered {
-		return nil, usecase.Fail("not_found", fmt.Sprintf("Document %d not found. Register the source with sadoku document add.", record.DocumentID))
+	if _, err := tx.ExecContext(ctx, `INSERT INTO document_sync_history (document_id, url, synced_at) VALUES (?, ?, ?)`,
+		result.DocumentID, result.URL, result.SyncedAt); err != nil {
+		return nil, err
 	}
-	return nil, usecase.Fail("conflict", "A sync record already exists for this URL.")
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 func (r *Repository) UpdateDocumentSync(ctx context.Context, record model.DocumentSync) (*model.DocumentSync, error) {
-	result, err := scanDocumentSync(r.DB.QueryRowContext(ctx, `UPDATE document_sync
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	syncedAt := db.Now()
+	// Compare fingerprints before replacing them. Starting with a write lets
+	// SQLite serialize competing generations without upgrading a read lock.
+	if _, err := tx.ExecContext(ctx, `INSERT INTO document_sync_history (document_id, url, synced_at)
+		SELECT document_id, url, ? FROM document_sync
+		WHERE id = ? AND generation = ? AND (source_hash <> ? OR destination_hash <> ?)`,
+		syncedAt, record.ID, record.Generation, record.SourceHash, record.DestinationHash); err != nil {
+		return nil, err
+	}
+	result, err := scanDocumentSync(tx.QueryRowContext(ctx, `UPDATE document_sync
 		SET source_hash = ?, destination_hash = ?, synced_at = ?, generation = generation + 1
 		WHERE id = ? AND generation = ? RETURNING `+syncColumns,
-		record.SourceHash, record.DestinationHash, db.Now(), record.ID, record.Generation))
+		record.SourceHash, record.DestinationHash, syncedAt, record.ID, record.Generation))
 	if errors.Is(err, sql.ErrNoRows) {
-		err = syncRecordChanged()
+		return nil, syncRecordChanged()
 	}
-	return result, err
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 func (r *Repository) DeleteDocumentSync(ctx context.Context, id, generation int64) error {

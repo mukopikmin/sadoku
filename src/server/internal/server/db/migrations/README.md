@@ -103,6 +103,6 @@ URL and body through the provider and registering the result with `sync add`.
 
 The migration copies each URL-based sync record's destination and saved timestamp
 to history. Earlier overwritten results cannot be recovered from the database.
-SQLite triggers record new destinations and changed fingerprints in the same
-statement as the baseline write. Detaching a destination keeps its history under
-the original document. Removing the registered document deletes its history.
+The repository records new destinations and changed fingerprints in the same
+transaction as the baseline write. Detaching a destination keeps its history
+under the original document. Removing the registered document deletes its history.
