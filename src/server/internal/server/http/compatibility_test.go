@@ -79,6 +79,9 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 		case "GetTableLayouts", "UpdateTableLayout":
 			// New RPCs are covered by TestTableLayoutWorkflowAcrossClientsAndEdits.
 			continue
+		case "ApplySuggestion":
+			// This RPC was added after the capture and is covered by TestApplySuggestion.
+			continue
 		case "ReloadDocuments":
 			// Added after the legacy capture and covered by TestReloadDocuments.
 			continue
