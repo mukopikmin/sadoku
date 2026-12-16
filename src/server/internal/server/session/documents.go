@@ -166,15 +166,6 @@ func (s *Session) ListDocumentRevisions(ctx context.Context, documentID int64) (
 	return s.Repository.Revisions(ctx, documentID)
 }
 
-func (s *Session) ListDocumentSyncHistory(ctx context.Context, documentID, beforeID int64) ([]model.DocumentSyncEvent, int64, error) {
-	s.Mu.Lock()
-	defer s.Mu.Unlock()
-	if _, err := s.Find(documentID); err != nil {
-		return nil, 0, err
-	}
-	return s.Repository.DocumentSyncHistory(ctx, documentID, beforeID)
-}
-
 func (s *Session) GetDocumentRevision(ctx context.Context, documentID, revisionID int64) (model.Revision, error) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()

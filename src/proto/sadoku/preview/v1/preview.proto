@@ -42,7 +42,6 @@ service PreviewService {
   rpc DeleteReply(DeleteReplyRequest) returns (DeleteReplyResponse);
   rpc ExportCommentToGitHub(ExportCommentToGitHubRequest) returns (ExportCommentToGitHubResponse);
   rpc ReloadDocuments(ReloadDocumentsRequest) returns (ReloadDocumentsResponse);
-  rpc ListDocumentSyncHistory(ListDocumentSyncHistoryRequest) returns (ListDocumentSyncHistoryResponse);
 }
 
 message GetSessionRequest {}
@@ -318,17 +317,3 @@ message CommentProgress {
 
 message ReloadDocumentsRequest {}
 message ReloadDocumentsResponse {}
-
-message DocumentSyncEvent {
-  uint64 id = 1;
-  string url = 2;
-  string synced_at = 3;
-}
-message ListDocumentSyncHistoryRequest {
-  uint64 document_id = 1;
-  uint64 before_id = 2;
-}
-message ListDocumentSyncHistoryResponse {
-  repeated DocumentSyncEvent events = 1;
-  uint64 next_before_id = 2;
-}

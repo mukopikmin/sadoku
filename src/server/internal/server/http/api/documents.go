@@ -149,34 +149,6 @@ func (s *Service) ListDocumentRevisions(ctx context.Context, req *connect.Reques
 	return documentResponse(&pb.ListDocumentRevisionsResponse{Revisions: summaries}), nil
 }
 
-func (s *Service) ListDocumentSyncHistory(ctx context.Context, req *connect.Request[pb.ListDocumentSyncHistoryRequest]) (*connect.Response[pb.ListDocumentSyncHistoryResponse], error) {
-	id, beforeID := req.Msg.GetDocumentId(), req.Msg.GetBeforeId()
-	if id == 0 || id > math.MaxInt64 || beforeID > math.MaxInt64 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("Document ID or sync history cursor is out of range."))
-	}
-	events, nextBeforeID, err := s.Session.ListDocumentSyncHistory(ctx, int64(id), int64(beforeID))
-	if err != nil {
-		return nil, rpcError(err)
-	}
-	nextID, err := documentWireID(nextBeforeID)
-	if err != nil {
-		return nil, err
-	}
-	response := &pb.ListDocumentSyncHistoryResponse{
-		Events: make([]*pb.DocumentSyncEvent, 0, len(events)), NextBeforeId: nextID,
-	}
-	for _, event := range events {
-		eventID, err := documentWireID(event.ID)
-		if err != nil {
-			return nil, err
-		}
-		response.Events = append(response.Events, &pb.DocumentSyncEvent{
-			Id: eventID, Url: event.URL, SyncedAt: event.SyncedAt,
-		})
-	}
-	return documentResponse(response), nil
-}
-
 func (s *Service) GetDocumentRevision(ctx context.Context, req *connect.Request[pb.GetDocumentRevisionRequest]) (*connect.Response[pb.DocumentRevision], error) {
 	id, revisionID := req.Msg.GetDocumentId(), req.Msg.GetRevisionId()
 	if id > math.MaxInt64 || revisionID > math.MaxInt64 {

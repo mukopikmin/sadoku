@@ -24,7 +24,6 @@ type Repository interface {
 	CommentsNotificationPath(context.Context, int64) (string, error)
 	CommentsNotificationSourcePath(context.Context, string) (string, error)
 	Revisions(context.Context, int64) ([]model.Revision, error)
-	DocumentSyncHistory(context.Context, int64, int64) ([]model.DocumentSyncEvent, int64, error)
 	Revision(context.Context, int64, int64) (model.Revision, error)
 	RecordRevision(context.Context, int64, string) error
 	ReadTableLayouts(context.Context, int64) (model.TableLayoutState, error)

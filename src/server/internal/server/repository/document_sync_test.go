@@ -48,15 +48,17 @@ func TestSyncHistoryWriteFailureRollsBackBaseline(t *testing.T) {
 	if _, err := repo.UpdateDocumentSync(ctx, update); err == nil {
 		t.Fatal("accepted a stale generation")
 	}
-	events, _, err := repo.DocumentSyncHistory(ctx, document.ID, 0)
-	if err != nil || len(events) != 2 {
-		t.Fatalf("expected only successful writes in history: %v (%v)", events, err)
+	assertHistoryCount := func(want int) {
+		t.Helper()
+		var count int
+		err := database.QueryRowContext(ctx, "SELECT count(*) FROM document_sync_history WHERE document_id = ?", document.ID).Scan(&count)
+		if err != nil || count != want {
+			t.Fatalf("history count = %d, want %d (%v)", count, want, err)
+		}
 	}
+	assertHistoryCount(2)
 	if _, err := database.ExecContext(ctx, "DELETE FROM comment_document WHERE id = ?", document.ID); err != nil {
 		t.Fatal(err)
 	}
-	events, _, err = repo.DocumentSyncHistory(ctx, document.ID, 0)
-	if err != nil || len(events) != 0 {
-		t.Fatalf("expected deleting the document to remove its history: %v (%v)", events, err)
-	}
+	assertHistoryCount(0)
 }

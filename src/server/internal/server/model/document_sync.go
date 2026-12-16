@@ -15,9 +15,3 @@ type DocumentSyncFilter struct {
 	DocumentID int64
 	URL        string
 }
-
-type DocumentSyncEvent struct {
-	ID       int64
-	URL      string
-	SyncedAt string
-}

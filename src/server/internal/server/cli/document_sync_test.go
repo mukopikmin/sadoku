@@ -10,12 +10,14 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
 func TestDocumentSyncCLI(t *testing.T) {
 	directory := t.TempDir()
-	t.Setenv("SADOKU_COMMENTS_DIR", filepath.Join(directory, "comments"))
+	comments := filepath.Join(directory, "comments")
+	t.Setenv("SADOKU_COMMENTS_DIR", comments)
 	execute := func(args ...string) (string, error) {
 		var out bytes.Buffer
 		err := Execute(t.Context(), args, &out, nil)
@@ -97,6 +99,21 @@ func TestDocumentSyncCLI(t *testing.T) {
 	}
 	recordID := strconv.FormatInt(first.ID, 10)
 	second := read(append([]string{"add", "--document", "2", "--url", secondURL}, fingerprints...)...)
+	database, err := db.Open(filepath.Join(comments, "sadoku.sqlite3"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = database.Close() }()
+	assertHistoryCount := func(documentID int64, want int) {
+		t.Helper()
+		var count int
+		err := database.QueryRowContext(t.Context(), "SELECT count(*) FROM document_sync_history WHERE document_id = ?", documentID).Scan(&count)
+		if err != nil || count != want {
+			t.Fatalf("document %d history count = %d, want %d (%v)", documentID, count, want, err)
+		}
+	}
+	assertHistoryCount(first.DocumentID, 1)
+	assertHistoryCount(second.DocumentID, 1)
 	if records := list("--document", "1", "--url", firstURL); !slices.Equal(records, []model.DocumentSync{first}) {
 		t.Fatalf("wrong document and URL filter: %+v", records)
 	}
@@ -143,14 +160,19 @@ func TestDocumentSyncCLI(t *testing.T) {
 	if _, ok := <-results; ok {
 		t.Fatal("a stale competing update succeeded")
 	}
+	assertHistoryCount(first.DocumentID, 2)
 	reject("delete", recordID, "--generation", "1")
 	run("sync", "delete", recordID, "--generation", "2")
 	if records := list("--url", firstURL); len(records) != 0 {
 		t.Fatalf("deleted record remained visible: %+v", records)
 	}
+	assertHistoryCount(first.DocumentID, 2)
 	replacement := read(append(append([]string{"add"}, firstArgs...), fingerprints...)...)
 	if replacement.ID == first.ID {
 		t.Fatalf("replacement reused the old record ID: %+v", replacement)
 	}
+	assertHistoryCount(first.DocumentID, 3)
+	read(append([]string{"update", strconv.FormatInt(replacement.ID, 10), "--generation", "1"}, fingerprints...)...)
+	assertHistoryCount(first.DocumentID, 3)
 	reject("delete", recordID, "--generation", "1")
 }
