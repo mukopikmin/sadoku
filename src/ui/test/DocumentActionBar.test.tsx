@@ -31,6 +31,7 @@ describe("DocumentActionBar", () => {
     );
     const { unmount } = render(
       <DocumentActionBar
+        documentId={1}
         markdown="# Introduction"
         memoryCount={0}
         onOpenInstructions={() => {}}
@@ -60,6 +61,7 @@ describe("DocumentActionBar", () => {
     const onOpenRevisions = vi.fn();
     render(
       <DocumentActionBar
+        documentId={1}
         markdown="# Introduction"
         memoryCount={12}
         onOpenInstructions={onOpenInstructions}
@@ -94,6 +96,7 @@ describe("DocumentActionBar", () => {
 it("keeps a single table of contents and its open state when the bar updates", async () => {
   const bar = (count: number) => (
     <DocumentActionBar
+      documentId={1}
       markdown="# Introduction"
       memoryCount={count}
       onOpenInstructions={() => {}}
