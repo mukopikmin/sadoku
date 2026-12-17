@@ -32,7 +32,7 @@ instructions, memories, and tags. Review text and tag names are in English.
 
 | Document | Examples to try |
 | --- | --- |
-| `comprehensive.md` | Revision history; active, stale, and resolved comment filters; instructions and memories |
+| `comprehensive.md` | Revision history, active, stale, and resolved comment filters, instructions, memories, and sync history |
 | `second.md` | Changes across paragraphs, tables, code, and Mermaid; overlapping, moved, deleted, and resolved comments |
 | `japanese.md` | Japanese rendering and comments |
 | `guides/overview.md` | Deleted document with a saved snapshot, comments, and memory |
@@ -40,8 +40,9 @@ instructions, memories, and tags. Review text and tag names are in English.
 
 Use **Changes** on `second.md` to explore prose and block differences, including
 overlapping comment ranges. `comprehensive.md` has enough history to exercise the
-revision list limit. Tags cover active, archived, and unassigned cases; the
-nested document is untagged and has no previous snapshot.
+revision list limit. Open **Sync history** in the same document to see three
+saved results across two sample destinations. Tags cover active, archived, and
+unassigned cases. The nested document is untagged and has no previous snapshot.
 
 Restart the launcher with `SADOKU_SOURCE` unset to regenerate samples.
 

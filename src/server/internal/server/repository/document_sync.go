@@ -42,6 +42,39 @@ func (r *Repository) DocumentSyncs(ctx context.Context, filter model.DocumentSyn
 	return records, rows.Err()
 }
 
+func (r *Repository) DocumentSyncHistory(ctx context.Context, documentID, beforeID int64) ([]model.DocumentSyncEvent, int64, error) {
+	const pageSize = 20
+	query := `SELECT id, url, synced_at FROM document_sync_history WHERE document_id = ?`
+	args := []any{documentID}
+	if beforeID != 0 {
+		query += ` AND (synced_at, id) < (
+			SELECT synced_at, id FROM document_sync_history WHERE document_id = ? AND id = ?
+		)`
+		args = append(args, documentID, beforeID)
+	}
+	query += " ORDER BY synced_at DESC, id DESC LIMIT ?"
+	rows, err := r.DB.QueryContext(ctx, query, append(args, pageSize+1)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = rows.Close() }()
+	var events []model.DocumentSyncEvent
+	for rows.Next() {
+		var event model.DocumentSyncEvent
+		if err := rows.Scan(&event.ID, &event.URL, &event.SyncedAt); err != nil {
+			return nil, 0, err
+		}
+		events = append(events, event)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	if len(events) > pageSize {
+		return events[:pageSize], events[pageSize-1].ID, nil
+	}
+	return events, 0, nil
+}
+
 func (r *Repository) AddDocumentSync(ctx context.Context, record model.DocumentSync) (*model.DocumentSync, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {

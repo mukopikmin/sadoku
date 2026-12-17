@@ -149,6 +149,9 @@ const (
 	// PreviewServiceReloadDocumentsProcedure is the fully-qualified name of the PreviewService's
 	// ReloadDocuments RPC.
 	PreviewServiceReloadDocumentsProcedure = "/sadoku.preview.v1.PreviewService/ReloadDocuments"
+	// PreviewServiceListDocumentSyncHistoryProcedure is the fully-qualified name of the
+	// PreviewService's ListDocumentSyncHistory RPC.
+	PreviewServiceListDocumentSyncHistoryProcedure = "/sadoku.preview.v1.PreviewService/ListDocumentSyncHistory"
 )
 
 // PreviewServiceClient is a client for the sadoku.preview.v1.PreviewService service.
@@ -192,6 +195,7 @@ type PreviewServiceClient interface {
 	DeleteReply(context.Context, *connect.Request[v1.DeleteReplyRequest]) (*connect.Response[v1.DeleteReplyResponse], error)
 	ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error)
 	ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error)
+	ListDocumentSyncHistory(context.Context, *connect.Request[v1.ListDocumentSyncHistoryRequest]) (*connect.Response[v1.ListDocumentSyncHistoryResponse], error)
 }
 
 // NewPreviewServiceClient constructs a client for the sadoku.preview.v1.PreviewService service. By
@@ -439,6 +443,12 @@ func NewPreviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(previewServiceMethods.ByName("ReloadDocuments")),
 			connect.WithClientOptions(opts...),
 		),
+		listDocumentSyncHistory: connect.NewClient[v1.ListDocumentSyncHistoryRequest, v1.ListDocumentSyncHistoryResponse](
+			httpClient,
+			baseURL+PreviewServiceListDocumentSyncHistoryProcedure,
+			connect.WithSchema(previewServiceMethods.ByName("ListDocumentSyncHistory")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -483,6 +493,7 @@ type previewServiceClient struct {
 	deleteReply             *connect.Client[v1.DeleteReplyRequest, v1.DeleteReplyResponse]
 	exportCommentToGitHub   *connect.Client[v1.ExportCommentToGitHubRequest, v1.ExportCommentToGitHubResponse]
 	reloadDocuments         *connect.Client[v1.ReloadDocumentsRequest, v1.ReloadDocumentsResponse]
+	listDocumentSyncHistory *connect.Client[v1.ListDocumentSyncHistoryRequest, v1.ListDocumentSyncHistoryResponse]
 }
 
 // GetSession calls sadoku.preview.v1.PreviewService.GetSession.
@@ -680,6 +691,11 @@ func (c *previewServiceClient) ReloadDocuments(ctx context.Context, req *connect
 	return c.reloadDocuments.CallUnary(ctx, req)
 }
 
+// ListDocumentSyncHistory calls sadoku.preview.v1.PreviewService.ListDocumentSyncHistory.
+func (c *previewServiceClient) ListDocumentSyncHistory(ctx context.Context, req *connect.Request[v1.ListDocumentSyncHistoryRequest]) (*connect.Response[v1.ListDocumentSyncHistoryResponse], error) {
+	return c.listDocumentSyncHistory.CallUnary(ctx, req)
+}
+
 // PreviewServiceHandler is an implementation of the sadoku.preview.v1.PreviewService service.
 type PreviewServiceHandler interface {
 	GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.GetSessionResponse], error)
@@ -721,6 +737,7 @@ type PreviewServiceHandler interface {
 	DeleteReply(context.Context, *connect.Request[v1.DeleteReplyRequest]) (*connect.Response[v1.DeleteReplyResponse], error)
 	ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error)
 	ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error)
+	ListDocumentSyncHistory(context.Context, *connect.Request[v1.ListDocumentSyncHistoryRequest]) (*connect.Response[v1.ListDocumentSyncHistoryResponse], error)
 }
 
 // NewPreviewServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -964,6 +981,12 @@ func NewPreviewServiceHandler(svc PreviewServiceHandler, opts ...connect.Handler
 		connect.WithSchema(previewServiceMethods.ByName("ReloadDocuments")),
 		connect.WithHandlerOptions(opts...),
 	)
+	previewServiceListDocumentSyncHistoryHandler := connect.NewUnaryHandler(
+		PreviewServiceListDocumentSyncHistoryProcedure,
+		svc.ListDocumentSyncHistory,
+		connect.WithSchema(previewServiceMethods.ByName("ListDocumentSyncHistory")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/sadoku.preview.v1.PreviewService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PreviewServiceGetSessionProcedure:
@@ -1044,6 +1067,8 @@ func NewPreviewServiceHandler(svc PreviewServiceHandler, opts ...connect.Handler
 			previewServiceExportCommentToGitHubHandler.ServeHTTP(w, r)
 		case PreviewServiceReloadDocumentsProcedure:
 			previewServiceReloadDocumentsHandler.ServeHTTP(w, r)
+		case PreviewServiceListDocumentSyncHistoryProcedure:
+			previewServiceListDocumentSyncHistoryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1207,4 +1232,8 @@ func (UnimplementedPreviewServiceHandler) ExportCommentToGitHub(context.Context,
 
 func (UnimplementedPreviewServiceHandler) ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.ReloadDocuments is not implemented"))
+}
+
+func (UnimplementedPreviewServiceHandler) ListDocumentSyncHistory(context.Context, *connect.Request[v1.ListDocumentSyncHistoryRequest]) (*connect.Response[v1.ListDocumentSyncHistoryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.ListDocumentSyncHistory is not implemented"))
 }

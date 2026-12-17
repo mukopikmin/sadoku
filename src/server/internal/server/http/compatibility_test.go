@@ -82,6 +82,9 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 		case "ReloadDocuments":
 			// Added after the legacy capture and covered by TestReloadDocuments.
 			continue
+		case "ListDocumentSyncHistory":
+			// Covered by TestPreviewShowsSavedSyncHistoryForItsDocument.
+			continue
 		}
 		if !covered[string(methods.Get(i).Name())] {
 			t.Errorf("missing legacy RPC transcript: %s", methods.Get(i).Name())
