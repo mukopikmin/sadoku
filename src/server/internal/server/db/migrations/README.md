@@ -98,3 +98,11 @@ records, which contain no destination URL. The ID sequence is carried forward
 so a stale sync record ID cannot address a new record. Source documents and
 their saved revisions are preserved. Resume sync by verifying the destination
 URL and body through the provider and registering the result with `sync add`.
+
+## Document sync history (0022)
+
+The migration copies each URL-based sync record's destination and saved timestamp
+to history. Earlier overwritten results cannot be recovered from the database.
+The repository records new destinations and changed fingerprints in the same
+transaction as the baseline write. Detaching a destination keeps its history
+under the original document. Removing the registered document deletes its history.
