@@ -55,6 +55,7 @@ type Input struct {
 	ColumnWidths      []float64             `json:"columnWidths"`
 	CreatedAt         string                `json:"createdAt"`
 	IncludeDetails    bool                  `json:"includeDetails"`
+	Replacement       *string               `json:"replacement"`
 	config.Settings
 }
 
@@ -161,6 +162,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	switch operation {
 	case "GetTableLayouts", "UpdateTableLayout":
 		return s.tableLayouts(ctx, operation, in)
+	case "ApplySuggestion":
+		return s.applySuggestion(ctx, doc, int64(in.CommentID), in.Replacement)
 	case "ReplaceDocumentTags":
 		if err := model.ValidateDocumentTagCount(len(in.Tags)); err != nil {
 			return nil, usecase.FromModelError(err)

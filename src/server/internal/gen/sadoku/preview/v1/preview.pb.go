@@ -4615,6 +4615,110 @@ func (x *ExportCommentToGitHubResponse) GetState() string {
 	return ""
 }
 
+type ApplySuggestionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	CommentId     uint64                 `protobuf:"varint,2,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	Replacement   *string                `protobuf:"bytes,3,opt,name=replacement,proto3,oneof" json:"replacement,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplySuggestionRequest) Reset() {
+	*x = ApplySuggestionRequest{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[79]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplySuggestionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplySuggestionRequest) ProtoMessage() {}
+
+func (x *ApplySuggestionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[79]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplySuggestionRequest.ProtoReflect.Descriptor instead.
+func (*ApplySuggestionRequest) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{79}
+}
+
+func (x *ApplySuggestionRequest) GetDocumentId() uint64 {
+	if x != nil {
+		return x.DocumentId
+	}
+	return 0
+}
+
+func (x *ApplySuggestionRequest) GetCommentId() uint64 {
+	if x != nil {
+		return x.CommentId
+	}
+	return 0
+}
+
+func (x *ApplySuggestionRequest) GetReplacement() string {
+	if x != nil && x.Replacement != nil {
+		return *x.Replacement
+	}
+	return ""
+}
+
+type ApplySuggestionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RelativePath  string                 `protobuf:"bytes,1,opt,name=relative_path,json=relativePath,proto3" json:"relative_path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplySuggestionResponse) Reset() {
+	*x = ApplySuggestionResponse{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[80]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplySuggestionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplySuggestionResponse) ProtoMessage() {}
+
+func (x *ApplySuggestionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[80]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplySuggestionResponse.ProtoReflect.Descriptor instead.
+func (*ApplySuggestionResponse) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{80}
+}
+
+func (x *ApplySuggestionResponse) GetRelativePath() string {
+	if x != nil {
+		return x.RelativePath
+	}
+	return ""
+}
+
 type CommentProgress struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Total         uint64                 `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
@@ -4625,7 +4729,7 @@ type CommentProgress struct {
 
 func (x *CommentProgress) Reset() {
 	*x = CommentProgress{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[79]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4637,7 +4741,7 @@ func (x *CommentProgress) String() string {
 func (*CommentProgress) ProtoMessage() {}
 
 func (x *CommentProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[79]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4650,7 +4754,7 @@ func (x *CommentProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentProgress.ProtoReflect.Descriptor instead.
 func (*CommentProgress) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{79}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *CommentProgress) GetTotal() uint64 {
@@ -4675,7 +4779,7 @@ type ReloadDocumentsRequest struct {
 
 func (x *ReloadDocumentsRequest) Reset() {
 	*x = ReloadDocumentsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[80]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4687,7 +4791,7 @@ func (x *ReloadDocumentsRequest) String() string {
 func (*ReloadDocumentsRequest) ProtoMessage() {}
 
 func (x *ReloadDocumentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[80]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4700,7 +4804,7 @@ func (x *ReloadDocumentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadDocumentsRequest.ProtoReflect.Descriptor instead.
 func (*ReloadDocumentsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{80}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{82}
 }
 
 type ReloadDocumentsResponse struct {
@@ -4711,7 +4815,7 @@ type ReloadDocumentsResponse struct {
 
 func (x *ReloadDocumentsResponse) Reset() {
 	*x = ReloadDocumentsResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[81]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4723,7 +4827,7 @@ func (x *ReloadDocumentsResponse) String() string {
 func (*ReloadDocumentsResponse) ProtoMessage() {}
 
 func (x *ReloadDocumentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[81]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4736,7 +4840,7 @@ func (x *ReloadDocumentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadDocumentsResponse.ProtoReflect.Descriptor instead.
 func (*ReloadDocumentsResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{81}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{83}
 }
 
 var File_sadoku_preview_v1_preview_proto protoreflect.FileDescriptor
@@ -5145,12 +5249,21 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\bend_line\x18\b \x01(\rR\aendLine\"G\n" +
 	"\x1dExportCommentToGitHubResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
-	"\x05state\x18\x02 \x01(\tR\x05state\"C\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\"\x8f\x01\n" +
+	"\x16ApplySuggestionRequest\x12\x1f\n" +
+	"\vdocument_id\x18\x01 \x01(\x04R\n" +
+	"documentId\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\x02 \x01(\x04R\tcommentId\x12%\n" +
+	"\vreplacement\x18\x03 \x01(\tH\x00R\vreplacement\x88\x01\x01B\x0e\n" +
+	"\f_replacement\">\n" +
+	"\x17ApplySuggestionResponse\x12#\n" +
+	"\rrelative_path\x18\x01 \x01(\tR\frelativePath\"C\n" +
 	"\x0fCommentProgress\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x04R\x05total\x12\x1a\n" +
 	"\bresolved\x18\x02 \x01(\x04R\bresolved\"\x18\n" +
 	"\x16ReloadDocumentsRequest\"\x19\n" +
-	"\x17ReloadDocumentsResponse2\x84\x1f\n" +
+	"\x17ReloadDocumentsResponse2\xee\x1f\n" +
 	"\x0ePreviewService\x12Y\n" +
 	"\n" +
 	"GetSession\x12$.sadoku.preview.v1.GetSessionRequest\x1a%.sadoku.preview.v1.GetSessionResponse\x12b\n" +
@@ -5191,6 +5304,7 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\vUpdateReply\x12%.sadoku.preview.v1.UpdateReplyRequest\x1a\x1a.sadoku.preview.v1.Comment\x12\\\n" +
 	"\vDeleteReply\x12%.sadoku.preview.v1.DeleteReplyRequest\x1a&.sadoku.preview.v1.DeleteReplyResponse\x12z\n" +
 	"\x15ExportCommentToGitHub\x12/.sadoku.preview.v1.ExportCommentToGitHubRequest\x1a0.sadoku.preview.v1.ExportCommentToGitHubResponse\x12h\n" +
+	"\x0fApplySuggestion\x12).sadoku.preview.v1.ApplySuggestionRequest\x1a*.sadoku.preview.v1.ApplySuggestionResponse\x12h\n" +
 	"\x0fReloadDocuments\x12).sadoku.preview.v1.ReloadDocumentsRequest\x1a*.sadoku.preview.v1.ReloadDocumentsResponseb\x06proto3"
 
 var (
@@ -5205,7 +5319,7 @@ func file_sadoku_preview_v1_preview_proto_rawDescGZIP() []byte {
 	return file_sadoku_preview_v1_preview_proto_rawDescData
 }
 
-var file_sadoku_preview_v1_preview_proto_msgTypes = make([]protoimpl.MessageInfo, 82)
+var file_sadoku_preview_v1_preview_proto_msgTypes = make([]protoimpl.MessageInfo, 84)
 var file_sadoku_preview_v1_preview_proto_goTypes = []any{
 	(*GetSessionRequest)(nil),               // 0: sadoku.preview.v1.GetSessionRequest
 	(*GetSessionResponse)(nil),              // 1: sadoku.preview.v1.GetSessionResponse
@@ -5286,9 +5400,11 @@ var file_sadoku_preview_v1_preview_proto_goTypes = []any{
 	(*DeleteReplyResponse)(nil),             // 76: sadoku.preview.v1.DeleteReplyResponse
 	(*ExportCommentToGitHubRequest)(nil),    // 77: sadoku.preview.v1.ExportCommentToGitHubRequest
 	(*ExportCommentToGitHubResponse)(nil),   // 78: sadoku.preview.v1.ExportCommentToGitHubResponse
-	(*CommentProgress)(nil),                 // 79: sadoku.preview.v1.CommentProgress
-	(*ReloadDocumentsRequest)(nil),          // 80: sadoku.preview.v1.ReloadDocumentsRequest
-	(*ReloadDocumentsResponse)(nil),         // 81: sadoku.preview.v1.ReloadDocumentsResponse
+	(*ApplySuggestionRequest)(nil),          // 79: sadoku.preview.v1.ApplySuggestionRequest
+	(*ApplySuggestionResponse)(nil),         // 80: sadoku.preview.v1.ApplySuggestionResponse
+	(*CommentProgress)(nil),                 // 81: sadoku.preview.v1.CommentProgress
+	(*ReloadDocumentsRequest)(nil),          // 82: sadoku.preview.v1.ReloadDocumentsRequest
+	(*ReloadDocumentsResponse)(nil),         // 83: sadoku.preview.v1.ReloadDocumentsResponse
 }
 var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	2,  // 0: sadoku.preview.v1.GetSessionResponse.pull_request:type_name -> sadoku.preview.v1.PullRequest
@@ -5297,7 +5413,7 @@ var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	6,  // 3: sadoku.preview.v1.DatabaseStatisticsDetails.reply_count:type_name -> sadoku.preview.v1.CommentCount
 	12, // 4: sadoku.preview.v1.ListDocumentsResponse.documents:type_name -> sadoku.preview.v1.DocumentSummary
 	7,  // 5: sadoku.preview.v1.DocumentSummary.tags:type_name -> sadoku.preview.v1.Tag
-	79, // 6: sadoku.preview.v1.DocumentSummary.comment_progress:type_name -> sadoku.preview.v1.CommentProgress
+	81, // 6: sadoku.preview.v1.DocumentSummary.comment_progress:type_name -> sadoku.preview.v1.CommentProgress
 	15, // 7: sadoku.preview.v1.GetTableLayoutsRequest.tables:type_name -> sadoku.preview.v1.TablePosition
 	16, // 8: sadoku.preview.v1.GetTableLayoutsResponse.tables:type_name -> sadoku.preview.v1.TableLayout
 	20, // 9: sadoku.preview.v1.ListDocumentRevisionsResponse.revisions:type_name -> sadoku.preview.v1.DocumentRevisionSummary
@@ -5353,48 +5469,50 @@ var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	74, // 59: sadoku.preview.v1.PreviewService.UpdateReply:input_type -> sadoku.preview.v1.UpdateReplyRequest
 	75, // 60: sadoku.preview.v1.PreviewService.DeleteReply:input_type -> sadoku.preview.v1.DeleteReplyRequest
 	77, // 61: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:input_type -> sadoku.preview.v1.ExportCommentToGitHubRequest
-	80, // 62: sadoku.preview.v1.PreviewService.ReloadDocuments:input_type -> sadoku.preview.v1.ReloadDocumentsRequest
-	1,  // 63: sadoku.preview.v1.PreviewService.GetSession:output_type -> sadoku.preview.v1.GetSessionResponse
-	4,  // 64: sadoku.preview.v1.PreviewService.GetStatistics:output_type -> sadoku.preview.v1.GetStatisticsResponse
-	10, // 65: sadoku.preview.v1.PreviewService.ListDocuments:output_type -> sadoku.preview.v1.ListDocumentsResponse
-	12, // 66: sadoku.preview.v1.PreviewService.CreateDocument:output_type -> sadoku.preview.v1.DocumentSummary
-	12, // 67: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:output_type -> sadoku.preview.v1.DocumentSummary
-	27, // 68: sadoku.preview.v1.PreviewService.GetDocument:output_type -> sadoku.preview.v1.GetDocumentResponse
-	18, // 69: sadoku.preview.v1.PreviewService.GetTableLayouts:output_type -> sadoku.preview.v1.GetTableLayoutsResponse
-	16, // 70: sadoku.preview.v1.PreviewService.UpdateTableLayout:output_type -> sadoku.preview.v1.TableLayout
-	23, // 71: sadoku.preview.v1.PreviewService.ListDocumentRevisions:output_type -> sadoku.preview.v1.ListDocumentRevisionsResponse
-	21, // 72: sadoku.preview.v1.PreviewService.GetDocumentRevision:output_type -> sadoku.preview.v1.DocumentRevision
-	26, // 73: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:output_type -> sadoku.preview.v1.RestoreDocumentRevisionResponse
-	29, // 74: sadoku.preview.v1.PreviewService.GetDirectoryStatus:output_type -> sadoku.preview.v1.GetDirectoryStatusResponse
-	32, // 75: sadoku.preview.v1.PreviewService.GetSettings:output_type -> sadoku.preview.v1.Settings
-	32, // 76: sadoku.preview.v1.PreviewService.UpdateSettings:output_type -> sadoku.preview.v1.Settings
-	35, // 77: sadoku.preview.v1.PreviewService.GetGitHubAccount:output_type -> sadoku.preview.v1.GetGitHubAccountResponse
-	38, // 78: sadoku.preview.v1.PreviewService.ListTags:output_type -> sadoku.preview.v1.ListTagsResponse
-	7,  // 79: sadoku.preview.v1.PreviewService.UpdateTag:output_type -> sadoku.preview.v1.Tag
-	40, // 80: sadoku.preview.v1.PreviewService.DeleteTag:output_type -> sadoku.preview.v1.DeleteTagResponse
-	44, // 81: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:output_type -> sadoku.preview.v1.ReplaceDocumentTagsResponse
-	47, // 82: sadoku.preview.v1.PreviewService.ListGlobalInstructions:output_type -> sadoku.preview.v1.ListGlobalInstructionsResponse
-	45, // 83: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
-	45, // 84: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
-	51, // 85: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:output_type -> sadoku.preview.v1.DeleteGlobalInstructionResponse
-	53, // 86: sadoku.preview.v1.PreviewService.ListInstructions:output_type -> sadoku.preview.v1.ListInstructionsResponse
-	45, // 87: sadoku.preview.v1.PreviewService.CreateInstruction:output_type -> sadoku.preview.v1.Instruction
-	45, // 88: sadoku.preview.v1.PreviewService.UpdateInstruction:output_type -> sadoku.preview.v1.Instruction
-	57, // 89: sadoku.preview.v1.PreviewService.DeleteInstruction:output_type -> sadoku.preview.v1.DeleteInstructionResponse
-	60, // 90: sadoku.preview.v1.PreviewService.ListMemories:output_type -> sadoku.preview.v1.ListMemoriesResponse
-	62, // 91: sadoku.preview.v1.PreviewService.DeleteMemory:output_type -> sadoku.preview.v1.DeleteMemoryResponse
-	67, // 92: sadoku.preview.v1.PreviewService.ListComments:output_type -> sadoku.preview.v1.CommentsDocument
-	65, // 93: sadoku.preview.v1.PreviewService.CreateComment:output_type -> sadoku.preview.v1.Comment
-	65, // 94: sadoku.preview.v1.PreviewService.UpdateComment:output_type -> sadoku.preview.v1.Comment
-	71, // 95: sadoku.preview.v1.PreviewService.DeleteComment:output_type -> sadoku.preview.v1.DeleteCommentResponse
-	65, // 96: sadoku.preview.v1.PreviewService.SetCommentResolution:output_type -> sadoku.preview.v1.Comment
-	65, // 97: sadoku.preview.v1.PreviewService.CreateReply:output_type -> sadoku.preview.v1.Comment
-	65, // 98: sadoku.preview.v1.PreviewService.UpdateReply:output_type -> sadoku.preview.v1.Comment
-	76, // 99: sadoku.preview.v1.PreviewService.DeleteReply:output_type -> sadoku.preview.v1.DeleteReplyResponse
-	78, // 100: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:output_type -> sadoku.preview.v1.ExportCommentToGitHubResponse
-	81, // 101: sadoku.preview.v1.PreviewService.ReloadDocuments:output_type -> sadoku.preview.v1.ReloadDocumentsResponse
-	63, // [63:102] is the sub-list for method output_type
-	24, // [24:63] is the sub-list for method input_type
+	79, // 62: sadoku.preview.v1.PreviewService.ApplySuggestion:input_type -> sadoku.preview.v1.ApplySuggestionRequest
+	82, // 63: sadoku.preview.v1.PreviewService.ReloadDocuments:input_type -> sadoku.preview.v1.ReloadDocumentsRequest
+	1,  // 64: sadoku.preview.v1.PreviewService.GetSession:output_type -> sadoku.preview.v1.GetSessionResponse
+	4,  // 65: sadoku.preview.v1.PreviewService.GetStatistics:output_type -> sadoku.preview.v1.GetStatisticsResponse
+	10, // 66: sadoku.preview.v1.PreviewService.ListDocuments:output_type -> sadoku.preview.v1.ListDocumentsResponse
+	12, // 67: sadoku.preview.v1.PreviewService.CreateDocument:output_type -> sadoku.preview.v1.DocumentSummary
+	12, // 68: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:output_type -> sadoku.preview.v1.DocumentSummary
+	27, // 69: sadoku.preview.v1.PreviewService.GetDocument:output_type -> sadoku.preview.v1.GetDocumentResponse
+	18, // 70: sadoku.preview.v1.PreviewService.GetTableLayouts:output_type -> sadoku.preview.v1.GetTableLayoutsResponse
+	16, // 71: sadoku.preview.v1.PreviewService.UpdateTableLayout:output_type -> sadoku.preview.v1.TableLayout
+	23, // 72: sadoku.preview.v1.PreviewService.ListDocumentRevisions:output_type -> sadoku.preview.v1.ListDocumentRevisionsResponse
+	21, // 73: sadoku.preview.v1.PreviewService.GetDocumentRevision:output_type -> sadoku.preview.v1.DocumentRevision
+	26, // 74: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:output_type -> sadoku.preview.v1.RestoreDocumentRevisionResponse
+	29, // 75: sadoku.preview.v1.PreviewService.GetDirectoryStatus:output_type -> sadoku.preview.v1.GetDirectoryStatusResponse
+	32, // 76: sadoku.preview.v1.PreviewService.GetSettings:output_type -> sadoku.preview.v1.Settings
+	32, // 77: sadoku.preview.v1.PreviewService.UpdateSettings:output_type -> sadoku.preview.v1.Settings
+	35, // 78: sadoku.preview.v1.PreviewService.GetGitHubAccount:output_type -> sadoku.preview.v1.GetGitHubAccountResponse
+	38, // 79: sadoku.preview.v1.PreviewService.ListTags:output_type -> sadoku.preview.v1.ListTagsResponse
+	7,  // 80: sadoku.preview.v1.PreviewService.UpdateTag:output_type -> sadoku.preview.v1.Tag
+	40, // 81: sadoku.preview.v1.PreviewService.DeleteTag:output_type -> sadoku.preview.v1.DeleteTagResponse
+	44, // 82: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:output_type -> sadoku.preview.v1.ReplaceDocumentTagsResponse
+	47, // 83: sadoku.preview.v1.PreviewService.ListGlobalInstructions:output_type -> sadoku.preview.v1.ListGlobalInstructionsResponse
+	45, // 84: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
+	45, // 85: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
+	51, // 86: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:output_type -> sadoku.preview.v1.DeleteGlobalInstructionResponse
+	53, // 87: sadoku.preview.v1.PreviewService.ListInstructions:output_type -> sadoku.preview.v1.ListInstructionsResponse
+	45, // 88: sadoku.preview.v1.PreviewService.CreateInstruction:output_type -> sadoku.preview.v1.Instruction
+	45, // 89: sadoku.preview.v1.PreviewService.UpdateInstruction:output_type -> sadoku.preview.v1.Instruction
+	57, // 90: sadoku.preview.v1.PreviewService.DeleteInstruction:output_type -> sadoku.preview.v1.DeleteInstructionResponse
+	60, // 91: sadoku.preview.v1.PreviewService.ListMemories:output_type -> sadoku.preview.v1.ListMemoriesResponse
+	62, // 92: sadoku.preview.v1.PreviewService.DeleteMemory:output_type -> sadoku.preview.v1.DeleteMemoryResponse
+	67, // 93: sadoku.preview.v1.PreviewService.ListComments:output_type -> sadoku.preview.v1.CommentsDocument
+	65, // 94: sadoku.preview.v1.PreviewService.CreateComment:output_type -> sadoku.preview.v1.Comment
+	65, // 95: sadoku.preview.v1.PreviewService.UpdateComment:output_type -> sadoku.preview.v1.Comment
+	71, // 96: sadoku.preview.v1.PreviewService.DeleteComment:output_type -> sadoku.preview.v1.DeleteCommentResponse
+	65, // 97: sadoku.preview.v1.PreviewService.SetCommentResolution:output_type -> sadoku.preview.v1.Comment
+	65, // 98: sadoku.preview.v1.PreviewService.CreateReply:output_type -> sadoku.preview.v1.Comment
+	65, // 99: sadoku.preview.v1.PreviewService.UpdateReply:output_type -> sadoku.preview.v1.Comment
+	76, // 100: sadoku.preview.v1.PreviewService.DeleteReply:output_type -> sadoku.preview.v1.DeleteReplyResponse
+	78, // 101: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:output_type -> sadoku.preview.v1.ExportCommentToGitHubResponse
+	80, // 102: sadoku.preview.v1.PreviewService.ApplySuggestion:output_type -> sadoku.preview.v1.ApplySuggestionResponse
+	83, // 103: sadoku.preview.v1.PreviewService.ReloadDocuments:output_type -> sadoku.preview.v1.ReloadDocumentsResponse
+	64, // [64:104] is the sub-list for method output_type
+	24, // [24:64] is the sub-list for method input_type
 	24, // [24:24] is the sub-list for extension type_name
 	24, // [24:24] is the sub-list for extension extendee
 	0,  // [0:24] is the sub-list for field type_name
@@ -5423,13 +5541,14 @@ func file_sadoku_preview_v1_preview_proto_init() {
 	file_sadoku_preview_v1_preview_proto_msgTypes[64].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[65].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[67].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[79].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sadoku_preview_v1_preview_proto_rawDesc), len(file_sadoku_preview_v1_preview_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   82,
+			NumMessages:   84,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
