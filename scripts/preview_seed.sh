@@ -251,3 +251,10 @@ add_comment "$documents/japanese.md" '# ' \
   'Comment on the Japanese fixture: compare text size and line wrapping.'
 add_comment "$documents/japanese.md" '0123456789' \
   'Check digit readability and compare half-width and full-width numbers.' --as-bot
+
+add_comment "$review" 'Paragraph before a diff code block.' \
+  'Try Apply suggestion to clarify what the diff example shows.
+
+```suggest
+The following diff shows a proposed change to the status value.
+```' --as-bot

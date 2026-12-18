@@ -42,6 +42,13 @@ func (s *Service) UpdateTableLayout(ctx context.Context, req *connect.Request[pb
 	res.Header().Set("Cache-Control", "no-store")
 	return res, nil
 }
+func (s *Service) ApplySuggestion(ctx context.Context, req *connect.Request[pb.ApplySuggestionRequest]) (*connect.Response[pb.ApplySuggestionResponse], error) {
+	out := new(pb.ApplySuggestionResponse)
+	if err := invoke(ctx, s, "ApplySuggestion", req.Msg, out); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(out), nil
+}
 func (s *Service) GetDirectoryStatus(ctx context.Context, req *connect.Request[pb.GetDirectoryStatusRequest]) (*connect.Response[pb.GetDirectoryStatusResponse], error) {
 	out := new(pb.GetDirectoryStatusResponse)
 	if err := invoke(ctx, s, "GetDirectoryStatus", req.Msg, out); err != nil {

@@ -4,9 +4,7 @@ package model
 type DocumentSync struct {
 	ID              int64  `json:"id"`
 	DocumentID      int64  `json:"documentId"`
-	Service         string `json:"service"`
-	Target          string `json:"target"`
-	DestinationID   string `json:"destinationId"`
+	URL             string `json:"url"`
 	SourceHash      string `json:"sourceHash"`
 	DestinationHash string `json:"destinationHash"`
 	SyncedAt        string `json:"syncedAt"`
@@ -15,6 +13,5 @@ type DocumentSync struct {
 
 type DocumentSyncFilter struct {
 	DocumentID int64
-	Service    string
-	Target     string
+	URL        string
 }

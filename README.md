@@ -56,7 +56,10 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   uses the full window for the document and comments. Select a comment icon
   to find its card, or select the card’s line number to return to the passage.
   When there is not enough room in the margin, comments appear below their
-  passages. Enable **Inline comments** in **Settings** to use that layout at any width.
+  passages. Inline comments on table rows appear below the table. Select a row
+  and use its comment icon to find its thread, or focus the row and press
+  **Enter**. Enable **Inline comments** in **Settings** to use that layout at
+  any width.
 - **Documents** and **Comments** show how many threads are resolved and how many
   remain for each document. The **Comments** tab shows the remaining count.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
@@ -91,6 +94,11 @@ using paths relative to the document or the repository root.
 
 Comments and replies support Markdown with GitHub-style line breaks;
 Mermaid diagrams render only in documents.
+In a local preview, choose **Apply suggestion** in a comment or reply and
+confirm to replace the selected lines with the contents of its `suggest` code
+block. Applying the suggestion also resolves the comment. The selected text
+must still match the original comment selection.
+
 Web links have an external-link icon. Long URLs displayed as link text are
 shortened to fit while keeping the full hostname visible. Hover over a URL to
 see the full address, or use the browser’s link menu to copy it.

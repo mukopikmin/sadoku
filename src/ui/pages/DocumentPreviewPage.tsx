@@ -16,6 +16,7 @@ import type { ResolvedPreviewSettings } from "../models/theme";
 import type { PreviewView } from "../models/previewView";
 import { useCommentNavigation } from "../hooks/useCommentNavigation";
 import { createGitHubMarkdownUrlTransform } from "../markdown/githubImageUrls";
+import { SuggestionApplyContext } from "../markdown/SuggestionApplyAction";
 
 type Props = {
   document: PreviewDocument;
@@ -78,6 +79,8 @@ export const DocumentPreviewPage = ({
     document.previousMarkdown,
   );
   const changes = diff.state.status === "on" ? diff.state.changes : undefined;
+  const suggestionDocumentId =
+    document.canRestore && !document.deleted ? documentId : undefined;
   const documentPath =
     selectedDocument?.relativePath ?? document.fileUrl ?? document.title;
   return (
@@ -159,23 +162,25 @@ export const DocumentPreviewPage = ({
             </Text>
           )}
           <Box className="document-preview-content" ref={previewRef}>
-            <MarkdownPreviewPage
-              linkedCommentId={linkedCommentId}
-              inlineComments={settings.inlineComments}
-              documentId={documentId}
-              documentPath={documentPath}
-              key={`${documentId}-${settings.theme}-${settings.fontScale}`}
-              markdown={document.markdown}
-              previousMarkdown={
-                diff.state.status === "on"
-                  ? document.previousMarkdown
-                  : undefined
-              }
-              showHtmlComments={showHtmlComments}
-              theme={settings.theme === "dark" ? "dark" : "default"}
-              urlTransform={urlTransform}
-              wideLayout={settings.wideLayout}
-            />
+            <SuggestionApplyContext.Provider value={suggestionDocumentId}>
+              <MarkdownPreviewPage
+                linkedCommentId={linkedCommentId}
+                inlineComments={settings.inlineComments}
+                documentId={documentId}
+                documentPath={documentPath}
+                key={`${documentId}-${settings.theme}-${settings.fontScale}`}
+                markdown={document.markdown}
+                previousMarkdown={
+                  diff.state.status === "on"
+                    ? document.previousMarkdown
+                    : undefined
+                }
+                showHtmlComments={showHtmlComments}
+                theme={settings.theme === "dark" ? "dark" : "default"}
+                urlTransform={urlTransform}
+                wideLayout={settings.wideLayout}
+              />
+            </SuggestionApplyContext.Provider>
           </Box>
           <DocumentActionBar
             commentNavigation={commentNavigation}
@@ -188,12 +193,14 @@ export const DocumentPreviewPage = ({
           />
         </>
       ) : (
-        <CommentListPage
-          documentId={documentId}
-          documentDeleted={document.deleted}
-          githubReviewTarget={githubReviewTarget}
-          onOpenComment={onOpenComment}
-        />
+        <SuggestionApplyContext.Provider value={suggestionDocumentId}>
+          <CommentListPage
+            documentId={documentId}
+            documentDeleted={document.deleted}
+            githubReviewTarget={githubReviewTarget}
+            onOpenComment={onOpenComment}
+          />
+        </SuggestionApplyContext.Provider>
       )}
     </Container>
   );

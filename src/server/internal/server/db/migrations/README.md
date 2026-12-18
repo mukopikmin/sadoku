@@ -90,3 +90,11 @@ rows, and repair them only using trusted saved metadata; then reopen to retry.
 If the required information is unavailable, retain the database and use the
 previous version until it can be recovered. Do not substitute the current file
 for an unknown comparison snapshot or delete the database to bypass migration.
+
+## URL-based document sync (0021)
+
+0021 replaces the sync table with a URL-based schema and clears the old sync
+records, which contain no destination URL. The ID sequence is carried forward
+so a stale sync record ID cannot address a new record. Source documents and
+their saved revisions are preserved. Resume sync by verifying the destination
+URL and body through the provider and registering the result with `sync add`.
