@@ -108,6 +108,34 @@ fun main() {
     expect(code.textContent).toContain('println("Hello")');
   });
 
+  it("omits hunk headers from the diff preview and keeps them in raw Markdown", async () => {
+    const markdown = [
+      "```diff",
+      "@@ -1,2 +1,2 @@ 設定",
+      " 共通の設定",
+      "-旧設定",
+      "+新設定",
+      "@@ -10 +10 @@",
+      "-@@ -1 +1 @@",
+      "+@@ -2 +2 @@",
+      "```",
+    ].join("\n");
+    const { container } = renderMarkdown(markdown);
+    const code = container.querySelector("code.language-diff");
+    await waitFor(() =>
+      expect(code?.textContent).toBe(
+        " 共通の設定\n-旧設定\n+新設定\n-@@ -1 +1 @@\n+@@ -2 +2 @@",
+      ),
+    );
+
+    fireEvent.click(code!);
+    fireEvent.click(screen.getByLabelText("View raw Markdown for lines 1-9"));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Raw Markdown — lines 1-9",
+    });
+    expect(dialog.querySelector("pre code")?.textContent).toBe(markdown);
+  });
+
   it("highlights and copies the selected raw Markdown, with a retry on failure", async () => {
     const writeText = vi.fn(async () => {});
     writeText.mockRejectedValueOnce(new Error("Clipboard unavailable."));

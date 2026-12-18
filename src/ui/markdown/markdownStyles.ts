@@ -21,6 +21,34 @@ export const markdownStyles = `
     overflow-wrap: anywhere;
   }
 
+  .markdown-code-block.language-diff {
+    font-family: var(--chakra-fonts-diff);
+    font-kerning: none;
+    font-variant-ligatures: none;
+    min-inline-size: 100%;
+    inline-size: max-content;
+  }
+
+  :root[data-code-wrap="wrap"] .markdown-code-block.language-diff {
+    inline-size: 100%;
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line] {
+    display: inline-block;
+    vertical-align: top;
+    inline-size: calc(100% + 2 * var(--code-block-padding));
+    margin-inline: calc(-1 * var(--code-block-padding));
+    padding-inline: var(--code-block-padding);
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line="addition"] {
+    background-color: var(--chakra-colors-syntax-addition-bg);
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line="deletion"] {
+    background-color: var(--chakra-colors-syntax-deletion-bg);
+  }
+
   .comment-body-markdown {
     overflow-wrap: anywhere;
   }
