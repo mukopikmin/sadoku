@@ -1,11 +1,12 @@
 # GitHub comment export
 
-**Save to GitHub review** explicitly saves an individual human parent comment to
-the authenticated user's pending review. Sadoku reads the current GitHub user,
-reviews and comments on every operation. It reuses a review started in the
-browser, or creates a pending review together with the first comment. No review
-ID or export receipt is persisted locally. Submit or discard the review on
-GitHub.
+**Save to GitHub review** saves active human parent comments to the authenticated
+user's pending review. In **Comments**, select comments and confirm their target
+lines to save them together. Sadoku saves each comment in sequence, shows the
+results, and keeps failed comments selected for retry. Each save reads the current
+GitHub user, reviews and comments. It reuses a review started in the browser, or
+creates a pending review together with the first comment. No review ID or export
+receipt is persisted locally. Submit or discard the review on GitHub.
 
 | Situation                                                                         | Behavior                                                                                                               |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |

@@ -52,6 +52,9 @@ export type ResolvedComment = CommentBase & {
 
 export type Comment = ActiveComment | StaleComment | ResolvedComment;
 
+export const canExportCommentToGitHub = (comment: Comment): boolean =>
+  comment.state === "active" && comment.author.type === "human";
+
 export type UnresolvedComment = ActiveComment | StaleComment;
 
 export type CommentProgress = { total: number; resolved: number };
