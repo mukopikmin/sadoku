@@ -2,6 +2,22 @@
 
 [Back to README](../README.md)
 
+## Shell completion
+
+On Linux and macOS, the release installer, `make install`, and `sadoku update`
+register Tab completion for commands, options, and local source paths through
+the shell's existing completion setup. Your shell startup files stay untouched.
+
+- Bash loads the registered completion when `bash-completion` 2 is active.
+- Zsh loads the registered completion after `compinit` when its function path
+  contains a directory that was writable during installation.
+
+If you upgraded from a version released before shell completion, run
+`sadoku update` once more with the new binary to register completion. For a
+binary extracted directly from a release archive, run `sadoku completion install`.
+
+## CLI commands
+
 You can also manage comments from the terminal:
 
 ```sh

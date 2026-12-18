@@ -46,6 +46,8 @@ the starting port. `--no-sync` disables automatic external updates. Use **Reload
 preview** in a document or **Reload document list** in the list to fetch updates
 manually. The server then runs until Ctrl+C.
 Run `sadoku --help` to list commands and `sadoku start --help` for preview options.
+On Linux and macOS, installation and updates register [Tab completion](docs/cli-and-agents.md#shell-completion)
+for Bash and Zsh where the shell can discover it.
 
 ### Review
 
