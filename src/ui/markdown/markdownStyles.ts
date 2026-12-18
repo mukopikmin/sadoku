@@ -44,9 +44,10 @@ export const markdownStyles = `
   }
 
   .markdown-preview {
+    --markdown-block-gap: var(--chakra-spacing-3);
     display: flex;
     flex-direction: column;
-    gap: var(--chakra-spacing-3);
+    gap: var(--markdown-block-gap);
     isolation: isolate;
     position: relative;
   }
@@ -256,22 +257,6 @@ export const markdownStyles = `
   ) :is(thead, pre, .code-block__root) {
     background: transparent;
   }
-
-  .document-diff-addition,
-  .document-diff-deletion {
-    display: flex;
-    flex-direction: column;
-    gap: var(--chakra-spacing-3);
-  }
-
-  .document-diff-addition {
-    background: var(--chakra-colors-highlight-addition-bg);
-  }
-
-  .document-diff-deletion {
-    background: var(--chakra-colors-highlight-deletion-bg);
-  }
-
 
   /* All interaction states share the padding-inclusive overlay geometry. */
   [data-document-diff] .markdown-range-highlight-comment {
