@@ -2,11 +2,11 @@ import { renderWithRouter as render } from "./routerTestUtils";
 import { create, toJson } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "./testUtils";
-import { createComment } from "./commentFixtures";
 import { App } from "../App";
 import { clearScrollPositions } from "../hooks/useScrollPosition";
 import {
   CommentProgressSchema,
+  CommentSchema,
   GetDocumentResponseSchema,
 } from "../gen/sadoku/preview/v1/preview_pb";
 
@@ -37,7 +37,7 @@ const installFetch = (
   failDocumentId?: number,
   pendingDocument?: Promise<Response>,
   directoryStatuses?: Array<Record<string, unknown>>,
-  documentComments: Array<Record<string, unknown>> = [],
+  documentComments: ReturnType<typeof toJson>[] = [],
 ) =>
   vi.stubGlobal(
     "fetch",
@@ -283,10 +283,20 @@ describe("directory preview", () => {
       value: scrollIntoView,
     });
     installFetch(undefined, undefined, undefined, [
-      {
-        ...createComment({ startLine: 1, endLine: 1 }),
-        currentSourceText: "# Document 1",
-      },
+      toJson(
+        CommentSchema,
+        create(CommentSchema, {
+          id: 1n,
+          author: { type: "human" },
+          body: "Clarify this.",
+          startLine: 1,
+          endLine: 1,
+          originalStartLine: 3,
+          originalEndLine: 3,
+          currentSourceText: "# Document 1",
+          sourceText: "# Document 1",
+        }),
+      ),
     ]);
     history.replaceState(null, "", "/documents/1/comments");
     render(<App />);
@@ -302,6 +312,9 @@ describe("directory preview", () => {
     if (!(block instanceof HTMLElement))
       throw new Error("Expected a document block");
     expect(block.getAttribute("data-source-line")).toBe("1");
+    expect(
+      screen.getByText("Clarify this.").closest("[data-selected]"),
+    ).not.toBeNull();
     history.back();
     await screen.findByRole("button", {
       name: "Open comment 1 in document: Line 1 (originally line 3)",

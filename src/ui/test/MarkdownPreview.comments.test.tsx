@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initializeMermaid } from "../markdown/mermaid";
 import type { ActiveComment } from "../models/comment";
-import { fireEvent, screen, waitFor } from "./testUtils";
+import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
+import {
+  act,
+  createComment,
+  createCommentActions,
+  createCommentReply,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "./testUtils";
 import { renderMarkdown } from "./markdownPreviewTestUtils";
 
 vi.mock("../markdown/mermaid", () => ({
@@ -11,6 +22,327 @@ vi.mock("../markdown/mermaid", () => ({
 afterEach(() => vi.mocked(initializeMermaid).mockReset());
 
 describe("MarkdownPreview comments", () => {
+  it("links a margin marker and card to the selected passage", () => {
+    const comment = createComment({
+      id: 42,
+      startLine: 3,
+      endLine: 5,
+      body: "Review both paragraphs.",
+    });
+    if (comment.state !== "active")
+      throw new Error("Expected an active comment");
+    const { container } = renderMarkdown("# Title\n\nFirst\n\nSecond", [
+      comment,
+    ]);
+    const margin = screen.getByRole("complementary", { name: "Comments" });
+    const marker = within(margin).getByRole("button", {
+      name: "Show comments on lines 3-5",
+    });
+    expect(marker.textContent?.trim()).toBe("");
+    expect(
+      within(margin).queryByRole("heading", { name: /^Comments$/ }),
+    ).toBeNull();
+    expect(within(margin).queryByText("Reviewer")).toBeNull();
+    const body = within(margin).getByText(comment.body);
+    expect(container.querySelector(".markdown-preview")?.contains(body)).toBe(
+      false,
+    );
+    const panel = document.getElementById(
+      marker.getAttribute("aria-controls")!,
+    );
+    marker.focus();
+    fireEvent.click(marker);
+    expect(panel?.contains(body)).toBe(true);
+    expect(panel?.hasAttribute("data-expanded")).toBe(true);
+    expect(document.activeElement).toBe(panel);
+    expect(
+      within(margin).queryByRole("button", {
+        name: "Show comments on lines 3-5",
+      }),
+    ).toBeNull();
+    expect(
+      container
+        .querySelector(".markdown-range-highlight-selection")
+        ?.getAttribute("data-start-line"),
+    ).toBe("3");
+    fireEvent.click(screen.getByRole("heading", { name: "Title" }));
+    expect(panel?.hasAttribute("data-expanded")).toBe(false);
+    expect(
+      within(margin).getByRole("button", {
+        name: "Show comments on lines 3-5",
+      }),
+    ).toBe(marker);
+    fireEvent.click(
+      within(margin).getByRole("button", {
+        name: /Open comment 42 in document/,
+      }),
+    );
+    expect(
+      container
+        .querySelector(".markdown-range-highlight-selection")
+        ?.getAttribute("data-end-line"),
+    ).toBe("5");
+  });
+
+  it("renders comments and replies under their passage in inline mode", async () => {
+    const reply = createCommentReply({ body: "Inline reply." });
+    const comment = createComment({
+      startLine: 3,
+      endLine: 3,
+      replies: [reply],
+    });
+    if (comment.state !== "active")
+      throw new Error("Expected an active comment");
+    const onCreateComment = vi.fn(async () => {});
+    const props = {
+      actions: createCommentActions({ onCreateComment }),
+      comments: [comment],
+      markdown: "# Title\n\nBody\n\nNext",
+      showHtmlComments: false,
+      theme: "default" as const,
+    };
+    const { container, rerender } = render(
+      <MarkdownPreview {...props} inlineComments />,
+    );
+    const body = screen.getByText("Body");
+    const block = body.closest('[data-source-line="3"]');
+    expect(block?.contains(screen.getByText(comment.body))).toBe(true);
+    expect(block?.contains(screen.getByText(reply.body))).toBe(true);
+    expect(
+      screen.queryByRole("complementary", { name: "Comments" }),
+    ).toBeNull();
+    fireEvent.click(body);
+    fireEvent.click(screen.getByLabelText("Add comment on line 3"));
+    const editor = screen.getByRole("textbox", { name: "Comment body" });
+    expect(block?.contains(editor)).toBe(true);
+    fireEvent.change(editor, { target: { value: "New inline comment" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add comment$/ }));
+    await waitFor(() =>
+      expect(onCreateComment).toHaveBeenCalledWith(3, "New inline comment", 3),
+    );
+    rerender(<MarkdownPreview {...props} />);
+    expect(
+      container
+        .querySelector(".markdown-preview")
+        ?.contains(screen.getByText(comment.body)),
+    ).toBe(false);
+  });
+
+  it("shows inline table comments after the full table in row order", () => {
+    const middleComment = createComment({
+      id: 42,
+      startLine: 4,
+      endLine: 4,
+      body: "Review the middle row.",
+    });
+    const headerComment = createComment({
+      id: 43,
+      startLine: 1,
+      endLine: 1,
+      body: "Review the header.",
+    });
+    if (middleComment.state !== "active" || headerComment.state !== "active")
+      throw new Error("Expected active comments");
+    const props = {
+      actions: createCommentActions(),
+      comments: [middleComment, headerComment],
+      markdown:
+        "| Task |\n| --- |\n| First |\n| [Middle](#middle) |\n| Last |\n\nNext paragraph.",
+      showHtmlComments: false,
+      theme: "default" as const,
+    };
+    const { rerender } = render(<MarkdownPreview {...props} inlineComments />);
+    const scrollArea = screen.getByRole("group", { name: "Scrollable table" });
+    expect(within(scrollArea).getAllByRole("row")).toHaveLength(4);
+    const headerThread = screen
+      .getByText(headerComment.body)
+      .closest(".comment-thread");
+    const middleThread = screen
+      .getByText(middleComment.body)
+      .closest(".comment-thread");
+    expect(scrollArea.nextElementSibling).toBe(headerThread);
+    expect(headerThread?.nextElementSibling).toBe(middleThread);
+    expect(middleThread?.nextElementSibling?.textContent).toBe(
+      "Next paragraph.",
+    );
+    expect(screen.getByText("Line 4").closest(".comment-thread")).toBe(
+      middleThread,
+    );
+
+    fireEvent.click(screen.getByRole("cell", { name: "Middle" }));
+    const marker = screen.getByLabelText<HTMLButtonElement>(
+      "Show comments on line 4",
+    );
+    expect(marker.getAttribute("aria-controls")).toBe(middleThread?.id);
+    const scrollIntoView = vi.fn();
+    if (!middleThread) throw new Error("Missing middle row comment thread");
+    middleThread.scrollIntoView = scrollIntoView;
+    fireEvent.click(marker);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(document.activeElement).toBe(middleThread);
+
+    const row = within(scrollArea).getByRole("row", { name: "Middle" });
+    const link = within(row).getByRole("link", { name: "Middle" });
+    expect(row.tabIndex).toBe(0);
+    link.focus();
+    fireEvent.keyDown(link, { key: "Enter" });
+    expect(document.activeElement).toBe(link);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    const first = within(scrollArea).getByRole("row", { name: "First" });
+    expect(first.tabIndex).toBe(-1);
+    fireEvent.click(within(first).getByRole("cell"));
+    row.focus();
+    fireEvent.keyDown(row, { key: "Enter" });
+    expect(screen.getByLabelText("Add comment on line 4")).toBeDefined();
+    expect(document.activeElement).toBe(middleThread);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+
+    rerender(<MarkdownPreview {...props} />);
+    expect(
+      within(screen.getByRole("complementary", { name: "Comments" })).getByText(
+        middleComment.body,
+      ),
+    ).toBeDefined();
+  });
+
+  it("opens a middle row's composer below the table and submits to that row", async () => {
+    const onCreateComment = vi.fn(async () => {});
+    render(
+      <MarkdownPreview
+        actions={createCommentActions({ onCreateComment })}
+        comments={[]}
+        inlineComments
+        markdown={"| Task |\n| --- |\n| First |\n| Middle |\n| Last |"}
+        showHtmlComments={false}
+        theme="default"
+      />,
+    );
+    fireEvent.click(screen.getByRole("cell", { name: "Middle" }));
+    fireEvent.click(screen.getByLabelText("Add comment on line 4"));
+    const editor = screen.getByRole("textbox", { name: "Comment body" });
+    const scrollArea = screen.getByRole("group", { name: "Scrollable table" });
+    expect(scrollArea.nextElementSibling).toBe(
+      editor.closest(".comment-thread"),
+    );
+    expect(document.activeElement).toBe(editor);
+    fireEvent.change(editor, { target: { value: "Review the middle row." } });
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    await waitFor(() =>
+      expect(onCreateComment).toHaveBeenCalledWith(
+        4,
+        "Review the middle row.",
+        4,
+      ),
+    );
+  });
+
+  it("uses the side rail at a desktop width only when Wide layout is enabled", () => {
+    const media = window.matchMedia;
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...media(query),
+      matches: query.startsWith("(min-width:") && !/(1536px|96rem)/.test(query),
+    }));
+    try {
+      const comment = createComment({ id: 42, body: "Review this passage." });
+      if (comment.state !== "active")
+        throw new Error("Expected an active comment");
+      const props = {
+        actions: createCommentActions(),
+        comments: [comment],
+        markdown: "# Title\n\nBody",
+        showHtmlComments: false,
+        theme: "default" as const,
+      };
+      const { rerender } = render(<MarkdownPreview {...props} />);
+      expect(
+        screen.getByText("Review this passage.").closest(".comment-thread"),
+      ).not.toBeNull();
+      rerender(<MarkdownPreview {...props} wideLayout />);
+      expect(
+        within(
+          screen.getByRole("complementary", { name: "Comments" }),
+        ).getByText("Review this passage."),
+      ).not.toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("shows narrow-screen replies inline and keeps focused comment and reply drafts across resizes", () => {
+    const originalMatchMedia = window.matchMedia;
+    const wideEnough = new EventTarget();
+    let matches = false;
+    let railQuery = "";
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+      if (!/(1536px|96rem)/.test(query)) return originalMatchMedia(query);
+      railQuery = query;
+      return {
+        ...originalMatchMedia(query),
+        matches,
+        addEventListener: wideEnough.addEventListener.bind(wideEnough),
+        removeEventListener: wideEnough.removeEventListener.bind(wideEnough),
+      };
+    });
+    const resize = (next: boolean) => {
+      matches = next;
+      act(() =>
+        wideEnough.dispatchEvent(
+          Object.assign(new Event("change"), { media: railQuery, matches }),
+        ),
+      );
+    };
+    try {
+      const reply = createCommentReply({ body: "Visible reply." });
+      const comment = createComment({
+        id: 42,
+        body: "Mobile review.",
+        replies: [reply],
+      });
+      if (comment.state !== "active")
+        throw new Error("Expected an active comment");
+      renderMarkdown("# Title\n\nBody", [comment]);
+      expect(
+        screen.getByText(reply.body).closest(".comment-thread"),
+      ).not.toBeNull();
+      expect(
+        screen.queryByRole("complementary", { name: "Comments" }),
+      ).toBeNull();
+      fireEvent.click(screen.getByText("Body"));
+      fireEvent.click(screen.getByLabelText("Add comment on line 3"));
+      const getEditor = () =>
+        screen.getByRole<HTMLTextAreaElement>("textbox", {
+          name: "Comment body",
+        });
+      fireEvent.change(getEditor(), { target: { value: "Draft in progress" } });
+      resize(true);
+      expect(getEditor().closest(".comment-margin")).not.toBeNull();
+      expect(getEditor().value).toBe("Draft in progress");
+      expect(document.activeElement).toBe(getEditor());
+      resize(false);
+      expect(getEditor().closest(".comment-thread")).not.toBeNull();
+      expect(getEditor().value).toBe("Draft in progress");
+      expect(document.activeElement).toBe(getEditor());
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Reply$/ }));
+      const getReplyEditor = () =>
+        screen.getByRole<HTMLTextAreaElement>("textbox", {
+          name: "Reply body",
+        });
+      fireEvent.change(getReplyEditor(), { target: { value: "Unsent reply" } });
+      resize(true);
+      expect(getReplyEditor().closest(".comment-margin")).not.toBeNull();
+      expect(getReplyEditor().value).toBe("Unsent reply");
+      expect(document.activeElement).toBe(getReplyEditor());
+      resize(false);
+      expect(getReplyEditor().closest(".comment-thread")).not.toBeNull();
+      expect(getReplyEditor().value).toBe("Unsent reply");
+      expect(document.activeElement).toBe(getReplyEditor());
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("selects a range from a table header through a rendered Mermaid diagram", async () => {
     vi.mocked(initializeMermaid).mockImplementation(async () => {
       const diagram = document.querySelector("pre.mermaid");
@@ -175,9 +507,9 @@ describe("MarkdownPreview comments", () => {
     expect(
       screen
         .getByText(comment.body)
-        .closest("[data-source-line]")
-        ?.getAttribute("data-source-line"),
-    ).toBe("3");
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-3");
     fireEvent.click(screen.getByText("First"));
     fireEvent.click(screen.getByText("lazy continuation"), { shiftKey: true });
     expect(screen.getByLabelText("Add comment on lines 1-2")).not.toBeNull();
@@ -252,10 +584,10 @@ describe("MarkdownPreview comments", () => {
     );
     expect(screen.getAllByText("Clarify this range.")).toHaveLength(1);
     expect(
-      container.querySelector('[data-source-line="1"] .comment-thread'),
+      container.querySelector('[data-margin-card="current-1"]'),
     ).toBeNull();
     expect(
-      container.querySelector('[data-source-line="3"] .comment-thread'),
+      container.querySelector('[data-margin-card="current-3"]'),
     ).not.toBeNull();
     expect(
       container.querySelector(".markdown-range-highlight-comment"),
@@ -290,10 +622,10 @@ describe("MarkdownPreview comments", () => {
 
     expect(screen.getAllByText("Clarify the changed range.")).toHaveLength(1);
     expect(
-      container.querySelector('[data-source-line="3"] .comment-thread'),
+      container.querySelector('[data-margin-card="current-3"]'),
     ).not.toBeNull();
     expect(
-      container.querySelector('[data-source-line="6"] .comment-thread'),
+      container.querySelector('[data-margin-card="current-6"]'),
     ).toBeNull();
   });
 

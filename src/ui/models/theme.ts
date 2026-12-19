@@ -13,6 +13,7 @@ export type PreviewSettings = {
   theme?: ThemeMode;
   wideLayout: boolean;
   wideTables: boolean;
+  inlineComments: boolean;
 };
 
 export type ResolvedPreviewSettings = PreviewSettings & {

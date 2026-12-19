@@ -45,6 +45,9 @@ func invoke(ctx context.Context, s *Service, operation string, in, out proto.Mes
 		if _, ok := fields["wideTables"]; !ok {
 			input.WideTables = current.WideTables
 		}
+		if _, ok := fields["inlineComments"]; !ok {
+			input.InlineComments = current.InlineComments
+		}
 	}
 	result, err := s.Session.Invoke(ctx, operation, input)
 	if err != nil {

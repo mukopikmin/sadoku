@@ -16,6 +16,12 @@ type CommentAccess struct {
 	SaveEdits    func(context.Context, int64, *string, []model.CommentEdit) error
 }
 
+// CommentNotificationError reports a failed notification after comments were saved.
+type CommentNotificationError struct{ Err error }
+
+func (e *CommentNotificationError) Error() string { return e.Err.Error() }
+func (e *CommentNotificationError) Unwrap() error { return e.Err }
+
 func (access CommentAccess) load(ctx context.Context, readCurrent bool) (model.Comments, string, error) {
 	var markdown string
 	var sourceErr error

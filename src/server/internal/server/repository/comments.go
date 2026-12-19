@@ -153,7 +153,10 @@ func (r *Repository) writeComments(ctx context.Context, id, version int64, snaps
 	// Once committed, publish the change even if the requesting client disconnects.
 	notificationCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	return r.notifyCommentsChanged(notificationCtx, source)
+	if err := r.notifyCommentsChanged(notificationCtx, source); err != nil {
+		return &usecase.CommentNotificationError{Err: err}
+	}
+	return nil
 }
 
 func (r *Repository) CommentProgress(ctx context.Context, ids []int64) (map[int64]model.CommentProgress, error) {

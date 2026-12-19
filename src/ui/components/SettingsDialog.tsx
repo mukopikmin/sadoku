@@ -6,6 +6,7 @@ import {
   Flex,
   Portal,
 } from "@chakra-ui/react";
+import { Database } from "lucide-react";
 import { useRef } from "react";
 import type { CodeWrapMode, ThemeMode } from "../models/theme";
 import type { PreviewSettingsState } from "../hooks/usePreviewSettings";
@@ -28,6 +29,7 @@ export type SettingsDialogProps = {
   onThemeModeChange: (value: ThemeMode) => void;
   onWideLayoutChange: (value: boolean) => void;
   onWideTablesChange: (value: boolean) => void;
+  onInlineCommentsChange: (value: boolean) => void;
   open: boolean;
   settingsState: PreviewSettingsState;
 };
@@ -101,6 +103,8 @@ export const SettingsDialog = ({
                   themeMode={settings.theme}
                   wideLayout={settings.wideLayout}
                   wideTables={settings.wideTables}
+                  inlineComments={settings.inlineComments}
+                  onInlineCommentsChange={actions.onInlineCommentsChange}
                 />
                 <DirectoryDiscoverySettings
                   excludedDirectories={settings.excludedDirectories}
@@ -122,6 +126,7 @@ export const SettingsDialog = ({
                   type="button"
                   variant="outline"
                 >
+                  <Database aria-hidden="true" />
                   Database statistics
                 </Button>
                 <StatisticsDialog

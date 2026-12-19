@@ -41,6 +41,7 @@ service PreviewService {
   rpc UpdateReply(UpdateReplyRequest) returns (Comment);
   rpc DeleteReply(DeleteReplyRequest) returns (DeleteReplyResponse);
   rpc ExportCommentToGitHub(ExportCommentToGitHubRequest) returns (ExportCommentToGitHubResponse);
+  rpc ApplySuggestion(ApplySuggestionRequest) returns (ApplySuggestionResponse);
   rpc ReloadDocuments(ReloadDocumentsRequest) returns (ReloadDocumentsResponse);
 }
 
@@ -58,12 +59,25 @@ message PullRequest {
   string url = 4;
 }
 
-message GetStatisticsRequest {}
+message GetStatisticsRequest {
+  bool include_details = 1;
+}
 
 message GetStatisticsResponse {
   CommentCount comment_count = 1;
-  uint64 database_size = 2;
+  optional uint64 database_size = 2;
   uint64 document_count = 3;
+  DatabaseStatisticsDetails details = 4;
+}
+
+message DatabaseStatisticsDetails {
+  reserved 2, 5 to 16;
+
+  uint64 resolved_thread_count = 1;
+  CommentCount reply_count = 3;
+  uint64 revision_count = 4;
+  uint64 documents_with_comments_count = 17;
+  uint64 documents_with_unresolved_threads_count = 18;
 }
 
 message CommentCount {
@@ -183,6 +197,7 @@ message Settings {
   optional bool show_highlight_boundaries = 9;
   optional bool wide_layout = 10;
   optional bool wide_tables = 11;
+  optional bool inline_comments = 12;
 }
 message UpdateSettingsRequest {
   string theme = 1;
@@ -196,6 +211,7 @@ message UpdateSettingsRequest {
   optional bool show_highlight_boundaries = 9;
   optional bool wide_layout = 10;
   optional bool wide_tables = 11;
+  optional bool inline_comments = 12;
 }
 
 message GetGitHubAccountRequest {}
@@ -307,6 +323,13 @@ message ExportCommentToGitHubRequest {
   uint32 end_line = 8;
 }
 message ExportCommentToGitHubResponse { string url = 1; string state = 2; }
+
+message ApplySuggestionRequest {
+  uint64 document_id = 1;
+  uint64 comment_id = 2;
+  optional string replacement = 3;
+}
+message ApplySuggestionResponse { string relative_path = 1; }
 
 message CommentProgress {
   uint64 total = 1;

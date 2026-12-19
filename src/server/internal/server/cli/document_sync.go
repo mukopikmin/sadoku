@@ -6,17 +6,16 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
-	"regexp"
 	"strings"
-	"unicode"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
+	whatwg "github.com/nlnwa/whatwg-url/url"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
 
-var syncServiceName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
+var syncURLParser = whatwg.NewParser(whatwg.WithFailOnValidationError())
 
 type syncCommand struct {
 	action string
@@ -54,25 +53,16 @@ func parseSyncCommand(action string, args []string, values map[string]string) (s
 			}
 			record.DocumentID = id
 		}
-		record.Service, record.Target = values["service"], values["target"]
-		if _, present := values["service"]; present && !syncServiceName.MatchString(record.Service) {
-			return command, fmt.Errorf("Use a lowercase hyphenated sync service key.")
+		if rawURL, present := values["url"]; present {
+			destination, err := syncURLParser.Parse(rawURL)
+			if err != nil || destination == nil || (destination.Scheme() != "http" && destination.Scheme() != "https") ||
+				destination.Hostname() == "" || destination.Username() != "" || destination.Password() != "" {
+				return command, fmt.Errorf("Supply a valid HTTP or HTTPS destination URL without credentials.")
+			}
+			record.URL = destination.Href(false)
 		}
-		kind, identifier, _ := strings.Cut(record.Target, ":")
-		if _, present := values["target"]; present && ((kind != "id" && kind != "new") || !validSyncID(identifier)) {
-			return command, fmt.Errorf("Use an id:<destination-id> or new:<parent-key> sync target.")
-		}
-		if command.action == "add" {
-			if record.DocumentID == 0 || record.Service == "" || record.Target == "" {
-				return command, fmt.Errorf("sync add requires --document, --service, and --target.")
-			}
-			record.DestinationID = values["destination"]
-			if _, present := values["destination"]; !present && kind == "id" {
-				record.DestinationID = identifier
-			}
-			if !validSyncID(record.DestinationID) || (kind == "id" && identifier != record.DestinationID) {
-				return command, fmt.Errorf("Supply a verified --destination ID that matches any id: target.")
-			}
+		if action == "add" && (record.DocumentID == 0 || record.URL == "") {
+			return command, fmt.Errorf("sync add requires --document and --url.")
 		}
 	case "update", "delete":
 		if len(args) != 1 {
@@ -103,10 +93,6 @@ func invalidSyncArgs(action string) error {
 	return fmt.Errorf("Invalid sync %s arguments. See sadoku sync %s --help.", action, action)
 }
 
-func validSyncID(value string) bool {
-	return value != "" && strings.TrimSpace(value) == value && strings.IndexFunc(value, unicode.IsControl) == -1
-}
-
 func validSyncDigest(value string) bool {
 	if len(value) != sha256.Size*2 || value != strings.ToLower(value) {
 		return false
@@ -121,9 +107,7 @@ func executeSync(ctx context.Context, repo *repository.Repository, cmd syncComma
 	var err error
 	switch cmd.action {
 	case "list":
-		result, err = repo.DocumentSyncs(ctx, model.DocumentSyncFilter{
-			DocumentID: record.DocumentID, Service: record.Service, Target: record.Target,
-		})
+		result, err = repo.DocumentSyncs(ctx, model.DocumentSyncFilter{DocumentID: record.DocumentID, URL: record.URL})
 	case "add":
 		result, err = repo.AddDocumentSync(ctx, record)
 	case "update":

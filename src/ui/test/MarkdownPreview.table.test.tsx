@@ -71,9 +71,10 @@ describe("MarkdownPreview table comments", () => {
     fireEvent.click(cell);
     fireEvent.click(screen.getByLabelText(`Add comment on line ${line}`));
     const textbox = screen.getByRole("textbox", { name: "Comment body" });
-    const threadCell = textbox.closest("td")!;
-    expect(threadCell.colSpan).toBe(2);
-    expect(threadCell.parentElement?.previousElementSibling).toBe(row);
+    expect(textbox.closest("aside")?.getAttribute("aria-label")).toBe(
+      "Comments",
+    );
+    expect(textbox.closest("table")).toBeNull();
     expect(screen.getAllByRole("columnheader")).toHaveLength(2);
     expect(screen.getAllByRole("table")).toHaveLength(1);
     fireEvent.change(textbox, { target: { value: "Review this row." } });
@@ -164,21 +165,21 @@ describe("MarkdownPreview table comments", () => {
     expect(
       screen
         .getByText("Row comment")
-        .closest("tr")
-        ?.previousElementSibling?.getAttribute("data-source-line"),
-    ).toBe("3");
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-3");
     expect(
       screen
         .getByText("Whole table comment")
-        .closest("tr")
-        ?.previousElementSibling?.getAttribute("data-source-line"),
-    ).toBe("4");
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-4");
     expect(
       screen
         .getByText("Separator comment")
-        .closest("tr")
-        ?.previousElementSibling?.getAttribute("data-source-line"),
-    ).toBe("1");
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-1");
     expect(
       container.querySelectorAll(
         "table > div, thead > div, tbody > div, tr > div",

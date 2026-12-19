@@ -58,6 +58,7 @@ const route = (
           theme: body.theme,
           wideLayout: body.wideLayout,
           wideTables: body.wideTables,
+          inlineComments: body.inlineComments,
         }),
         settings,
       ];
@@ -221,6 +222,7 @@ const json = (method: string, body: unknown): RequestInit => ({
     method === "ListDocumentRevisions" ||
     method === "GetDocumentRevision" ||
     method === "RestoreDocumentRevision" ||
+    method === "ApplySuggestion" ||
     method === "GetTableLayouts" ||
     method === "UpdateTableLayout"
   ) {

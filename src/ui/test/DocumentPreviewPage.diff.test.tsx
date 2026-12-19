@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toaster } from "../components/ui/toaster";
 import { DocumentPreviewPage } from "../pages/DocumentPreviewPage";
 import {
   cleanup,
   createComment,
   createCommentActions,
+  createCommentReply,
   fireEvent,
   render,
   screen,
@@ -11,29 +13,44 @@ import {
   within,
 } from "./testUtils";
 
+const suggestionDocumentId = 3;
+const suggestionCommentId = 4;
+const replacement = "New first line\nNew second line  ";
+const suggestion = `\`\`\`suggest\n${replacement}\n\`\`\``;
+const replySuggestion = "```suggest\nNew reply\n```";
+
 vi.mock("../markdown/mermaid", () => ({
   initializeMermaid: vi.fn(async () => {}),
 }));
 vi.mock("../hooks/useComments", () => ({
-  useCommentsQuery: () => ({
+  useCommentsQuery: (documentId?: number) => ({
     data: {
-      comments: [
-        createComment({
-          state: "stale",
-          startLine: 1,
-          endLine: 1,
-          sourceText: "Old text",
-          body: "Deleted text review",
-        }),
-        createComment({
-          id: 2,
-          state: "resolved",
-          startLine: 1,
-          endLine: 1,
-          sourceText: "Old text",
-          body: "Resolved review",
-        }),
-      ],
+      comments:
+        documentId === suggestionDocumentId
+          ? [
+              createComment({
+                id: suggestionCommentId,
+                body: suggestion,
+                replies: [createCommentReply({ body: replySuggestion })],
+              }),
+            ]
+          : [
+              createComment({
+                state: "stale",
+                startLine: 1,
+                endLine: 1,
+                sourceText: "Old text",
+                body: "Deleted text review",
+              }),
+              createComment({
+                id: 2,
+                state: "resolved",
+                startLine: 1,
+                endLine: 1,
+                sourceText: "Old text",
+                body: "Resolved review",
+              }),
+            ],
     },
   }),
   useCommentActions: () => createCommentActions(),
@@ -54,17 +71,21 @@ afterEach(() => {
 const page = (
   previousMarkdown?: string,
   view: "preview" | "comments" = "preview",
+  markdown = "New text",
+  canRestore = false,
+  documentId = 1,
 ) => (
   <DocumentPreviewPage
     document={{
+      canRestore,
       deleted: false,
       fileUrl: "file:///doc.md",
-      markdown: "New text",
+      markdown,
       previousMarkdown,
       title: "doc.md",
       tags: [],
     }}
-    documentId={1}
+    documentId={documentId}
     documentNavigationInHeader={false}
     memoryCount={0}
     onChangeView={() => {}}
@@ -84,6 +105,7 @@ const page = (
       showHtmlComments: true,
       wideLayout: false,
       wideTables: false,
+      inlineComments: false,
       theme: "light",
     }}
     staleCommentCount={0}
@@ -91,6 +113,101 @@ const page = (
     view={view}
   />
 );
+
+describe("applying review suggestions", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    toaster.remove();
+  });
+
+  it.each([
+    ["comment", replacement],
+    ["reply", "New reply"],
+  ])(
+    "shows the %s suggestion outcome in a toast and confirms retries",
+    async (where, text) => {
+      const requests: unknown[] = [];
+      vi.stubGlobal(
+        "fetch",
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const request = new Request(input, init);
+          expect(new URL(request.url).pathname).toBe(
+            "/sadoku.preview.v1.PreviewService/ApplySuggestion",
+          );
+          requests.push(await request.json());
+          if (requests.length === 1) {
+            return Response.json(
+              { code: "aborted", message: "The commented text has changed." },
+              { status: 409 },
+            );
+          }
+          return Response.json({ relativePath: "doc.md" });
+        },
+      );
+
+      render(
+        page(undefined, "comments", "New text", true, suggestionDocumentId),
+      );
+      const button = () =>
+        where === "reply"
+          ? within(screen.getByRole("article", { name: "Reply" })).getByRole(
+              "button",
+              { name: "Apply suggestion" },
+            )
+          : screen.getAllByRole("button", { name: "Apply suggestion" })[0];
+      fireEvent.click(button());
+      const dialog = () =>
+        screen.findByRole("alertdialog", { name: "Apply suggestion?" });
+      fireEvent.click(
+        within(await dialog()).getByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(requests).toEqual([]);
+
+      fireEvent.click(button());
+      const confirm = async () =>
+        within(await dialog()).getByRole("button", {
+          name: "Apply suggestion",
+        });
+      expect(requests).toEqual([]);
+      fireEvent.click(await confirm());
+      expect(
+        await screen.findByText("Could not apply suggestion"),
+      ).not.toBeNull();
+      expect(
+        screen.getByText("The commented text has changed."),
+      ).not.toBeNull();
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(requests).toHaveLength(1);
+
+      fireEvent.click(button());
+      fireEvent.click(await confirm());
+      expect(
+        await screen.findByText("Updated doc.md and resolved the comment."),
+      ).not.toBeNull();
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      const request = {
+        documentId: String(suggestionDocumentId),
+        commentId: String(suggestionCommentId),
+        replacement: text,
+      };
+      expect(requests).toEqual([request, request]);
+    },
+  );
+
+  it("keeps suggestions read-only in the document body and remote comments", () => {
+    const { rerender } = render(page(undefined, "preview", suggestion, true));
+    expect(
+      screen.queryByRole("button", { name: "Apply suggestion" }),
+    ).toBeNull();
+    rerender(
+      page(undefined, "comments", "New text", false, suggestionDocumentId),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Apply suggestion" }),
+    ).toBeNull();
+  });
+});
 
 describe("document changes option", () => {
   it("navigates visible deleted comments and removes navigation in the comment view", async () => {
@@ -120,8 +237,14 @@ describe("document changes option", () => {
     const target = container.querySelector<HTMLElement>(
       "[data-comment-navigation-current]",
     );
-    expect(target?.textContent).toContain("Deleted text review");
-    expect(target?.scrollIntoView).toHaveBeenCalledOnce();
+    expect(
+      document.getElementById(target?.getAttribute("aria-controls") ?? "")
+        ?.textContent,
+    ).toContain("Deleted text review");
+    expect(target?.scrollIntoView).toHaveBeenCalledWith({
+      block: "start",
+      behavior: "instant",
+    });
     expect(next.hasAttribute("disabled")).toBe(true);
     expect(
       screen
@@ -153,7 +276,7 @@ describe("document changes option", () => {
       screen.getByRole("button", { name: "Changes since previous snapshot" }),
     );
     expect(
-      within(screen.getByRole("group", { name: "Removed content" })).getByText(
+      within(screen.getByRole("complementary", { name: "Comments" })).getByText(
         "Deleted text review",
       ),
     ).not.toBeNull();

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { useTextEditor } from "../hooks/useTextEditor";
+import { createTextEditorDrafts, useTextEditor } from "../hooks/useTextEditor";
 import { act, cleanup, renderHook } from "./domTestUtils";
 import { deferred } from "./hookTestUtils";
 afterEach(cleanup);
@@ -104,4 +104,43 @@ it("keeps the draft when a shared action reports failure", async () => {
   );
   await act(() => result.current.save());
   expect(result.current.state).toEqual({ status: "editing", draft: "Keep" });
+});
+
+it("preserves an in-flight draft across remounts and allows retry from the new editor", async () => {
+  const drafts = createTextEditorDrafts();
+  const request = deferred<void>();
+  const onSave = vi
+    .fn<() => Promise<void>>()
+    .mockReturnValueOnce(request.promise)
+    .mockResolvedValue(undefined);
+  const renderEditor = () =>
+    renderHook(() =>
+      useTextEditor({ drafts, scope: 1, initiallyOpen: false, onSave }),
+    );
+  const original = renderEditor();
+  act(() => original.result.current.open("Unsent reply"));
+  let completion!: Promise<boolean>;
+  act(() => {
+    completion = original.result.current.save();
+  });
+  original.unmount();
+  const { result } = renderEditor();
+  expect(result.current.state).toEqual({
+    status: "saving",
+    draft: "Unsent reply",
+  });
+  await act(() => result.current.save());
+  expect(onSave).toHaveBeenCalledOnce();
+  await act(async () => {
+    request.reject(new Error("Offline"));
+    await completion;
+  });
+  expect(result.current.state).toEqual({
+    status: "error",
+    draft: "Unsent reply",
+    message: "Offline",
+  });
+  await act(() => result.current.save());
+  expect(onSave).toHaveBeenCalledTimes(2);
+  expect(result.current.state).toEqual({ status: "closed" });
 });
