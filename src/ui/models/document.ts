@@ -19,6 +19,7 @@ export type PreviewDocument = {
   fileUrl: string;
   markdown: string;
   previousMarkdown?: string;
+  revisionId?: bigint;
   title: string;
   displayTitle?: string;
   tags: DocumentTag[];

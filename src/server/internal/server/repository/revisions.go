@@ -51,22 +51,42 @@ func record(ctx context.Context, tx *sql.Tx, id int64, markdown string) (int64, 
 }
 
 func (r *Repository) RecordRevision(ctx context.Context, id int64, markdown string) error {
+	_, err := r.CaptureRevision(ctx, id, markdown)
+	return err
+}
+
+// CaptureRevision records displayed Markdown without advancing the source
+// revision used by saved comment positions.
+func (r *Repository) CaptureRevision(ctx context.Context, id int64, markdown string) (int64, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	revID, err := recordLatest(ctx, tx, id, markdown)
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return revID, nil
+}
+
+func recordLatest(ctx context.Context, tx *sql.Tx, id int64, markdown string) (int64, error) {
 	var previous string
-	err = tx.QueryRowContext(ctx, "SELECT markdown FROM document_revision WHERE document_id=? ORDER BY id DESC LIMIT 1", id).Scan(&previous)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return err
+	var revID int64
+	err := tx.QueryRowContext(ctx, `SELECT id,markdown FROM document_revision WHERE document_id=? ORDER BY id DESC LIMIT 1`, id).Scan(&revID, &previous)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && previous != markdown) {
+		return record(ctx, tx, id, markdown)
 	}
-	if err != nil || previous != markdown {
-		if _, err = record(ctx, tx, id, markdown); err != nil {
-			return err
-		}
-	}
-	return tx.Commit()
+	return revID, err
+}
+
+func (r *Repository) MatchesRevision(ctx context.Context, id, revID int64, markdown string) (bool, error) {
+	var matches bool
+	err := r.DB.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM document_revision WHERE id=? AND document_id=? AND markdown=?)`, revID, id, markdown).Scan(&matches)
+	return matches, err
 }
 
 // InitializedSnapshots checks only the current session's IDs without loading Markdown.
