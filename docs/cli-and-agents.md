@@ -89,23 +89,29 @@ agent sessions.
 
 ## Document sync records
 
-Use `sadoku sync list` to see verified sync results. Filter by document,
-service, or target to find a record and its current generation.
+Use `sadoku sync list` to see verified sync results. Filter by source document
+or destination URL to find a record and its current generation.
 
 ```sh
-sadoku sync list --document 1 --service notion --target new:parent-page-id
-sadoku sync list --service notion --target id:page-id
+sadoku sync list --document 1
+sadoku sync list --url 'https://docs.example.org/document/123'
 ```
 
-An `id:` selector also matches a record originally created with a `new:` parent
-selector. Omitting `--document` shows whether a destination belongs to another
-source. The result is a JSON array.
+A destination is identified by its stable HTTP or HTTPS document URL. Use the
+canonical URL returned by the connector when available. Omitting `--document`
+shows whether that URL belongs to another source. The result is a JSON array.
 
 Records live in the same `sadoku.sqlite3` as registered documents. After a
-connector verifies the live result, `sadoku sync add` saves the first record
-and `sadoku sync update` saves later verified fingerprints. Use the record's
-`id` and `generation` for update and delete. `sadoku sync delete` removes the
-local record. See `sadoku sync <subcommand> --help` for command arguments.
+connector verifies the live result, `sadoku sync add --url` saves the first
+record and `sadoku sync update` saves later verified fingerprints. The record's
+`id` and `generation` identify it for updates and deletes. See
+`sadoku sync <subcommand> --help` for command arguments.
+
+Upgrading from identifier-based sync clears the old sync records. To resume
+sync for an existing destination, verify the document URL and body with the
+connector and record the verified result with `sync add`. On a repeat sync,
+use the URL of the created document. A parent URL selects where to create a
+new document.
 
 ## Agent skills
 
@@ -119,7 +125,7 @@ and review-related skills require `sadoku` on `PATH`.
 | AI reviews and comments | `sadoku-review` | Read an existing document and post AI-authored findings without editing the body. |
 | AI acts on human comments | `sadoku-address-comments` | Apply human feedback, including human replies to AI findings, and reply for human confirmation. |
 | Carry recurring feedback forward | `sadoku-refine-instructions` | Review existing comment threads and turn durable preferences into shared Sadoku instructions. |
-| Copy or sync to Notion | `sadoku-document-sync` | Copy local Markdown to Notion, sync to the same page, or check it for edits. |
+| Copy or sync to an external document | `sadoku-document-sync` | Copy local Markdown to a destination, sync it one way, or check it for edits. |
 
 ```sh
 apm install mukopikmin/sadoku --skill sadoku-init
@@ -137,8 +143,11 @@ example comment threads. Ask for a proposal to preview the edits, or ask to
 update global instructions to save supported changes. Existing comments and
 replies are enough to start. Include decision notes if already available.
 
-Document transfer uses the Notion connection. Sync also requires a Sadoku
-binary with the `sadoku sync` commands and a registered source document. Name
-the local Markdown file and the destination page or parent. For example, ask
-“Sync `docs/notes.md` to this Notion page” and provide the page URL.
-Use `sadoku sync list` to inspect saved destinations and the last verified sync.
+Document transfer uses a connector or API that can access the intended
+destination and perform the requested write. Verified sync also requires reading
+back the managed body, a registered source document, and a Sadoku binary with
+the URL-based `sadoku sync` commands. Provide the local Markdown path and the
+destination document or its parent for creation. Service guides explain
+conversions and connector-specific behavior where available, including for
+Notion. Use `sadoku sync list` to inspect saved destinations and the last
+verified sync.
