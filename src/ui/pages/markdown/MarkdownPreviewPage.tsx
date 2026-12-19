@@ -23,7 +23,7 @@ export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   theme,
 }: MarkdownPreviewPageProps) {
   const commentsQuery = useCommentsQuery(documentId);
-  const actions = useCommentActions(documentId);
+  const actions = useCommentActions(documentId, markdown);
   const tableLayouts = useTableLayouts(documentId, markdown, documentPath);
   if (!commentsQuery.data) return null;
 

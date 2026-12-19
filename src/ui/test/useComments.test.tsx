@@ -235,3 +235,41 @@ it("enables GitHub export only when preview and comments share a revision and ne
     }),
   );
 });
+
+it("submits the displayed revision and keeps the cache intact on conflict", async () => {
+  const queryClient = createPreviewQueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  const saved = { comments: [createComment()], filePath: "doc.md" };
+  queryClient.setQueryData(commentsQueryKey(42), saved);
+  let posted: unknown;
+  vi.stubGlobal(
+    "__sadokuConnectTestFetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/CreateComment")) {
+        posted = await new Request(input, init).json();
+        return Response.json(
+          { code: "aborted", message: "changed" },
+          { status: 409 },
+        );
+      }
+      return Response.json({ markdown: "new" });
+    },
+  );
+  const { result } = renderHook(() => useCommentActions(42, "Displayed"), {
+    wrapper,
+  });
+  await act(async () => {
+    await expect(result.current.onCreateComment(1, "Draft", 1)).rejects.toThrow(
+      "The document changed",
+    );
+  });
+  expect(posted).toMatchObject({
+    documentId: "42",
+    expectedMarkdown: "Displayed",
+    startLine: 1,
+    endLine: 1,
+  });
+  expect(queryClient.getQueryData(commentsQueryKey(42))).toEqual(saved);
+});

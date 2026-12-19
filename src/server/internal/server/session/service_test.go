@@ -216,3 +216,31 @@ func TestSlowMarkdownReadsAllowOtherRequests(t *testing.T) {
 		})
 	}
 }
+
+func TestCreateCommentChecksDisplayedSourceAndRebasesExistingComments(t *testing.T) {
+	s, repo := snapshotSession(t, 1)
+	source := "Intro\n\nTarget\n\nEnd"
+	s.ReadRemote = func(context.Context, string) (string, error) { return source, nil }
+	displayed := source
+	in := Input{DocumentID: 1, Body: "review", StartLine: 3, EndLine: 3, ExpectedMarkdown: &displayed}
+	if _, err := s.Invoke(t.Context(), "CreateComment", in); err != nil {
+		t.Fatal(err)
+	}
+	source = "Target\n\nEnd"
+	var failure *u.Failure
+	if _, err := s.Invoke(t.Context(), "CreateComment", in); !errors.As(err, &failure) || failure.Kind != "aborted" {
+		t.Fatalf("stale preview: %v", err)
+	}
+	stored, err := repo.ReadComments(t.Context(), 1)
+	if err != nil || len(stored.Comments) != 1 || *stored.SourceSnapshot != displayed {
+		t.Fatalf("stale write: %+v %v", stored, err)
+	}
+	displayed = source
+	if _, err := s.Invoke(t.Context(), "CreateComment", in); err != nil {
+		t.Fatal(err)
+	}
+	stored, err = repo.ReadComments(t.Context(), 1)
+	if err != nil || len(stored.Comments) != 2 || stored.Comments[0].StartLine != 1 || stored.Comments[0].OriginalStartLine != 3 || stored.Comments[1].StartLine != 3 {
+		t.Fatalf("rebased comments: %+v %v", stored, err)
+	}
+}

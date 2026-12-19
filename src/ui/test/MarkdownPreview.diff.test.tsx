@@ -67,9 +67,7 @@ describe("rendered document diff", () => {
         within(removed).getByText("Review deleted content"),
       ).not.toBeNull();
       expect(within(removed).getByText("Stale")).not.toBeNull();
-      fireEvent.click(
-        within(removed).getByRole("button", { name: "Resolve", exact: true }),
-      );
+      fireEvent.click(within(removed).getByRole("button", { name: "Resolve" }));
       await waitFor(() => expect(onResolveComment).toHaveBeenCalledWith(1));
       rerender(<MarkdownPreview {...props} />);
       expect(screen.queryByText("Review deleted content")).toBeNull();
@@ -428,3 +426,75 @@ describe("rendered document diff", () => {
     );
   });
 });
+
+it.each([
+  ["First\nsecond\nthird\nTarget\n\nOther", 4, 1],
+  ["~~~js\na\nb\nc\nd\n~~~\n\nOther", 5, 1],
+  ["> Quote\n> abc\n> def\n>\n> Target\n\nOther", 5, 5],
+  ["- Item\n\n  > Quote\n  >\n  > Target\n\nOther", 5, 5],
+] as const)(
+  "renders one thread inside the block containing its source in %j",
+  (markdown, line, anchor) => {
+    const comment = createComment({
+      startLine: line,
+      endLine: line,
+      body: "Check this",
+    });
+    if (comment.state !== "active") throw new Error("Expected active comment");
+    const { container } = render(
+      <MarkdownPreview
+        actions={createCommentActions()}
+        comments={[comment]}
+        markdown={markdown}
+        showHtmlComments
+        theme="default"
+      />,
+    );
+    expect(screen.getAllByText("Check this")).toHaveLength(1);
+    expect(
+      container
+        .querySelector(".comment-thread")
+        ?.closest(".commentable-block")
+        ?.getAttribute("data-source-line"),
+    ).toBe(String(anchor));
+  },
+);
+
+it.each([
+  ["Target\n\nLast", 1],
+  ["Intro\n\nFirst\n\nTarget\n\nLast", 5],
+  ["First\n\nChanged\n\nLast", undefined],
+  ["First\n\nTarget\n\nTarget", undefined],
+] as const)(
+  "preserves a draft without posting to a reused position in %j",
+  async (markdown, line) => {
+    const onCreateComment = vi.fn(async () => {});
+    const view = (text: string) => (
+      <MarkdownPreview
+        actions={createCommentActions({ onCreateComment })}
+        comments={[]}
+        markdown={text}
+        showHtmlComments
+        theme="default"
+      />
+    );
+    const { rerender } = render(view("First\n\nTarget\n\nLast"));
+    fireEvent.click(screen.getByText("Target"));
+    fireEvent.click(screen.getByLabelText("Add comment on line 3"));
+    fireEvent.change(screen.getByLabelText("Comment body"), {
+      target: { value: "Unsent" },
+    });
+    rerender(view(markdown));
+    expect(screen.getByDisplayValue("Unsent")).toBeTruthy();
+    if (line === undefined) {
+      expect(screen.queryByLabelText("Comment body")).toBeNull();
+      expect(screen.getByLabelText("Unplaced comment draft")).toBeTruthy();
+      expect(onCreateComment).not.toHaveBeenCalled();
+    } else {
+      fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+      await waitFor(() =>
+        expect(onCreateComment).toHaveBeenCalledWith(line, "Unsent", line),
+      );
+    }
+  },
+);

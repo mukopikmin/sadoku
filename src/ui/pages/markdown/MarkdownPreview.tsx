@@ -1,4 +1,4 @@
-import { Box, DataList } from "@chakra-ui/react";
+import { Box, DataList, Button, Stack, Text, Textarea } from "@chakra-ui/react";
 import { type ReactNode } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import type { UnresolvedComment } from "../../models/comment";
@@ -59,6 +59,27 @@ export const MarkdownPreview = ({
   return (
     <CommentRenderingContext.Provider value={commentRenderingContext}>
       <DeletedCommentsContext.Provider value={deletedCommentsByLine}>
+        {preview.unplacedDraft && (
+          <Stack role="alert" gap="2">
+            <Text>
+              The selected text changed. Copy your draft and select the text
+              again.
+            </Text>
+            <Textarea
+              aria-label="Unplaced comment draft"
+              readOnly
+              value={preview.unplacedDraft}
+            />
+            <Button
+              alignSelf="start"
+              size="sm"
+              variant="outline"
+              onClick={preview.dismissDraft}
+            >
+              Dismiss draft
+            </Button>
+          </Stack>
+        )}
         <RawMarkdownDialog
           markdown={markdown}
           onOpenChange={(open) => {
@@ -90,6 +111,7 @@ export const MarkdownPreview = ({
           {frontMatter && (
             <FrontMatterDiff changed={frontMatterChanged}>
               <DataList.Root
+                key={preview.generation}
                 orientation={{ base: "vertical", md: "horizontal" }}
                 gap="0"
               >
@@ -123,6 +145,7 @@ export const MarkdownPreview = ({
             </FrontMatterDiff>
           )}
           <CommentableMarkdown
+            key={preview.generation}
             documentPath={documentPath}
             previousMarkdown={
               previousFrontMatter?.bodyMarkdown ?? previousMarkdown

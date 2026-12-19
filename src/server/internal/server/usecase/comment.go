@@ -82,7 +82,7 @@ func mapLines(before, after string) map[int]lineRange {
 // not all inherit the entire hunk. A line can still span multiple new lines
 // when a paragraph is rewrapped. Unmatched lines use the replacement between
 // their nearest matches; an empty replacement means deletion. Large rewrites
-// retain the coarse mapping to bound refinement's memory and CPU cost.
+// fall back to line order for equal counts, or the full replacement otherwise.
 func mapChangedLines(before, after []string) map[int]lineRange {
 	if len(before) == 1 && len(after) == 1 {
 		return nil
@@ -101,6 +101,13 @@ func mapChangedLines(before, after []string) map[int]lineRange {
 			continue
 		}
 		if oldLength > work/newLength {
+			if len(before) == len(after) {
+				aligned := make(map[int]lineRange, len(before))
+				for i := range before {
+					aligned[i+1] = lineRange{i + 1, i + 1}
+				}
+				return aligned
+			}
 			return nil
 		}
 		work -= oldLength * newLength
@@ -180,31 +187,17 @@ func ResolveComments(doc Comments, markdown string) Comments {
 		return currentText(doc, markdown)
 	}
 	var mapping map[int]lineRange
+	var before, after string
 	if doc.SourceSnapshot != nil {
-		mapping = mapLines(*doc.SourceSnapshot, markdown)
+		mapping = mapCommentLines(*doc.SourceSnapshot, markdown)
+		before = "\n" + strings.ReplaceAll(*doc.SourceSnapshot, "\r\n", "\n") + "\n"
+		after = "\n" + strings.ReplaceAll(markdown, "\r\n", "\n") + "\n"
 	}
 	for i := range doc.Comments {
 		c := &doc.Comments[i]
 		c.DisplayLine = c.StartLine
 		if mapping != nil {
-			if c.Stale {
-				continue
-			}
-			start, end := int(^uint(0)>>1), 0
-			for line := c.StartLine; line <= c.EndLine; line++ {
-				if r, ok := mapping[line]; ok {
-					start = min(start, r.start)
-					end = max(end, r.end)
-				}
-			}
-			if end == 0 {
-				c.Stale = true
-				c.SourceDeleted = true
-			} else {
-				c.StartLine = start
-				c.EndLine = end
-				c.DisplayLine = start
-			}
+			rebaseComment(c, mapping, before, after)
 			continue
 		}
 		if c.SourceText == nil {
@@ -271,6 +264,9 @@ func ChangeComment(operation string, doc Comments, in CommentInput, markdown, no
 		text := RangeText(markdown, in.StartLine, in.EndLine)
 		if text == nil {
 			return doc, nil, Fail("invalid_argument", "Comment range is outside the Markdown source.")
+		}
+		if len(doc.Comments) > 0 && (doc.SourceSnapshot == nil || *doc.SourceSnapshot != markdown) {
+			doc = ResolveComments(doc, markdown)
 		}
 		id := int64(1)
 		for _, c := range doc.Comments {

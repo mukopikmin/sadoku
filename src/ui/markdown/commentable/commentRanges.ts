@@ -6,44 +6,45 @@ export type RangeHighlight = CommentRange & {
   kind: "comment" | "selection" | "hover";
 };
 
-export type CommentRangeSelection = {
-  anchorLine?: number;
-  range?: CommentRange;
-};
+type CommentRangeSelection =
+  | { anchor: CommentRange; range: CommentRange }
+  | { anchor?: never; range?: never };
 
-export const isLineInRange = (line: number, range: CommentRange): boolean =>
-  line >= range.startLine && line <= range.endLine;
-
+// Blocks are sorted by source position. Use their full extent so a line near
+// the end of a paragraph cannot jump to the next block. For nested blocks,
+// prefer the exact target, otherwise the last overlapping block.
 export const getCommentAnchorLine = (
   comment: CommentRange,
-  commentableLines: readonly number[],
+  blocks: readonly CommentRange[],
 ): number => {
-  const linesInRange = commentableLines.filter((line) =>
-    isLineInRange(line, comment),
-  );
-  if (linesInRange.length > 0) return linesInRange.at(-1)!;
-  if (commentableLines.length === 0) return comment.endLine;
-
-  return commentableLines.slice(1).reduce((closest, line) => {
-    const distance =
-      line < comment.startLine
-        ? comment.startLine - line
-        : line - comment.endLine;
-    const closestDistance =
-      closest < comment.startLine
-        ? comment.startLine - closest
-        : closest - comment.endLine;
-    return distance < closestDistance ? line : closest;
-  }, commentableLines[0]);
+  let anchor = comment.endLine;
+  let distance = Infinity;
+  for (const block of blocks) {
+    if (
+      block.startLine === comment.startLine &&
+      block.endLine === comment.endLine
+    )
+      return block.startLine;
+    const gap = Math.max(
+      0,
+      comment.startLine - block.endLine,
+      block.startLine - comment.endLine,
+    );
+    if (gap === 0 || gap < distance) {
+      anchor = block.startLine;
+      distance = gap;
+    }
+  }
+  return anchor;
 };
 
 export const groupCommentsByAnchorLine = (
   comments: readonly ActiveComment[],
-  commentableLines: readonly number[],
+  blocks: readonly CommentRange[],
 ): Map<number, ActiveComment[]> => {
   const grouped = new Map<number, ActiveComment[]>();
   for (const comment of comments) {
-    const anchorLine = getCommentAnchorLine(comment, commentableLines);
+    const anchorLine = getCommentAnchorLine(comment, blocks);
     grouped.set(anchorLine, [...(grouped.get(anchorLine) ?? []), comment]);
   }
   return grouped;
@@ -118,7 +119,7 @@ export const deriveRangeHighlights = (
 export const resolveCommentRangeSelection = (
   currentRange: CommentRange | undefined,
   clickedRange: CommentRange,
-  anchorLine: number | undefined,
+  anchor: CommentRange | undefined,
   extend: boolean,
 ): CommentRangeSelection => {
   if (
@@ -127,18 +128,18 @@ export const resolveCommentRangeSelection = (
   )
     return {};
 
-  if (!extend || anchorLine === undefined) {
+  if (!extend || anchor === undefined) {
     return {
-      anchorLine: clickedRange.startLine,
+      anchor: clickedRange,
       range: { ...clickedRange },
     };
   }
 
   return {
-    anchorLine,
+    anchor,
     range: {
-      endLine: Math.max(anchorLine, clickedRange.endLine),
-      startLine: Math.min(anchorLine, clickedRange.startLine),
+      endLine: Math.max(anchor.endLine, clickedRange.endLine),
+      startLine: Math.min(anchor.startLine, clickedRange.startLine),
     },
   };
 };

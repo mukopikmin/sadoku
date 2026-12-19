@@ -27,6 +27,7 @@ export type CommentableComponentProps = MarkdownElementProps & {
 
 export type CommentControlProps = {
   actions: CommentActions;
+  actionLine?: number;
   activeCommentLine?: number;
   activeRange?: CommentRange;
   onCloseCommentForm: () => void;
@@ -100,23 +101,15 @@ export const getCommentableBlockProps = (
     ...props
   } = context;
   const { endLine, startLine } = sourceRange;
-  const comments = [...commentsByLine.entries()].flatMap(([line, comments]) =>
-    line >= startLine && line <= endLine ? comments : [],
-  );
+  const comments = commentsByLine.get(startLine) ?? [];
   return {
     ...props,
     comments,
     hasRangeHighlight: rangeHighlights.some(
       (range) => range.endLine >= startLine && range.startLine <= endLine,
     ),
-    isAdding:
-      props.activeCommentLine !== undefined &&
-      props.activeCommentLine >= startLine &&
-      props.activeCommentLine <= endLine,
-    isRangeActionLine:
-      props.selectedRange !== undefined &&
-      props.selectedRange.endLine >= startLine &&
-      props.selectedRange.endLine <= endLine,
+    isAdding: props.activeCommentLine === startLine,
+    isRangeActionLine: props.actionLine === startLine,
     isSelected: props.selectedRange
       ? props.selectedRange.startLine === startLine &&
         props.selectedRange.endLine === endLine

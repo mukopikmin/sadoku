@@ -3808,13 +3808,14 @@ func (x *CommentsDocument) GetGithubHeadSha() string {
 }
 
 type CreateCommentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
-	StartLine     uint32                 `protobuf:"varint,2,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
-	EndLine       uint32                 `protobuf:"varint,3,opt,name=end_line,json=endLine,proto3" json:"end_line,omitempty"`
-	Body          string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	DocumentId       uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	StartLine        uint32                 `protobuf:"varint,2,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
+	EndLine          uint32                 `protobuf:"varint,3,opt,name=end_line,json=endLine,proto3" json:"end_line,omitempty"`
+	Body             string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
+	ExpectedMarkdown *string                `protobuf:"bytes,5,opt,name=expected_markdown,json=expectedMarkdown,proto3,oneof" json:"expected_markdown,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CreateCommentRequest) Reset() {
@@ -3871,6 +3872,13 @@ func (x *CreateCommentRequest) GetEndLine() uint32 {
 func (x *CreateCommentRequest) GetBody() string {
 	if x != nil {
 		return x.Body
+	}
+	return ""
+}
+
+func (x *CreateCommentRequest) GetExpectedMarkdown() string {
+	if x != nil && x.ExpectedMarkdown != nil {
+		return *x.ExpectedMarkdown
 	}
 	return ""
 }
@@ -4774,14 +4782,16 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\tfile_path\x18\x01 \x01(\tR\bfilePath\x126\n" +
 	"\bcomments\x18\x02 \x03(\v2\x1a.sadoku.preview.v1.CommentR\bcomments\x12+\n" +
 	"\x0fgithub_head_sha\x18\x03 \x01(\tH\x00R\rgithubHeadSha\x88\x01\x01B\x12\n" +
-	"\x10_github_head_sha\"\x85\x01\n" +
+	"\x10_github_head_sha\"\xcd\x01\n" +
 	"\x14CreateCommentRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x02 \x01(\rR\tstartLine\x12\x19\n" +
 	"\bend_line\x18\x03 \x01(\rR\aendLine\x12\x12\n" +
-	"\x04body\x18\x04 \x01(\tR\x04body\"j\n" +
+	"\x04body\x18\x04 \x01(\tR\x04body\x120\n" +
+	"\x11expected_markdown\x18\x05 \x01(\tH\x00R\x10expectedMarkdown\x88\x01\x01B\x14\n" +
+	"\x12_expected_markdown\"j\n" +
 	"\x14UpdateCommentRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\x12\x1d\n" +
@@ -5097,6 +5107,7 @@ func file_sadoku_preview_v1_preview_proto_init() {
 	file_sadoku_preview_v1_preview_proto_msgTypes[63].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[64].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[66].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[67].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

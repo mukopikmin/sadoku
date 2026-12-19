@@ -241,3 +241,73 @@ func TestCommentValidationAndReplyLifecycle(t *testing.T) {
 		t.Fatal("deleted unknown comment")
 	}
 }
+
+func TestRebaseMarkdownBlocks(t *testing.T) {
+	const code = "~~~js\nconst a = 1\nreturn a\n~~~"
+	const other = "~~~js\nconst a = 1\nreturn 0\n~~~"
+	const tables = "| Name |\n| --- |\n| A |\n\n| Name |\n| --- |\n| B |"
+	const repeated = "# Doc\n\n## Notes\n\nA\n\n## Notes\n\nB"
+	const numbered = "1. Item A\n2. Item B\n3. Item C"
+	long := strings.Repeat("x", 520)
+	for _, tc := range []struct {
+		name, before, after            string
+		start, end, wantStart, wantEnd int
+	}{
+		{"unrelated paragraph", "Title\n\nりんご\n\nEnd", "Title\n\n東京\n\nEnd", 3, 3, 0, 0},
+		{"blank within intact gap", "First\n\nSecond", "Title\nFirst\n\nSecond", 2, 2, 3, 3},
+		{"shared fences", other + "\n\n" + code + "\n\nTail", code + "\n\nTail", 6, 9, 1, 4},
+		{"insert similar block", code, other + "\n\n" + code, 1, 4, 6, 9},
+		{"edit and remove", other + "\n\n" + code, strings.Replace(code, "return a", "return a + 1", 1), 6, 9, 1, 4},
+		{"repeated heading", repeated, "# Doc\n\n## Notes\n\nB", 7, 7, 3, 3},
+		{"removed heading", repeated, "# Doc\n\n## Notes\n\nB", 3, 3, 0, 0},
+		{"table header", tables, "| Name |\n| --- |\n| B |", 5, 5, 1, 1},
+		{"move", "A\n\nB\n\nC", "C\n\nB\n\nA", 1, 1, 5, 5},
+		{"numbered insert", numbered, "1. Item X\n2. Item A\n3. Item B\n4. Item C", 2, 2, 3, 3},
+		{"numbered deletion", numbered, "1. Item B\n2. Item C", 1, 1, 0, 0},
+		{"fenced numbers", "~~~\n1. item\n2. item\n~~~", "~~~\n2. item\n~~~", 3, 3, 2, 2},
+		{"line endings", long + "\n\n" + long + "B\n", long + "\r\n\r\n" + long + "B\r\n", 3, 3, 3, 3},
+		{"large adjacent edits", long + "A\n" + long + "B", long + "A!\n" + long + "B!", 2, 2, 2, 2},
+		{"split paragraph", "東京から大阪まで\n\n終端", "東京から\n\n大阪まで\n\n終端", 1, 1, 1, 3},
+		{"insert beside edit", "対象\n\n末尾", "追加説明\n\n対象を編集\n\n末尾", 1, 1, 3, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc, _, err := ChangeComment("CreateComment", Comments{}, CommentInput{StartLine: tc.start, EndLine: tc.end, Body: "Review"}, tc.before, "created")
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := ResolveComments(doc, tc.after).Comments[0]
+			if tc.wantStart == 0 {
+				if !c.SourceDeleted || !c.Stale || c.CurrentSourceText != nil {
+					t.Fatalf("removed target still attached: %+v", c)
+				}
+				return
+			}
+			if c.Stale || c.SourceDeleted || c.StartLine != tc.wantStart || c.EndLine != tc.wantEnd || c.CurrentSourceText == nil || *c.CurrentSourceText != *RangeText(tc.after, tc.wantStart, tc.wantEnd) {
+				t.Fatalf("wrong target: %+v", c)
+			}
+		})
+	}
+}
+
+func TestRebaseRestoreRequiresUniqueOriginal(t *testing.T) {
+	const source = "Title\n\nFirst\n\nSecond"
+	for _, intermediate := range []string{"", "Title", "Title\n\nSecond"} {
+		doc, _, err := ChangeComment("CreateComment", Comments{}, CommentInput{StartLine: 3, EndLine: 5, Body: "Review"}, source, "created")
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc = ResolveComments(doc, intermediate)
+		c := ResolveComments(doc, source).Comments[0]
+		if c.Stale || c.SourceDeleted || c.StartLine != 3 || c.EndLine != 5 || c.DisplayLine != 3 || *c.CurrentSourceText != *c.SourceText {
+			t.Fatalf("restore: %+v", c)
+		}
+	}
+	doc, _, err := ChangeComment("CreateComment", Comments{}, CommentInput{StartLine: 3, EndLine: 3, Body: "Review"}, source, "created")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc = ResolveComments(doc, "Title")
+	if c := ResolveComments(doc, "Title\nFirst\nFirst").Comments[0]; !c.Stale || !c.SourceDeleted {
+		t.Fatalf("ambiguous restore: %+v", c)
+	}
+}

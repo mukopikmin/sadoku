@@ -23,7 +23,10 @@ export const useCommentsQuery = (documentId?: number, enabled = true) =>
     queryKey: commentsQueryKey(documentId),
   });
 
-export const useCommentActions = (documentId?: number): CommentActions => {
+export const useCommentActions = (
+  documentId?: number,
+  displayedMarkdown?: string,
+): CommentActions => {
   const queryClient = useQueryClient();
   const preview = usePreviewDocumentQuery(documentId, documentId !== undefined);
   const comments = useCommentsQuery(documentId, documentId !== undefined);
@@ -71,18 +74,32 @@ export const useCommentActions = (documentId?: number): CommentActions => {
     );
   };
 
+  const requireDocument = () => {
+    if (documentId === undefined) throw new Error("No document selected.");
+    return documentId;
+  };
   const createCommentMutation = useMutation({
     mutationFn: ({
       body,
       endLine,
       startLine,
+      expectedMarkdown,
       targetDocumentId,
     }: {
       body: string;
       endLine: number;
       startLine: number;
-      targetDocumentId: number | undefined;
-    }) => createComment(startLine, body, endLine, targetDocumentId),
+      targetDocumentId: number;
+      expectedMarkdown?: string;
+    }) => {
+      return createComment(
+        startLine,
+        body,
+        endLine,
+        targetDocumentId,
+        expectedMarkdown,
+      );
+    },
     onSuccess: (created, { targetDocumentId }) => {
       updateComments((comments) => [...comments, created], targetDocumentId);
     },
@@ -95,7 +112,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
     }: {
       body: string;
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => updateComment(id, body, targetDocumentId),
     onSuccess: (updated, { targetDocumentId }) =>
       replaceComment(updated, targetDocumentId),
@@ -108,7 +125,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
     }: {
       body: string;
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => createReply(id, body, targetDocumentId),
     onSuccess: (updated, { targetDocumentId }) =>
       replaceComment(updated, targetDocumentId),
@@ -119,7 +136,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       targetDocumentId,
     }: {
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => deleteComment(id, targetDocumentId),
     onSuccess: (_data, { id, targetDocumentId }) => {
       updateComments(
@@ -138,7 +155,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       body: string;
       commentId: number;
       replyId: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => updateReply(commentId, replyId, body, targetDocumentId),
     onSuccess: (updated, { targetDocumentId }) =>
       replaceComment(updated, targetDocumentId),
@@ -151,7 +168,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
     }: {
       commentId: number;
       replyId: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => deleteReply(commentId, replyId, targetDocumentId),
     onSuccess: (_data, { commentId, replyId, targetDocumentId }) => {
       updateComments(
@@ -176,7 +193,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       targetDocumentId,
     }: {
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => resolveComment(id, targetDocumentId),
     onSuccess: (updated, { targetDocumentId }) =>
       replaceComment(updated, targetDocumentId),
@@ -187,7 +204,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       targetDocumentId,
     }: {
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => reopenComment(id, targetDocumentId),
     onSuccess: (updated, { targetDocumentId }) =>
       replaceComment(updated, targetDocumentId),
@@ -217,46 +234,47 @@ export const useCommentActions = (documentId?: number): CommentActions => {
         body,
         endLine,
         startLine,
-        targetDocumentId: documentId,
+        expectedMarkdown: displayedMarkdown ?? preview.data?.markdown,
+        targetDocumentId: requireDocument(),
       });
     },
     onDeleteComment: async (id) => {
       await deleteCommentMutation.mutateAsync({
         id,
-        targetDocumentId: documentId,
+        targetDocumentId: requireDocument(),
       });
     },
     onDeleteReply: async (commentId, replyId) => {
       await deleteReplyMutation.mutateAsync({
         commentId,
         replyId,
-        targetDocumentId: documentId,
+        targetDocumentId: requireDocument(),
       });
     },
     onReopenComment: async (id) => {
       await reopenCommentMutation.mutateAsync({
         id,
-        targetDocumentId: documentId,
+        targetDocumentId: requireDocument(),
       });
     },
     onReplyComment: async (id, body) => {
       await replyCommentMutation.mutateAsync({
         body,
         id,
-        targetDocumentId: documentId,
+        targetDocumentId: requireDocument(),
       });
     },
     onResolveComment: async (id) => {
       await resolveCommentMutation.mutateAsync({
         id,
-        targetDocumentId: documentId,
+        targetDocumentId: requireDocument(),
       });
     },
     onUpdateComment: async (id, body) => {
       await updateCommentMutation.mutateAsync({
         body,
         id,
-        targetDocumentId: documentId,
+        targetDocumentId: requireDocument(),
       });
     },
     onUpdateReply: async (commentId, replyId, body) => {
@@ -264,7 +282,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
         body,
         commentId,
         replyId,
-        targetDocumentId: documentId,
+        targetDocumentId: requireDocument(),
       });
     },
   };

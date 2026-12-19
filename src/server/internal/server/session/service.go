@@ -386,6 +386,9 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 			return comments, nil
 		}
 		if operation == "CreateComment" {
+			if in.ExpectedMarkdown != nil && *in.ExpectedMarkdown != markdown {
+				return nil, u.Fail("aborted", "The document changed. Review the selected text before posting.")
+			}
 			if err := validateCommentRange(in.StartLine, in.EndLine); err != nil {
 				return nil, err
 			}

@@ -4,6 +4,7 @@ import {
   type CommentRange,
   deriveRangeHighlights,
   groupCommentsByAnchorLine,
+  getCommentAnchorLine,
 } from "../../markdown/commentable/commentRanges";
 import type { CommentRenderingContextValue } from "../../markdown/commentable/commentRendering";
 import { useCommentableBlockLayout } from "../../markdown/commentable/useCommentableBlockLayout";
@@ -49,25 +50,29 @@ export const useMarkdownPreview = ({
   const [raw, setRaw] = useState<
     { status: "closed" } | { status: "open"; range: CommentRange }
   >({ status: "closed" });
-  const [drafts] = useState(() => new Map<number, string>());
+
   const { interactionRange, interactionProps } =
     useCommentHighlightInteraction();
-  const selection = useCommentSelection();
+  const selection = useCommentSelection(markdown);
+  const { drafts, generation, unplacedDraft, dismissDraft } = selection;
   const { closeCommentForm, openCommentForm, selectCommentRange } = selection;
   const selectedRange =
     selection.state.status === "none" ? undefined : selection.state.range;
   const activeRange =
     selection.state.status === "composing" ? selection.state.range : undefined;
-  const activeCommentLine = activeRange?.endLine;
+
   const rangeHighlights = useMemo(
     () => deriveRangeHighlights(activeComments, selectedRange),
     [activeComments, selectedRange],
   );
-  const { commentableLines, deletedRanges, rangeHighlightLayouts } =
+  const { commentableRanges, deletedRanges, rangeHighlightLayouts } =
     useCommentableBlockLayout(previewRef, rangeHighlights, interactionRange);
+  const actionLine =
+    selectedRange && getCommentAnchorLine(selectedRange, commentableRanges);
+  const activeCommentLine = activeRange && actionLine;
   const commentsByLine = useMemo(
-    () => groupCommentsByAnchorLine(activeComments, commentableLines),
-    [commentableLines, activeComments],
+    () => groupCommentsByAnchorLine(activeComments, commentableRanges),
+    [commentableRanges, activeComments],
   );
   const deletedCommentsByLine = useMemo(
     () =>
@@ -98,6 +103,7 @@ export const useMarkdownPreview = ({
   const commentRenderingContext = useMemo<CommentRenderingContextValue>(
     () => ({
       actions,
+      actionLine,
       activeCommentLine,
       activeRange,
       commentsByLine,
@@ -112,6 +118,7 @@ export const useMarkdownPreview = ({
     }),
     [
       actions,
+      actionLine,
       activeCommentLine,
       activeRange,
       closeCommentForm,
@@ -126,6 +133,9 @@ export const useMarkdownPreview = ({
   );
 
   return {
+    generation,
+    unplacedDraft,
+    dismissDraft,
     frontMatter,
     previousFrontMatter,
     frontMatterChanged,

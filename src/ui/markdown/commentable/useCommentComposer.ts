@@ -44,17 +44,23 @@ export const useCommentComposer = ({
   onSelectCommentRange,
 }: Options) => {
   const { markdown, drafts } = useCommentRenderingContext();
+  const draftLine =
+    activeRange &&
+    activeRange.endLine >= sourceRange.startLine &&
+    activeRange.endLine <= sourceRange.endLine
+      ? activeRange.endLine
+      : sourceRange.endLine;
   const [state, setState] = useState<ComposerState>(() => ({
     status: "editing",
-    draft: drafts?.get(sourceRange.startLine) ?? "",
+    draft: drafts?.get(draftLine) ?? "",
   }));
   const pending = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingRange = activeRange ?? selectedRange ?? sourceRange;
   const change = (draft: string) => {
     if (pending.current) return;
-    if (draft) drafts?.set(sourceRange.startLine, draft);
-    else drafts?.delete(sourceRange.startLine);
+    if (draft) drafts?.set(draftLine, draft);
+    else drafts?.delete(draftLine);
     setState({ status: "editing", draft });
   };
   const create = async () => {
@@ -68,7 +74,7 @@ export const useCommentComposer = ({
         body,
         pendingRange.endLine,
       );
-      drafts?.delete(sourceRange.startLine);
+      drafts?.delete(draftLine);
       setState({ status: "editing", draft: "" });
       onCloseCommentForm();
     } catch (error) {

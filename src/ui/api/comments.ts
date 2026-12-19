@@ -6,7 +6,7 @@ import {
   type GitHubCommentExport,
 } from "../models/comment";
 import { parseGitHubHeadSha } from "./document";
-import { ConnectError } from "@connectrpc/connect";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { connectHttpStatus, previewClient } from "./connect";
 
 export type CommentReplyResponse = {
@@ -149,6 +149,14 @@ const commentRequest = async <T>(
   try {
     return await promise;
   } catch (error) {
+    if (
+      operation === "create comment" &&
+      ConnectError.from(error).code === Code.Aborted
+    ) {
+      throw new Error(
+        "The document changed. Reload and review the selected text before posting.",
+      );
+    }
     throw new Error(`Failed to ${operation}: ${connectHttpStatus(error)}`);
   }
 };
@@ -211,10 +219,12 @@ export const createComment = async (
   body: string,
   endLine: number,
   documentId: number,
+  expectedMarkdown?: string,
 ): Promise<Comment> => {
   return toComment(
     (await commentRequest(
       previewClient.createComment({
+        expectedMarkdown,
         documentId: BigInt(documentId),
         startLine,
         endLine,
