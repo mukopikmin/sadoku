@@ -205,16 +205,23 @@ These instructions apply to the entire repository.
 
 ## Documentation and APM skills
 
-- Keep installation, basic use, meaningful limitations, settings, storage, and
-  developer setup and commands in the root [README](README.md). Keep it as the
-  basic usage guide and update existing summaries when user-facing behavior
-  changes. Omit exhaustive UI instructions, internals, and feature histories.
-- Keep maintained usage, specifications, and operational guides directly under
-  `docs/`. Use [CLI and coding agents](docs/cli-and-agents.md) for specialized
-  workflows, CLI help for the option list, [development](docs/development.md)
-  for tooling, and [stable releases](docs/releases.md) for release operations.
-  Keep explanations proportional, consolidate repetition, and check inbound
-  links when moving or deleting documentation.
+- Keep the root `README.md` focused on what Sadoku does, installation and
+  updates, basic review usage, key capabilities and limitations, a brief
+  settings and storage summary, and developer prerequisites and core commands.
+  Show one `sadoku start` example and how to leave the first comment.
+- Update the README for a feature change only when it affects one of those
+  essentials. Revise the existing summary or link in place and remove any
+  guidance it supersedes.
+- Use the closest existing document under `docs/` for step-by-step UI
+  instructions, additional examples, and troubleshooting. Keep storage paths
+  and configuration examples in `docs/configuration.md`, specialized CLI and
+  agent workflows in `docs/cli-and-agents.md`, build and tooling details in
+  `docs/development.md`, and stable release operations in `docs/releases.md`.
+  Use CLI help for commands and flags. Keep preview and review workflows in
+  [the review guide](docs/review.md).
+- Before finishing a README change, review each addition against the essentials
+  above. Move details that belong in a reference, replace repeated material
+  with a link where needed, and verify links for any moved or deleted content.
 - Task plans, investigations, migration reports, and verification notes may be
   committed under [`docs/work/`](docs/work/README.md). Start each with its
   purpose, related issue or PR (or explicitly state that none is recorded), and
