@@ -17,6 +17,7 @@ it("models selection, range extension and composing as exclusive states", () => 
     status: "selected",
     range: { startLine: 4, endLine: 5 },
     anchor: { startLine: 4, endLine: 5 },
+    actionLine: 4,
   });
   act(() =>
     result.current.selectCommentRange(
@@ -29,6 +30,7 @@ it("models selection, range extension and composing as exclusive states", () => 
     status: "composing",
     range: { startLine: 1, endLine: 5 },
     anchor: { startLine: 4, endLine: 5 },
+    actionLine: 4,
   });
   act(() => result.current.closeCommentForm());
   expect(result.current.state.status).toBe("none");
@@ -53,5 +55,6 @@ it("deselects an identical range and exits the composer when selecting another l
     status: "selected",
     range: { startLine: 8, endLine: 8 },
     anchor: { startLine: 8, endLine: 8 },
+    actionLine: 8,
   });
 });

@@ -105,6 +105,7 @@ describe("comment ranges", () => {
       ),
     ).toEqual({
       anchor: { startLine: 3, endLine: 3 },
+      actionLine: 3,
       range: { startLine: 3, endLine: 3 },
     });
     expect(
@@ -116,6 +117,7 @@ describe("comment ranges", () => {
       ),
     ).toEqual({
       anchor: { startLine: 3, endLine: 3 },
+      actionLine: 7,
       range: { startLine: 3, endLine: 8 },
     });
     expect(
@@ -127,6 +129,7 @@ describe("comment ranges", () => {
       ),
     ).toEqual({
       anchor: { startLine: 1, endLine: 1 },
+      actionLine: 1,
       range: { startLine: 1, endLine: 1 },
     });
     expect(
@@ -136,6 +139,6 @@ describe("comment ranges", () => {
         { startLine: 1, endLine: 1 },
         false,
       ),
-    ).toEqual({});
+    ).toBeUndefined();
   });
 });

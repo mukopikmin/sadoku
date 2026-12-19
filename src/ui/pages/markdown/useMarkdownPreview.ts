@@ -1,14 +1,13 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createTextEditorDrafts } from "../../hooks/useTextEditor";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
 import {
   type CommentRange,
   deriveRangeHighlights,
   groupCommentsByAnchorLine,
-  getCommentAnchorLine,
 } from "../../markdown/commentable/commentRanges";
 import type { CommentRenderingContextValue } from "../../markdown/commentable/commentRendering";
 import { useCommentableBlockLayout } from "../../markdown/commentable/useCommentableBlockLayout";
-import { useCommentHighlightInteraction } from "../../markdown/commentable/useCommentHighlightInteraction";
 import { useCommentSelection } from "../../markdown/commentable/useCommentSelection";
 import { useMermaidRendering } from "../../markdown/useMermaidRendering";
 import { useHeadingHashNavigation } from "../../markdown/useHeadingHashNavigation";
@@ -16,6 +15,8 @@ import { extractAgentFrontMatter } from "./frontMatter";
 import { groupDeletedComments } from "../../markdown/commentable/deletedComments";
 
 export const useMarkdownPreview = ({
+  linkedCommentId,
+  inlineComments,
   actions,
   comments,
   documentPath,
@@ -47,29 +48,49 @@ export const useMarkdownPreview = ({
       );
   const renderedMarkdown = frontMatter?.bodyMarkdown ?? markdown;
   const previewRef = useRef<HTMLDivElement>(null);
+  const selectionAnchorRef = useRef<HTMLDivElement>(null);
   const [raw, setRaw] = useState<
     { status: "closed" } | { status: "open"; range: CommentRange }
   >({ status: "closed" });
-
-  const { interactionRange, interactionProps } =
-    useCommentHighlightInteraction();
+  const [replyDrafts] = useState(createTextEditorDrafts);
   const selection = useCommentSelection(markdown);
-  const { drafts, generation, unplacedDraft, dismissDraft } = selection;
-  const { closeCommentForm, openCommentForm, selectCommentRange } = selection;
+  const { drafts } = selection;
+  const {
+    closeCommentForm,
+    openCommentForm,
+    selectCommentRange,
+    inspectComment,
+  } = selection;
+  useEffect(() => {
+    if (linkedCommentId !== undefined) inspectComment(linkedCommentId);
+  }, [linkedCommentId, inspectComment]);
   const selectedRange =
-    selection.state.status === "none" ? undefined : selection.state.range;
+    selection.state.status === "selected" ||
+    selection.state.status === "composing"
+      ? selection.state.range
+      : undefined;
   const activeRange =
     selection.state.status === "composing" ? selection.state.range : undefined;
-
-  const rangeHighlights = useMemo(
-    () => deriveRangeHighlights(activeComments, selectedRange),
-    [activeComments, selectedRange],
-  );
-  const { commentableRanges, deletedRanges, rangeHighlightLayouts } =
-    useCommentableBlockLayout(previewRef, rangeHighlights, interactionRange);
   const actionLine =
-    selectedRange && getCommentAnchorLine(selectedRange, commentableRanges);
-  const activeCommentLine = activeRange && actionLine;
+    selection.state.status === "selected" ||
+    selection.state.status === "composing"
+      ? selection.state.actionLine
+      : undefined;
+  const inspectedId =
+    selection.state.status === "reviewing"
+      ? selection.state.commentId
+      : undefined;
+  const inspectedComment = comments.find(
+    (comment) => comment.id === inspectedId,
+  );
+  const highlightRange =
+    inspectedComment?.state === "active" ? inspectedComment : selectedRange;
+  const rangeHighlights = useMemo(
+    () => deriveRangeHighlights(activeComments, highlightRange),
+    [activeComments, highlightRange],
+  );
+  const { commentableRanges, deletedRanges } =
+    useCommentableBlockLayout(previewRef);
   const commentsByLine = useMemo(
     () => groupCommentsByAnchorLine(activeComments, commentableRanges),
     [commentableRanges, activeComments],
@@ -89,7 +110,7 @@ export const useMarkdownPreview = ({
   useMermaidRendering(
     undefined,
     [
-      activeCommentLine,
+      activeRange,
       comments,
       markdown,
       previousMarkdown,
@@ -104,10 +125,12 @@ export const useMarkdownPreview = ({
     () => ({
       actions,
       actionLine,
-      activeCommentLine,
       activeRange,
       commentsByLine,
+      inlineComments,
+      inlineDeletedComments: inlineComments ? deletedCommentsByLine : undefined,
       drafts,
+      replyDrafts,
       markdown,
       rangeHighlights,
       onCloseCommentForm: closeCommentForm,
@@ -115,15 +138,18 @@ export const useMarkdownPreview = ({
       onOpenRawMarkdown: (range) => setRaw({ status: "open", range }),
       onSelectCommentRange: selectCommentRange,
       selectedRange,
+      selectionAnchorRef,
     }),
     [
       actions,
       actionLine,
-      activeCommentLine,
       activeRange,
       closeCommentForm,
       commentsByLine,
+      deletedCommentsByLine,
+      inlineComments,
       drafts,
+      replyDrafts,
       markdown,
       openCommentForm,
       rangeHighlights,
@@ -133,19 +159,19 @@ export const useMarkdownPreview = ({
   );
 
   return {
-    generation,
-    unplacedDraft,
-    dismissDraft,
+    inspectedId: inspectedComment?.id,
+    inspectComment: selection.inspectComment,
+    unplacedDraft: selection.unplacedDraft,
+    dismissDraft: selection.dismissDraft,
     frontMatter,
     previousFrontMatter,
     frontMatterChanged,
     renderedMarkdown,
     previewRef,
-    rangeHighlightLayouts,
+    selectionAnchorRef,
     commentRenderingContext,
     deletedCommentsByLine,
     raw,
-    interactionProps,
     closeRaw: () => setRaw({ status: "closed" }),
   };
 };

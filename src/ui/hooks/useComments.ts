@@ -13,7 +13,7 @@ import {
   updateReply,
 } from "../api/comments";
 import type { Comment, CommentsDocument } from "../models/comment";
-import { commentsQueryKey } from "./previewQueryKeys";
+import { commentsQueryKey, documentsQueryKey } from "./previewQueryKeys";
 import { usePreviewDocumentQuery } from "./useDocuments";
 
 export const useCommentsQuery = (documentId?: number, enabled = true) =>
@@ -73,6 +73,9 @@ export const useCommentActions = (
       targetDocumentId,
     );
   };
+  const refreshDocumentProgress = () => {
+    void queryClient.invalidateQueries({ queryKey: documentsQueryKey });
+  };
 
   const requireDocument = () => {
     if (documentId === undefined) throw new Error("No document selected.");
@@ -102,6 +105,7 @@ export const useCommentActions = (
     },
     onSuccess: (created, { targetDocumentId }) => {
       updateComments((comments) => [...comments, created], targetDocumentId);
+      refreshDocumentProgress();
     },
   });
   const updateCommentMutation = useMutation({
@@ -143,6 +147,7 @@ export const useCommentActions = (
         (comments) => comments.filter((comment) => comment.id !== id),
         targetDocumentId,
       );
+      refreshDocumentProgress();
     },
   });
   const updateReplyMutation = useMutation({
@@ -195,8 +200,10 @@ export const useCommentActions = (
       id: number;
       targetDocumentId: number;
     }) => resolveComment(id, targetDocumentId),
-    onSuccess: (updated, { targetDocumentId }) =>
-      replaceComment(updated, targetDocumentId),
+    onSuccess: (updated, { targetDocumentId }) => {
+      replaceComment(updated, targetDocumentId);
+      refreshDocumentProgress();
+    },
   });
   const reopenCommentMutation = useMutation({
     mutationFn: ({
@@ -206,8 +213,10 @@ export const useCommentActions = (
       id: number;
       targetDocumentId: number;
     }) => reopenComment(id, targetDocumentId),
-    onSuccess: (updated, { targetDocumentId }) =>
-      replaceComment(updated, targetDocumentId),
+    onSuccess: (updated, { targetDocumentId }) => {
+      replaceComment(updated, targetDocumentId);
+      refreshDocumentProgress();
+    },
   });
 
   return {

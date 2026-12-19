@@ -1,34 +1,16 @@
 # Development
 
-[Back to README](../README.md)
+See the [README development section](../README.md#development) for prerequisites
+and basic commands, and [AGENTS.md](../AGENTS.md) for contribution and validation
+requirements. Run Make targets from the repository root. The [Makefile](../Makefile)
+includes [protocol](../src/proto/tasks.mk) and [proxy](../src/proxy/tasks.mk) targets.
 
-Use GNU Make as the entry point for repository tasks. Go 1.27.3 or later runs
-the backend, CLI, build, and notice tools. Release validation and notes run in
-GitHub Actions using Bash, Git, GitHub CLI, and jq. Node.js runs the preview
-client and npm tooling; its required version is specified in `src/proto/package.json`.
-
-SQLite uses `mattn/go-sqlite3` with CGO enabled. Building from source requires
-a C compiler: GCC and libc development headers on Linux, Xcode Command Line
-Tools on macOS, or MinGW-w64 GCC on Windows. Make enables CGO for backend tasks.
-Downloaded release binaries include SQLite and do not require a C compiler or
-a separate SQLite installation.
+## Build and validate
 
 ```sh
-make deps
-make start ARGS=README.md
-```
-
-`src/proto/package.json` declares Node tooling dependencies only. Make defines shared
-commands and includes `src/proto/tasks.mk` and `src/proxy/tasks.mk`; their targets use
-`proto-` and `proxy-` prefixes. Run targets from the repository root.
-
-```sh
-make check                       # formatting, oxlint, and golangci-lint for both Go modules
 make lint-go                     # lint the server, CLI, and repository tooling
 make proxy-lint                  # lint the independent proxy module
-make test                        # server, client, action, and proxy tests
 make test-tools                  # repository tooling tests
-make build VERSION=1.2.3          # standalone binary with embedded client assets
 make build TARGET=windows-x64 OUTPUT=sadoku.exe VERSION=1.2.3 # on Windows
 make install VERSION=1.2.3        # source installation on macOS/Linux
 make dist VERSION=1.2.3           # archive for the current platform
@@ -45,13 +27,11 @@ local and explicit. Linter suppressions must name the check and explain why it
 is necessary; check errors for persistent writes and test fixture creation.
 Cross-platform vet checks are available through `make vet-cross`.
 
-Build, install, server test, server lint, and vet targets build the client assets
-first. Run `make deps` before these targets when setting up a checkout. The standalone
-binary needs neither Go nor Node.js installed. Archive creation supports
-`darwin-arm64`, `linux-x64`, and `windows-x64`. Use `TARGET=linux-x64` or
-`TARGET=windows-x64` to select a distribution target explicitly. Cross-compiling
-requires `CC` to select a C compiler and SDK for the target OS/architecture;
-setting `GOOS` and `GOARCH` alone is insufficient. Stable and nightly workflows
+Release binaries include SQLite and run without a separate SQLite installation.
+Archive creation supports `darwin-arm64`, `linux-x64`, and `windows-x64`.
+Use `TARGET=linux-x64` or `TARGET=windows-x64` to select a distribution target.
+Cross-compiling requires `CC` to select a C compiler and SDK for the target
+OS/architecture. Stable and nightly workflows
 build Linux x64 on Ubuntu 22.04, Windows x64 on Windows, and macOS ARM64 on
 macOS ARM64, then combine the archives and checksums. Linux binaries are linked
 statically; SQLite extension loading is disabled in distribution builds.
@@ -62,12 +42,12 @@ Install the pinned Go protobuf generators with `make proto-tools` before
 `make proto-check`; ensure `$(go env GOPATH)/bin` is on `PATH`. Go and TypeScript
 bindings share `src/proto/sadoku/preview/v1/preview.proto`.
 
-Server and tooling tests use Go. The inline GitHub JavaScript action test uses
-Node's built-in test runner. Preview TypeScript, generated bindings, and the Node
-test use oxfmt via
-`make fmt-client` and `make check-client-format`. Handwritten TypeScript uses
-oxlint via `make lint-client`, including React Hooks checks; generated bindings
-are excluded from linting. Go formatting uses `gofmt`.
+Run `make fmt-client` to format preview TypeScript, generated bindings, and the
+Node action test with oxfmt. `make check-client-format` checks those files and
+`make lint-client` excludes generated bindings. Go formatting uses `gofmt`.
+See the [client test guide](../src/ui/test/README.md) for Vitest environments and
+the [migration guide](../src/server/internal/server/db/migrations/README.md#reproducibility)
+for database verification.
 
 For handwritten TypeScript changes, also run strict compiler checking on the
 changed files and their focused tests, for example:
@@ -76,23 +56,17 @@ changed files and their focused tests, for example:
 make check-client-types TYPECHECK_FILES="src/ui/api/tableLayouts.ts src/ui/models/tableLayout.ts src/ui/test/tableLayout.test.ts"
 ```
 
-The target uses the lockfile-pinned TypeScript compiler and checks those entry
-files plus their transitive imports without emitting files. It requires an
-explicit file list; it is not a repository-wide check or a CI type-checking gate.
-Existing errors in imported code still fail the command and must be reported.
-Passing Vite builds, Vitest tests, or oxlint alone does not establish compiler
-type safety.
+The target uses the lockfile-pinned TypeScript compiler without emitting files.
+It checks the listed entry files and their transitive imports, and is run
+separately from CI.
 
-See [contributor guidelines](../AGENTS.md), [proxy setup](../src/proxy/README.md), and the
-[release workflow guide](../.agents/skills/sadoku-release/SKILL.md) for details.
+## Operations guides
 
-See [stable release operations](releases.md) for tag metadata and workflow safeguards.
-See [preview sample data](preview.md) for local demos and
-[PR previews](pr-preview.md) for hosted preview setup and operation.
-
-Task-specific plans, investigations, and verification notes belong in
-[`docs/work/`](work/README.md). They may be committed, but have explicit deletion
-conditions and are reviewed for cleanup when the related work finishes.
+- [Preview sample data](preview.md) for local demos.
+- [PR previews](pr-preview.md) for hosted preview setup and operation.
+- [Revision proxy](../src/proxy/README.md) for proxy configuration and deployment.
+- [Stable releases](releases.md) for approval, tag metadata, and workflow safeguards.
+- [Work documents](work/README.md) for task notes and their lifecycle.
 
 ## Nightly builds
 

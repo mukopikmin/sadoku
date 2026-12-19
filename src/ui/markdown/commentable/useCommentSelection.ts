@@ -1,18 +1,16 @@
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   type CommentRange,
+  type CommentRangeSelection,
   resolveCommentRangeSelection,
 } from "./commentRanges";
 import type { CommentRangeSelectionOptions } from "./commentRendering";
+import { createCommentDrafts } from "./useCommentComposer";
 
 type SelectionState =
   | { status: "none" }
-  | {
-      status: "selected" | "composing";
-      range: CommentRange;
-      anchor: CommentRange;
-    };
-
+  | { status: "reviewing"; commentId: number }
+  | ({ status: "selected" | "composing" } & CommentRangeSelection);
 // A draft may follow an intact selection, but must never silently change
 // targets when the selected text is edited, deleted or duplicated.
 const relocate = (range: CommentRange, before: string, after: string) => {
@@ -35,24 +33,19 @@ const relocate = (range: CommentRange, before: string, after: string) => {
 
 export const useCommentSelection = (markdown = "") => {
   const [state, setState] = useState<SelectionState>({ status: "none" });
-  const [document, setDocument] = useState(() => ({
-    markdown,
-    drafts: new Map<number, string>(),
-    generation: 0,
-  }));
+  const [drafts] = useState(createCommentDrafts);
   const [unplacedDraft, setUnplacedDraft] = useState("");
-  if (document.markdown !== markdown) {
-    const drafts = new Map<number, string>();
-    const moved =
-      state.status === "none"
-        ? undefined
-        : relocate(state.range, document.markdown, markdown);
-    if (state.status !== "none") {
-      if (moved) {
-        const delta = moved.startLine - state.range.startLine;
+  const [previousMarkdown, setPreviousMarkdown] = useState(markdown);
+  if (previousMarkdown !== markdown) {
+    setPreviousMarkdown(markdown);
+    if (state.status === "selected" || state.status === "composing") {
+      const range = relocate(state.range, previousMarkdown, markdown);
+      if (range) {
+        const delta = range.startLine - state.range.startLine;
         setState({
           ...state,
-          range: moved,
+          range,
+          actionLine: state.actionLine + delta,
           anchor: {
             startLine: state.anchor.startLine + delta,
             endLine: state.anchor.endLine + delta,
@@ -60,42 +53,33 @@ export const useCommentSelection = (markdown = "") => {
         });
       } else setState({ status: "none" });
     }
-    const detached: string[] = [];
-    for (const [line, draft] of document.drafts) {
-      if (state.status === "composing" && line === state.range.endLine) {
-        if (moved) drafts.set(moved.endLine, draft);
-        else detached.push(draft);
-      } else {
-        const destination = relocate(
-          { startLine: line, endLine: line },
-          document.markdown,
-          markdown,
-        );
-        if (destination) drafts.set(destination.endLine, draft);
-        else detached.push(draft);
-      }
-    }
-    if (detached.length)
-      setUnplacedDraft(
-        [unplacedDraft, ...detached].filter(Boolean).join("\n\n"),
-      );
-    // Remount editors only when their line-keyed drafts have been relocated.
-    setDocument({
-      markdown,
-      drafts,
-      generation: document.generation + Number(document.drafts.size > 0),
-    });
   }
+  const draftMarkdown = useRef(markdown);
+  useLayoutEffect(() => {
+    const before = draftMarkdown.current;
+    if (before === markdown) return;
+    draftMarkdown.current = markdown;
+    const detached = drafts.relocate((range) =>
+      relocate(range, before, markdown),
+    );
+    if (detached.length) {
+      setUnplacedDraft((current) =>
+        [current, ...detached].filter(Boolean).join("\n\n"),
+      );
+    }
+  }, [drafts, markdown]);
   const selectCommentRange = useCallback(
     (clickedRange: CommentRange, { extend }: CommentRangeSelectionOptions) => {
       setState((current) => {
+        const hasRange =
+          current.status === "selected" || current.status === "composing";
         const selected = resolveCommentRangeSelection(
-          current.status === "none" ? undefined : current.range,
+          hasRange ? current.range : undefined,
           clickedRange,
-          current.status === "none" ? undefined : current.anchor,
+          hasRange ? current.anchor : undefined,
           extend,
         );
-        return selected.range
+        return selected
           ? { status: "selected", ...selected }
           : { status: "none" };
       });
@@ -105,20 +89,26 @@ export const useCommentSelection = (markdown = "") => {
   const openCommentForm = useCallback(
     () =>
       setState((current) =>
-        current.status === "none"
-          ? current
-          : { ...current, status: "composing" },
+        current.status === "selected"
+          ? { ...current, status: "composing" }
+          : current,
       ),
     [],
   );
   const closeCommentForm = useCallback(() => setState({ status: "none" }), []);
+  const inspectComment = useCallback((commentId: number) => {
+    setState({
+      status: "reviewing",
+      commentId,
+    });
+  }, []);
   return {
+    inspectComment,
     state,
     selectCommentRange,
     openCommentForm,
     closeCommentForm,
-    drafts: document.drafts,
-    generation: document.generation,
+    drafts,
     unplacedDraft,
     dismissDraft: () => setUnplacedDraft(""),
   };

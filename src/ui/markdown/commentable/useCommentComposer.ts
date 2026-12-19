@@ -1,28 +1,69 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import { errorMessage } from "../../models/uiState";
 import type { CommentRange } from "./commentRanges";
-import {
-  hasTextSelectionWithin,
-  useCommentRenderingContext,
-  type CommentRangeSelectionOptions,
-} from "./commentRendering";
+import { useCommentRenderingContext } from "./commentRendering";
 
 type ComposerState =
   | { status: "editing" | "saving"; draft: string }
   | { status: "error"; draft: string; message: string };
+
+const emptyDraft: ComposerState = { status: "editing", draft: "" };
+
+// Keep drafts and pending requests with the preview when the form moves.
+export const createCommentDrafts = () => {
+  const drafts = new Map<
+    number,
+    { range: CommentRange; state: ComposerState }
+  >();
+  const listeners = new Set<() => void>();
+  const notify = () => listeners.forEach((listener) => listener());
+  const set = (line: number, range: CommentRange, state: ComposerState) => {
+    if (state.status === "editing" && !state.draft) drafts.delete(line);
+    else drafts.set(line, { range, state });
+    notify();
+  };
+  return {
+    get: (line: number) => drafts.get(line)?.state ?? emptyDraft,
+    set,
+    settle: (pending: ComposerState, state: ComposerState) => {
+      for (const [line, entry] of drafts) {
+        if (entry.state !== pending) continue;
+        set(line, entry.range, state);
+        return true;
+      }
+      return false;
+    },
+    relocate: (locate: (range: CommentRange) => CommentRange | undefined) => {
+      const previous = [...drafts];
+      drafts.clear();
+      const detached: string[] = [];
+      for (const [line, entry] of previous) {
+        const range = locate(entry.range);
+        if (!range) {
+          detached.push(entry.state.draft);
+          continue;
+        }
+        const destination = line + range.startLine - entry.range.startLine;
+        if (drafts.has(destination)) detached.push(entry.state.draft);
+        else drafts.set(destination, { range, state: entry.state });
+      }
+      notify();
+      return detached;
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
 
 type Options = {
   actions: CommentActions;
   sourceRange: CommentRange;
   activeRange?: CommentRange;
   selectedRange?: CommentRange;
-  headingId?: string;
   onCloseCommentForm: () => void;
-  onSelectCommentRange: (
-    range: CommentRange,
-    options: CommentRangeSelectionOptions,
-  ) => void;
 };
 
 const suggestionBody = (replacement: string) => {
@@ -39,52 +80,38 @@ export const useCommentComposer = ({
   sourceRange,
   activeRange,
   selectedRange,
-  headingId,
   onCloseCommentForm,
-  onSelectCommentRange,
 }: Options) => {
   const { markdown, drafts } = useCommentRenderingContext();
-  const draftLine =
-    activeRange &&
-    activeRange.endLine >= sourceRange.startLine &&
-    activeRange.endLine <= sourceRange.endLine
-      ? activeRange.endLine
-      : sourceRange.endLine;
-  const [state, setState] = useState<ComposerState>(() => ({
-    status: "editing",
-    draft: drafts?.get(draftLine) ?? "",
-  }));
-  const pending = useRef(false);
+  if (!drafts) throw new Error("Missing comment drafts.");
+  const line = sourceRange.startLine;
+  const getState = () => drafts.get(line);
+  const state = useSyncExternalStore(drafts.subscribe, getState, getState);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingRange = activeRange ?? selectedRange ?? sourceRange;
   const change = (draft: string) => {
-    if (pending.current) return;
-    if (draft) drafts?.set(draftLine, draft);
-    else drafts?.delete(draftLine);
-    setState({ status: "editing", draft });
+    if (getState().status === "saving") return;
+    drafts.set(line, pendingRange, { status: "editing", draft });
   };
   const create = async () => {
-    const body = state.draft.trim();
-    if (!body || pending.current) return;
-    pending.current = true;
-    setState({ status: "saving", draft: state.draft });
+    const current = getState();
+    const body = current.draft.trim();
+    if (!body || current.status === "saving") return;
+    const pending: ComposerState = { status: "saving", draft: current.draft };
+    drafts.set(line, pendingRange, pending);
     try {
       await actions.onCreateComment(
         pendingRange.startLine,
         body,
         pendingRange.endLine,
       );
-      drafts?.delete(draftLine);
-      setState({ status: "editing", draft: "" });
-      onCloseCommentForm();
+      if (drafts.settle(pending, emptyDraft)) onCloseCommentForm();
     } catch (error) {
-      setState({
+      drafts.settle(pending, {
         status: "error",
-        draft: state.draft,
+        draft: current.draft,
         message: errorMessage(error),
       });
-    } finally {
-      pending.current = false;
     }
   };
   return {
@@ -94,7 +121,7 @@ export const useCommentComposer = ({
     change,
     create,
     insertSuggestion: () => {
-      if (pending.current) return;
+      if (getState().status === "saving") return;
       const selected = markdown
         .split(/\r?\n/)
         .slice(pendingRange.startLine - 1, pendingRange.endLine)
@@ -103,29 +130,6 @@ export const useCommentComposer = ({
         `${state.draft}${state.draft ? "\n\n" : ""}${suggestionBody(selected)}`,
       );
       textareaRef.current?.focus();
-    },
-    contentClick: (event: MouseEvent<HTMLElement>) => {
-      const target = event.target;
-      if (
-        !(target instanceof Element) ||
-        target.closest("button, input, label, select, textarea")
-      )
-        return;
-      const link = target.closest("a");
-      if (!event.shiftKey && hasTextSelectionWithin(event.currentTarget)) {
-        if (link?.classList.contains("heading-anchor")) event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (link && !link.classList.contains("heading-anchor")) return;
-      if (link) event.preventDefault();
-      onSelectCommentRange(sourceRange, { extend: event.shiftKey });
-      event.stopPropagation();
-    },
-    setHeadingLink: (event: MouseEvent<HTMLButtonElement>) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (headingId) globalThis.location.hash = headingId;
     },
   };
 };

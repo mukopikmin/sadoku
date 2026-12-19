@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { useCommentComposer } from "../markdown/commentable/useCommentComposer";
+import {
+  createCommentDrafts,
+  useCommentComposer,
+} from "../markdown/commentable/useCommentComposer";
 import { CommentRenderingContext } from "../markdown/commentable/commentRendering";
 import { createCommentActions } from "./commentFixtures";
 import { act, cleanup, renderHook } from "./domTestUtils";
 import { deferred } from "./hookTestUtils";
 afterEach(cleanup);
 const setup = () => {
-  const drafts = new Map<number, string>();
+  const drafts = createCommentDrafts();
   const actions = createCommentActions({
     onCreateComment: vi.fn(async () => {}),
   });
@@ -26,7 +29,6 @@ const setup = () => {
         markdown: "First\n```typescript\nLast",
         drafts,
         commentsByLine: new Map(),
-        commentHighlightsByLine: new Set(),
         rangeHighlights: [],
         onCloseCommentForm: close,
         onOpenCommentForm: vi.fn(),
@@ -51,7 +53,7 @@ it("keeps drafts across remounts and builds suggestions with a safe fence for th
   expect(second.result.current.state.draft).toBe(
     "Keep\n\n````suggest\nFirst\n```typescript\nLast\n````",
   );
-  expect(drafts.get(2)).toBe(second.result.current.state.draft);
+  expect(drafts.get(2).draft).toBe(second.result.current.state.draft);
 });
 
 it("preserves a failed draft and range, prevents duplicate saves, and clears only on success", async () => {
@@ -60,7 +62,8 @@ it("preserves a failed draft and range, prevents duplicate saves, and clears onl
   const create = vi
     .mocked(actions.onCreateComment)
     .mockReturnValueOnce(request.promise);
-  const { result } = renderHook(() => useCommentComposer(options), { wrapper });
+  const resultHook = renderHook(() => useCommentComposer(options), { wrapper });
+  const { result } = resultHook;
   await act(() => result.current.create());
   expect(create).not.toHaveBeenCalled();
   act(() => result.current.change(" Draft "));
@@ -73,18 +76,25 @@ it("preserves a failed draft and range, prevents duplicate saves, and clears onl
   expect(result.current.state).toEqual({ status: "saving", draft: " Draft " });
   expect(create).toHaveBeenCalledOnce();
   expect(create).toHaveBeenCalledWith(1, "Draft", 3);
+  resultHook.unmount();
+  const remounted = renderHook(() => useCommentComposer(options), {
+    wrapper,
+  }).result;
+  expect(remounted.current.state.status).toBe("saving");
+  await act(() => remounted.current.create());
+  expect(create).toHaveBeenCalledOnce();
   await act(async () => {
     request.reject(new Error("Offline"));
     await completion;
   });
-  expect(result.current.state).toEqual({
+  expect(remounted.current.state).toEqual({
     status: "error",
     draft: " Draft ",
     message: "Offline",
   });
-  expect(drafts.get(2)).toBe(" Draft ");
+  expect(drafts.get(2).draft).toBe(" Draft ");
   expect(close).not.toHaveBeenCalled();
-  await act(() => result.current.create());
-  expect(drafts.has(2)).toBe(false);
+  await act(() => remounted.current.create());
+  expect(drafts.get(2)).toEqual({ status: "editing", draft: "" });
   expect(close).toHaveBeenCalledOnce();
 });

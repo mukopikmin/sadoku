@@ -6,9 +6,14 @@ export type RangeHighlight = CommentRange & {
   kind: "comment" | "selection" | "hover";
 };
 
-type CommentRangeSelection =
-  | { anchor: CommentRange; range: CommentRange }
-  | { anchor?: never; range?: never };
+export type CommentRangeSelection = {
+  actionLine: number;
+  anchor: CommentRange;
+  range: CommentRange;
+};
+
+export const isLineInRange = (line: number, range: CommentRange): boolean =>
+  line >= range.startLine && line <= range.endLine;
 
 // Blocks are sorted by source position. Use their full extent so a line near
 // the end of a paragraph cannot jump to the next block. For nested blocks,
@@ -121,21 +126,26 @@ export const resolveCommentRangeSelection = (
   clickedRange: CommentRange,
   anchor: CommentRange | undefined,
   extend: boolean,
-): CommentRangeSelection => {
+): CommentRangeSelection | undefined => {
   if (
     currentRange?.startLine === clickedRange.startLine &&
     currentRange.endLine === clickedRange.endLine
   )
-    return {};
+    return undefined;
 
   if (!extend || anchor === undefined) {
     return {
+      actionLine: clickedRange.startLine,
       anchor: clickedRange,
       range: { ...clickedRange },
     };
   }
 
   return {
+    actionLine:
+      clickedRange.endLine >= anchor.endLine
+        ? clickedRange.startLine
+        : anchor.startLine,
     anchor,
     range: {
       endLine: Math.max(anchor.endLine, clickedRange.endLine),
