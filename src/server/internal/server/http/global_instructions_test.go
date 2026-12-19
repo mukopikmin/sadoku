@@ -35,8 +35,9 @@ func TestGlobalInstructionsConnect(t *testing.T) {
 			if err != nil || len(list.Msg.Instructions) != 1 {
 				t.Fatalf("list: %v %v", list, err)
 			}
-			updated, err := client.UpdateGlobalInstruction(ctx, connect.NewRequest(&pb.UpdateGlobalInstructionRequest{InstructionId: id, Content: "Updated"}))
-			if err != nil || updated.Msg.Content != "Updated" || updated.Msg.CreatedAt != created.Msg.CreatedAt {
+			const content = " \r\nUpdated \n "
+			updated, err := client.UpdateGlobalInstruction(ctx, connect.NewRequest(&pb.UpdateGlobalInstructionRequest{InstructionId: id, Content: content}))
+			if err != nil || updated.Msg.Content != content || updated.Msg.CreatedAt != created.Msg.CreatedAt {
 				t.Fatalf("update: %v %v", updated, err)
 			}
 			_, err = client.CreateGlobalInstruction(ctx, connect.NewRequest(&pb.CreateGlobalInstructionRequest{Content: " \n "}))

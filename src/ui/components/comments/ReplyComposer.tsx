@@ -1,6 +1,7 @@
 import { Flex } from "@chakra-ui/react";
 import { Reply } from "lucide-react";
-import { type ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
+import { CommentRenderingContext } from "../../markdown/commentable/commentRendering";
 import { useCommentDraft } from "./useCommentDraft";
 import { CommentActionButton, CommentForm } from "./CommentForm";
 import type { RunCommentAction } from "./useCommentActionState";
@@ -22,8 +23,10 @@ export const ReplyComposer = ({
   showTrigger,
   trailingAction,
 }: ReplyComposerProps) => {
+  const preview = useContext(CommentRenderingContext);
   const editor = useCommentDraft({
     initiallyOpen: false,
+    drafts: preview?.replyDrafts,
     commentId,
     disabled,
     runAction,

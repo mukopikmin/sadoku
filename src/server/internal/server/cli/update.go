@@ -105,7 +105,7 @@ func Update(ctx context.Context, channel string, out io.Writer) error {
 		}
 	}
 	if channel != "stable" && channel != "nightly" {
-		return usageError("Invalid update channel: %s.", channel)
+		return fmt.Errorf("Invalid update channel: %s.", channel)
 	}
 	target := ""
 	switch runtime.GOOS + "/" + runtime.GOARCH {

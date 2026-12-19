@@ -1,34 +1,30 @@
 import { useCallback, useState } from "react";
 import {
   type CommentRange,
+  type CommentRangeSelection,
   resolveCommentRangeSelection,
 } from "./commentRanges";
 import type { CommentRangeSelectionOptions } from "./commentRendering";
 
 type SelectionState =
   | { status: "none" }
-  | {
-      status: "selected" | "composing";
-      range: CommentRange;
-      anchorLine: number;
-    };
+  | { status: "reviewing"; commentId: number }
+  | ({ status: "selected" | "composing" } & CommentRangeSelection);
 export const useCommentSelection = () => {
   const [state, setState] = useState<SelectionState>({ status: "none" });
   const selectCommentRange = useCallback(
     (clickedRange: CommentRange, { extend }: CommentRangeSelectionOptions) => {
       setState((current) => {
+        const hasRange =
+          current.status === "selected" || current.status === "composing";
         const selected = resolveCommentRangeSelection(
-          current.status === "none" ? undefined : current.range,
+          hasRange ? current.range : undefined,
           clickedRange,
-          current.status === "none" ? undefined : current.anchorLine,
+          hasRange ? current.anchorLine : undefined,
           extend,
         );
-        return selected.range
-          ? {
-              status: "selected",
-              range: selected.range,
-              anchorLine: selected.anchorLine!,
-            }
+        return selected
+          ? { status: "selected", ...selected }
           : { status: "none" };
       });
     },
@@ -37,12 +33,24 @@ export const useCommentSelection = () => {
   const openCommentForm = useCallback(
     () =>
       setState((current) =>
-        current.status === "none"
-          ? current
-          : { ...current, status: "composing" },
+        current.status === "selected"
+          ? { ...current, status: "composing" }
+          : current,
       ),
     [],
   );
   const closeCommentForm = useCallback(() => setState({ status: "none" }), []);
-  return { state, selectCommentRange, openCommentForm, closeCommentForm };
+  const inspectComment = useCallback((commentId: number) => {
+    setState({
+      status: "reviewing",
+      commentId,
+    });
+  }, []);
+  return {
+    inspectComment,
+    state,
+    selectCommentRange,
+    openCommentForm,
+    closeCommentForm,
+  };
 };

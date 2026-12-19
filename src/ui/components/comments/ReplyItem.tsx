@@ -1,5 +1,4 @@
 import {
-  Badge,
   Box,
   Flex,
   Icon,
@@ -12,6 +11,7 @@ import { CornerDownRight, Ellipsis } from "lucide-react";
 import { useReplyItem } from "./useReplyItem";
 import { ConfirmDialog } from "../ConfirmDialog";
 import type { CommentReply } from "../../models/comment";
+import { CommentHeader } from "./CommentHeader";
 import { CommentForm } from "./CommentForm";
 import { CommentMarkdown } from "./CommentMarkdown";
 import type {
@@ -20,6 +20,7 @@ import type {
 } from "./useCommentActionState";
 
 export type ReplyItemProps = {
+  allowSuggestion?: boolean;
   commentId: number;
   disabled: boolean;
   onDelete: (commentId: number, replyId: number) => Promise<void>;
@@ -31,6 +32,7 @@ export type ReplyItemProps = {
 };
 
 export const ReplyItem = ({
+  allowSuggestion = false,
   commentId,
   disabled,
   onDelete,
@@ -82,26 +84,10 @@ export const ReplyItem = ({
         <CornerDownRight aria-hidden="true" />
       </Icon>
       {reply.author.type === "bot" && (
-        <Flex
-          align="center"
-          gap="2"
-          color="fg.muted"
-          fontSize="xs"
-          fontWeight="semibold"
-          pr="8"
-        >
-          <Badge colorPalette="purple" variant="subtle">
-            Bot
-          </Badge>
-          {reply.reviewRequested && (
-            <Badge colorPalette="blue" variant="subtle">
-              Review requested
-            </Badge>
-          )}
-        </Flex>
+        <CommentHeader isBot reviewRequested={reply.reviewRequested} />
       )}
       {!isEditing && (
-        <Flex position="absolute" right="0" top="0">
+        <Flex position="absolute" right="1" top="1">
           <Menu.Root>
             <Menu.Trigger asChild>
               <IconButton
@@ -163,7 +149,10 @@ export const ReplyItem = ({
         />
       ) : (
         <Box pr="8">
-          <CommentMarkdown sourceText={sourceText}>
+          <CommentMarkdown
+            sourceText={sourceText}
+            suggestionCommentId={allowSuggestion ? commentId : undefined}
+          >
             {reply.body}
           </CommentMarkdown>
         </Box>

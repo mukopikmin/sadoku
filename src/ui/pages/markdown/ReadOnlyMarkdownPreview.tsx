@@ -1,6 +1,6 @@
 import { Box, DataList } from "@chakra-ui/react";
 import { type ReactNode, useMemo, useRef } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type UrlTransform } from "react-markdown";
 import {
   sharedMarkdownComponents,
   sharedMarkdownRehypePlugins,
@@ -21,11 +21,13 @@ export const ReadOnlyMarkdownPreview = ({
   showHtmlComments,
   theme,
   revisionHighlight,
+  urlTransform,
 }: {
   documentPath?: string;
   markdown: string;
   showHtmlComments: boolean;
   theme: "dark" | "default";
+  urlTransform?: UrlTransform;
   revisionHighlight?: {
     lines: ReadonlySet<number>;
     kind: "addition" | "deletion";
@@ -105,6 +107,7 @@ export const ReadOnlyMarkdownPreview = ({
         )}
         <ReactMarkdown
           components={components}
+          urlTransform={urlTransform}
           rehypePlugins={
             revisionHighlight
               ? [

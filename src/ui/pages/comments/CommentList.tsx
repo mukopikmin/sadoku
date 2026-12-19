@@ -1,17 +1,10 @@
-import {
-  Badge,
-  Box,
-  Button,
-  Checkbox,
-  Flex,
-  Stack,
-  Text,
-} from "@chakra-ui/react";
+import { Box, Button, Checkbox, Flex, Stack, Text } from "@chakra-ui/react";
 import { Check, RotateCcw, Trash2 } from "lucide-react";
 import { type ReactNode } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import { CommentItem } from "../../components/comments/CommentItem";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { DocumentCommentProgress } from "../../components/DocumentCommentProgress";
 import type { Comment } from "../../models/comment";
 import { useCommentActions, useCommentsQuery } from "../../hooks/useComments";
 import { useCommentBulkActions } from "./useCommentBulkActions";
@@ -120,6 +113,12 @@ export const CommentList = ({
 
   return (
     <Stack gap="4">
+      <DocumentCommentProgress
+        total={commentFilter.totalCount}
+        resolved={
+          comments.filter((comment) => comment.state === "resolved").length
+        }
+      />
       <Stack gap="2">
         <Flex aria-label="Comment filters" role="group" gap="4" wrap="wrap">
           {(Object.keys(commentFilter.filters) as CommentFilter[]).map(
@@ -137,9 +136,6 @@ export const CommentList = ({
                 <Checkbox.Label>
                   {commentFilter.filters[filter].label}
                 </Checkbox.Label>
-                <Badge aria-hidden="true" size="sm" variant="solid">
-                  {commentFilter.filters[filter].comments.length}
-                </Badge>
               </Checkbox.Root>
             ),
           )}

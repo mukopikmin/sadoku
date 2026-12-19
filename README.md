@@ -6,6 +6,15 @@ source document. Comments are saved locally.
 
 ## Install
 
+**mise (Linux x64 / macOS arm64 / Windows x64)**
+
+```sh
+mise use -g github:mukopikmin/sadoku
+mise exec -- sadoku --version
+```
+
+Update with `mise upgrade github:mukopikmin/sadoku`.
+
 **Linux x64 / macOS arm64:**
 
 ```sh
@@ -18,8 +27,9 @@ curl -fsSL https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/inst
 irm https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/install.ps1 | iex
 ```
 
-On Linux and macOS, make sure `$HOME/.local/bin` is on `PATH`.
-Update with `sadoku update`.
+The Linux and macOS install script places `sadoku` in `$HOME/.local/bin`.
+Make sure that directory is on `PATH`. For script installations, update with
+`sadoku update`.
 
 ## Usage
 
@@ -32,14 +42,15 @@ compare snapshots or **Revisions** to browse history and restore a local file.
 `sadoku start` also accepts directories, Markdown URLs, and GitHub pull request
 URLs. Remote documents are read-only.
 
-Run `sadoku --help` for commands and options. For terminal and agent workflows,
+Run `sadoku start --help` for preview options. See the [review guide](docs/review.md)
+for navigation and comment workflows. For terminal and agent workflows,
 see [CLI and coding agents](docs/cli-and-agents.md). For GitHub setup and how to
 save comments to a pending review, see [GitHub comment export](docs/github-comment-export.md).
 
 ### Markdown
 
 Documents support GitHub Flavored Markdown, syntax highlighting, GitHub-style
-alerts, offline Mermaid diagrams, and resizable tables with row-level comments.
+alerts, offline Mermaid diagrams, and resizable tables. You can comment on table rows and individual lines of quotes.
 Comments and replies support Markdown with GitHub-style line breaks. Raw HTML
 is escaped. Unsupported extensions include footnotes, definition lists, and
 math/LaTeX. Sadoku bundles [Japanese fonts](src/ui/public/fonts/noto-sans-jp/README.md).
