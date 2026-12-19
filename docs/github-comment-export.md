@@ -1,5 +1,8 @@
 # GitHub comment export
 
+To review a GitHub pull request in Sadoku, install the [GitHub CLI](https://cli.github.com/),
+run `gh auth login`, and pass the pull request URL to `sadoku start`.
+
 **Save to GitHub review** explicitly saves an individual human parent comment to
 the authenticated user's pending review. Sadoku reads the current GitHub user,
 reviews and comments on every operation. It reuses a review started in the

@@ -290,20 +290,22 @@ them when making changes.
   knowledge into maintained documentation or a README beside the relevant code
   or fixtures, and delete the work document when its condition is met. Do not
   invent issue references or treat work documents as maintained specifications.
-- Keep user-facing essentials together in the root `README.md`: what Sadoku
-  does, installation, basic review usage, meaningful limitations, settings and
-  storage, and developer prerequisites plus build/test commands.
-- Judge documentation by usefulness and duplication, not line counts. Do not
-  split basic usage into a separate user guide merely to shorten the README.
-- A new feature does not automatically need new documentation. Update an existing
-  summary when it changes what users can do or need to know to get started.
-  Omit exhaustive UI steps, internal behavior, and feature-by-feature histories.
-- Keep specialized CLI and agent workflows in `docs/cli-and-agents.md`, build
-  and tooling details in `docs/development.md`, and stable release operations
-  in `docs/releases.md`. Use CLI help for the full command and option list.
-- During review, remove repetition, keep explanations proportional to the task,
-  and check links when moving or deleting documentation. Link to specialized
-  references where needed without duplicating their contents.
+- Keep the root `README.md` focused on what Sadoku does, installation and
+  updates, basic review usage, key capabilities and limitations, a brief
+  settings and storage summary, and developer prerequisites and core commands.
+  Show one `sadoku start` example and how to leave the first comment.
+- Update the README for a feature change only when it affects one of those
+  essentials. Revise the existing summary or link in place and remove any
+  guidance it supersedes.
+- Use the closest existing document under `docs/` for step-by-step UI
+  instructions, additional examples, and troubleshooting. Keep storage paths
+  and configuration examples in `docs/configuration.md`, specialized CLI and
+  agent workflows in `docs/cli-and-agents.md`, build and tooling details in
+  `docs/development.md`, and stable release operations in `docs/releases.md`.
+  Use `sadoku --help` as the reference for commands and flags.
+- Before finishing a README change, review each addition against the essentials
+  above. Move details that belong in a reference, replace repeated material
+  with a link where needed, and verify links for any moved or deleted content.
 
 ## 9. APM Skills Package Versioning
 
