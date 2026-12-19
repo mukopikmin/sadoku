@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CommentActions } from "../api/commentActions";
 import {
+  CommentRevisionConflict,
   createComment,
   createReply,
   deleteComment,
@@ -13,7 +14,11 @@ import {
   updateReply,
 } from "../api/comments";
 import type { Comment, CommentsDocument } from "../models/comment";
-import { commentsQueryKey, documentsQueryKey } from "./previewQueryKeys";
+import {
+  commentsQueryKey,
+  documentsQueryKey,
+  previewDocumentQueryKey,
+} from "./previewQueryKeys";
 import { usePreviewDocumentQuery } from "./useDocuments";
 
 export const useCommentsQuery = (documentId?: number, enabled = true) =>
@@ -25,7 +30,7 @@ export const useCommentsQuery = (documentId?: number, enabled = true) =>
 
 export const useCommentActions = (
   documentId?: number,
-  displayedMarkdown?: string,
+  displayedRevisionId?: bigint,
 ): CommentActions => {
   const queryClient = useQueryClient();
   const preview = usePreviewDocumentQuery(documentId, documentId !== undefined);
@@ -86,22 +91,32 @@ export const useCommentActions = (
       body,
       endLine,
       startLine,
-      expectedMarkdown,
+      expectedRevisionId,
       targetDocumentId,
     }: {
       body: string;
       endLine: number;
       startLine: number;
       targetDocumentId: number;
-      expectedMarkdown?: string;
+      expectedRevisionId?: bigint;
     }) => {
       return createComment(
         startLine,
         body,
         endLine,
         targetDocumentId,
-        expectedMarkdown,
+        expectedRevisionId,
       );
+    },
+    onError: (error, { targetDocumentId }) => {
+      if (error instanceof CommentRevisionConflict) {
+        void queryClient.invalidateQueries({
+          queryKey: previewDocumentQueryKey(targetDocumentId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: commentsQueryKey(targetDocumentId),
+        });
+      }
     },
     onSuccess: (created, { targetDocumentId }) => {
       updateComments((comments) => [...comments, created], targetDocumentId);
@@ -243,7 +258,7 @@ export const useCommentActions = (
         body,
         endLine,
         startLine,
-        expectedMarkdown: displayedMarkdown ?? preview.data?.markdown,
+        expectedRevisionId: displayedRevisionId,
         targetDocumentId: requireDocument(),
       });
     },

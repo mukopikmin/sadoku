@@ -49,7 +49,7 @@ type Input struct {
 	AsBot             bool                  `json:"-"`
 	RequestReview     bool                  `json:"-"`
 	HeadSHA           string                `json:"headSha"`
-	ExpectedMarkdown  *string               `json:"expectedMarkdown"`
+	RevisionID        *ID                   `json:"expectedRevisionId"`
 	DisplayedMarkdown string                `json:"displayedMarkdown"`
 	Tables            []model.TablePosition `json:"tables"`
 	TableID           string                `json:"tableId"`
@@ -215,7 +215,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "CreateComment", "UpdateComment", "DeleteComment", "SetCommentResolution", "CreateReply", "UpdateReply", "DeleteReply":
 		input := model.CommentInput{
 			CommentID: int64(in.CommentID), ReplyID: int64(in.ReplyID),
-			StartLine: in.StartLine, EndLine: in.EndLine, Body: in.Body, ExpectedMarkdown: in.ExpectedMarkdown,
+			StartLine: in.StartLine, EndLine: in.EndLine, Body: in.Body, ExpectedRevisionID: (*int64)(in.RevisionID),
 			Resolved: in.Resolved, AsBot: in.AsBot, RequestReview: in.RequestReview,
 		}
 		return s.commentAccess(id).Change(ctx, operation, input, db.Now)

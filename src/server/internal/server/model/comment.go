@@ -400,7 +400,7 @@ type CommentInput struct {
 	CommentID, ReplyID             int64
 	StartLine, EndLine             int
 	Body                           string
-	ExpectedMarkdown               *string
+	ExpectedRevisionID             *int64
 	Resolved, AsBot, RequestReview bool
 }
 

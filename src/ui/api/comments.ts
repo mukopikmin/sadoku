@@ -142,6 +142,12 @@ const githubExportErrorMessage = (value: unknown): string => {
     : githubExportMessages.export_failed;
 };
 
+export class CommentRevisionConflict extends Error {
+  constructor() {
+    super("The document changed. Review the selected text before posting.");
+  }
+}
+
 const commentRequest = async <T>(
   promise: Promise<T>,
   operation: string,
@@ -153,9 +159,7 @@ const commentRequest = async <T>(
       operation === "create comment" &&
       ConnectError.from(error).code === Code.Aborted
     ) {
-      throw new Error(
-        "The document changed. Reload and review the selected text before posting.",
-      );
+      throw new CommentRevisionConflict();
     }
     throw new Error(`Failed to ${operation}: ${connectHttpStatus(error)}`);
   }
@@ -219,12 +223,12 @@ export const createComment = async (
   body: string,
   endLine: number,
   documentId: number,
-  expectedMarkdown?: string,
+  expectedRevisionId?: bigint,
 ): Promise<Comment> => {
   return toComment(
     (await commentRequest(
       previewClient.createComment({
-        expectedMarkdown,
+        expectedRevisionId,
         documentId: BigInt(documentId),
         startLine,
         endLine,

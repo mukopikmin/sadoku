@@ -854,10 +854,11 @@ func (x *UpdateDocumentTitleRequest) GetTitle() string {
 }
 
 type GetDocumentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	DocumentId        uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	IncludeRevisionId bool                   `protobuf:"varint,2,opt,name=include_revision_id,json=includeRevisionId,proto3" json:"include_revision_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetDocumentRequest) Reset() {
@@ -895,6 +896,13 @@ func (x *GetDocumentRequest) GetDocumentId() uint64 {
 		return x.DocumentId
 	}
 	return 0
+}
+
+func (x *GetDocumentRequest) GetIncludeRevisionId() bool {
+	if x != nil {
+		return x.IncludeRevisionId
+	}
+	return false
 }
 
 type TablePosition struct {
@@ -1572,6 +1580,7 @@ type GetDocumentResponse struct {
 	GithubHeadSha    *string                `protobuf:"bytes,6,opt,name=github_head_sha,json=githubHeadSha,proto3,oneof" json:"github_head_sha,omitempty"`
 	PreviousMarkdown *string                `protobuf:"bytes,8,opt,name=previous_markdown,json=previousMarkdown,proto3,oneof" json:"previous_markdown,omitempty"`
 	CanRestore       bool                   `protobuf:"varint,9,opt,name=can_restore,json=canRestore,proto3" json:"can_restore,omitempty"`
+	RevisionId       *uint64                `protobuf:"varint,10,opt,name=revision_id,json=revisionId,proto3,oneof" json:"revision_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1667,6 +1676,13 @@ func (x *GetDocumentResponse) GetCanRestore() bool {
 		return x.CanRestore
 	}
 	return false
+}
+
+func (x *GetDocumentResponse) GetRevisionId() uint64 {
+	if x != nil && x.RevisionId != nil {
+		return *x.RevisionId
+	}
+	return 0
 }
 
 type GetDirectoryStatusRequest struct {
@@ -3964,14 +3980,14 @@ func (x *CommentsDocument) GetGithubHeadSha() string {
 }
 
 type CreateCommentRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	DocumentId       uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
-	StartLine        uint32                 `protobuf:"varint,2,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
-	EndLine          uint32                 `protobuf:"varint,3,opt,name=end_line,json=endLine,proto3" json:"end_line,omitempty"`
-	Body             string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
-	ExpectedMarkdown *string                `protobuf:"bytes,5,opt,name=expected_markdown,json=expectedMarkdown,proto3,oneof" json:"expected_markdown,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	DocumentId         uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	StartLine          uint32                 `protobuf:"varint,2,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
+	EndLine            uint32                 `protobuf:"varint,3,opt,name=end_line,json=endLine,proto3" json:"end_line,omitempty"`
+	Body               string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
+	ExpectedRevisionId *uint64                `protobuf:"varint,6,opt,name=expected_revision_id,json=expectedRevisionId,proto3,oneof" json:"expected_revision_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *CreateCommentRequest) Reset() {
@@ -4032,11 +4048,11 @@ func (x *CreateCommentRequest) GetBody() string {
 	return ""
 }
 
-func (x *CreateCommentRequest) GetExpectedMarkdown() string {
-	if x != nil && x.ExpectedMarkdown != nil {
-		return *x.ExpectedMarkdown
+func (x *CreateCommentRequest) GetExpectedRevisionId() uint64 {
+	if x != nil && x.ExpectedRevisionId != nil {
+		return *x.ExpectedRevisionId
 	}
-	return ""
+	return 0
 }
 
 type UpdateCommentRequest struct {
@@ -4918,10 +4934,11 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\x1aUpdateDocumentTitleRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\"5\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\"e\n" +
 	"\x12GetDocumentRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
-	"documentId\"l\n" +
+	"documentId\x12.\n" +
+	"\x13include_revision_id\x18\x02 \x01(\bR\x11includeRevisionId\"l\n" +
 	"\rTablePosition\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x01 \x01(\rR\tstartLine\x12\x19\n" +
@@ -4975,7 +4992,7 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"revisionId\x120\n" +
 	"\x11expected_markdown\x18\x03 \x01(\tH\x00R\x10expectedMarkdown\x88\x01\x01B\x14\n" +
 	"\x12_expected_markdown\"!\n" +
-	"\x1fRestoreDocumentRevisionResponse\"\x8e\x03\n" +
+	"\x1fRestoreDocumentRevisionResponse\"\xc4\x03\n" +
 	"\x13GetDocumentResponse\x12\x19\n" +
 	"\bfile_url\x18\x01 \x01(\tR\afileUrl\x12\x1a\n" +
 	"\bmarkdown\x18\x02 \x01(\tR\bmarkdown\x12\x14\n" +
@@ -4986,10 +5003,14 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\x0fgithub_head_sha\x18\x06 \x01(\tH\x01R\rgithubHeadSha\x88\x01\x01\x120\n" +
 	"\x11previous_markdown\x18\b \x01(\tH\x02R\x10previousMarkdown\x88\x01\x01\x12\x1f\n" +
 	"\vcan_restore\x18\t \x01(\bR\n" +
-	"canRestoreB\x10\n" +
+	"canRestore\x12$\n" +
+	"\vrevision_id\x18\n" +
+	" \x01(\x04H\x03R\n" +
+	"revisionId\x88\x01\x01B\x10\n" +
 	"\x0e_display_titleB\x12\n" +
 	"\x10_github_head_shaB\x14\n" +
-	"\x12_previous_markdown\"\x1b\n" +
+	"\x12_previous_markdownB\x0e\n" +
+	"\f_revision_id\"\x1b\n" +
 	"\x19GetDirectoryStatusRequest\"\xb6\x01\n" +
 	"\x1aGetDirectoryStatusResponse\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x12\x1a\n" +
@@ -5196,16 +5217,16 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\tfile_path\x18\x01 \x01(\tR\bfilePath\x126\n" +
 	"\bcomments\x18\x02 \x03(\v2\x1a.sadoku.preview.v1.CommentR\bcomments\x12+\n" +
 	"\x0fgithub_head_sha\x18\x03 \x01(\tH\x00R\rgithubHeadSha\x88\x01\x01B\x12\n" +
-	"\x10_github_head_sha\"\xcd\x01\n" +
+	"\x10_github_head_sha\"\xee\x01\n" +
 	"\x14CreateCommentRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x02 \x01(\rR\tstartLine\x12\x19\n" +
 	"\bend_line\x18\x03 \x01(\rR\aendLine\x12\x12\n" +
-	"\x04body\x18\x04 \x01(\tR\x04body\x120\n" +
-	"\x11expected_markdown\x18\x05 \x01(\tH\x00R\x10expectedMarkdown\x88\x01\x01B\x14\n" +
-	"\x12_expected_markdown\"j\n" +
+	"\x04body\x18\x04 \x01(\tR\x04body\x125\n" +
+	"\x14expected_revision_id\x18\x06 \x01(\x04H\x00R\x12expectedRevisionId\x88\x01\x01B\x17\n" +
+	"\x15_expected_revision_idJ\x04\b\x05\x10\x06R\x11expected_markdown\"j\n" +
 	"\x14UpdateCommentRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\x12\x1d\n" +

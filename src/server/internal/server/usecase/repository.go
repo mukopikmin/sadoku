@@ -26,6 +26,8 @@ type Repository interface {
 	Revisions(context.Context, int64) ([]model.Revision, error)
 	Revision(context.Context, int64, int64) (model.Revision, error)
 	RecordRevision(context.Context, int64, string) error
+	CaptureRevision(context.Context, int64, string) (int64, error)
+	MatchesRevision(context.Context, int64, int64, string) (bool, error)
 	ReadTableLayouts(context.Context, int64) (model.TableLayoutState, error)
 	SaveTableLayouts(context.Context, int64, model.TableLayoutState) error
 	SaveTableColumnWidths(context.Context, int64, string, string, []float64) (model.TableLayout, error)

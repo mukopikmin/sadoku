@@ -136,7 +136,7 @@ func (r *Repository) writeComments(ctx context.Context, id, version int64, snaps
 		return err
 	}
 	if snapshot != nil && (old == nil || *snapshot != *old) {
-		revID, err := record(ctx, tx, id, *snapshot)
+		revID, err := recordLatest(ctx, tx, id, *snapshot)
 		if err != nil {
 			return err
 		}
