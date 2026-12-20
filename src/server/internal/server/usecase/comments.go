@@ -10,10 +10,11 @@ import (
 
 // CommentAccess supplies the storage and Markdown source for one document.
 type CommentAccess struct {
-	Read         func(context.Context) (model.Comments, error)
-	ReadMarkdown func(context.Context) (string, error)
-	Save         func(context.Context, model.Comments) error
-	SaveEdits    func(context.Context, int64, *string, []model.CommentEdit) error
+	Read            func(context.Context) (model.Comments, error)
+	ReadMarkdown    func(context.Context) (string, error)
+	MatchesRevision func(context.Context, int64, string) (bool, error)
+	Save            func(context.Context, model.Comments) error
+	SaveEdits       func(context.Context, int64, *string, []model.CommentEdit) error
 }
 
 // CommentNotificationError reports a failed notification after comments were saved.
@@ -64,6 +65,18 @@ func (access CommentAccess) Change(ctx context.Context, operation string, input 
 		return nil, err
 	}
 	if create {
+		if input.ExpectedRevisionID != nil {
+			if err := PositiveID(*input.ExpectedRevisionID); err != nil {
+				return nil, err
+			}
+			matches, err := access.MatchesRevision(ctx, *input.ExpectedRevisionID, markdown)
+			if err != nil {
+				return nil, err
+			}
+			if !matches {
+				return nil, Fail("aborted", "The document changed. Review the selected text before posting.")
+			}
+		}
 		if err := validateCommentRange(input.StartLine, input.EndLine); err != nil {
 			return nil, err
 		}

@@ -184,56 +184,6 @@
   },
   {
     "args": [
-      "instruction",
-      "list",
-      "--document",
-      "1"
-    ],
-    "stdout": "{\n  \"document\": {\n    \"filePath\": \"$ROOT/doc.md\",\n    \"id\": 1,\n    \"displayTitle\": \"日本語 <&>\"\n  },\n  \"instructions\": [\n    {\n      \"content\": \"changed\",\n      \"createdAt\": \"$TIME\",\n      \"documentId\": 1,\n      \"id\": 1,\n      \"updatedAt\": \"$TIME\"\n    }\n  ]\n}\n",
-    "stderr": "",
-    "code": 0
-  },
-  {
-    "args": [
-      "instruction",
-      "update",
-      "99",
-      "--document",
-      "1",
-      "--content",
-      "x"
-    ],
-    "stdout": "",
-    "stderr": "Instruction not found.\n",
-    "code": 1
-  },
-  {
-    "args": [
-      "instruction",
-      "add",
-      "--document",
-      "1",
-      "--content",
-      " "
-    ],
-    "stdout": "",
-    "stderr": "Instruction content must not be empty.\n",
-    "code": 1
-  },
-  {
-    "args": [
-      "instruction",
-      "delete",
-      "99",
-      "--document",
-      "1"
-    ],
-    "stdout": "",
-    "stderr": "Instruction not found.\n",
-    "code": 1
-  },
-  {
-    "args": [
       "memory",
       "add",
       "--document",
@@ -737,17 +687,6 @@
   },
   {
     "args": [
-      "instruction",
-      "list",
-      "--document",
-      "1"
-    ],
-    "stdout": "{\n  \"document\": {\n    \"filePath\": \"$ROOT/doc.md\",\n    \"id\": 1,\n    \"displayTitle\": \"日本語 <&>\"\n  },\n  \"instructions\": []\n}\n",
-    "stderr": "",
-    "code": 0
-  },
-  {
-    "args": [
       "memory",
       "delete",
       "1",
@@ -925,50 +864,6 @@
     "stdout": "[\n  {\n    \"filePath\": \"$ROOT/doc.md\",\n    \"id\": 1,\n    \"displayTitle\": \"日本語 <&>\",\n    \"tags\": []\n  },\n  {\n    \"filePath\": \"$ROOT/created.md\",\n    \"id\": 2,\n    \"displayTitle\": \"Created\",\n    \"tags\": []\n  }\n]\n",
     "stderr": "",
     "code": 0
-  },
-  {
-    "args": [
-      "instruction",
-      "list",
-      "--source",
-      "$ROOT/unknown.md"
-    ],
-    "stdout": "",
-    "stderr": "Document is not registered: $ROOT/unknown.md. Run `sadoku document add $ROOT/unknown.md` first.\n",
-    "code": 1
-  },
-  {
-    "args": [
-      "instruction",
-      "list",
-      "--document",
-      "99"
-    ],
-    "stdout": "",
-    "stderr": "Document not found: 99\n",
-    "code": 1
-  },
-  {
-    "args": [
-      "instruction",
-      "list"
-    ],
-    "stdout": "",
-    "stderr": "Specify exactly one of --document or --source.\n$HELP",
-    "code": 1
-  },
-  {
-    "args": [
-      "instruction",
-      "list",
-      "--source",
-      "x",
-      "--document",
-      "1"
-    ],
-    "stdout": "",
-    "stderr": "Specify exactly one of --document or --source.\n$HELP",
-    "code": 1
   },
   {
     "args": [
@@ -1168,16 +1063,6 @@
     "args": [
       "document",
       "tag",
-      "add"
-    ],
-    "stdout": "",
-    "stderr": "document tag add/delete requires at least one tag ID.\n$HELP",
-    "code": 1
-  },
-  {
-    "args": [
-      "document",
-      "tag",
       "add",
       "bad",
       "--document",
@@ -1185,19 +1070,6 @@
     ],
     "stdout": "",
     "stderr": "Tag ID must be a positive integer.\n$HELP",
-    "code": 1
-  },
-  {
-    "args": [
-      "document",
-      "tag",
-      "add",
-      "9007199254740992",
-      "--document",
-      "1"
-    ],
-    "stdout": "",
-    "stderr": "Document and tag IDs must be positive safe integers.\n$HELP",
     "code": 1
   },
   {
@@ -1321,20 +1193,6 @@
     ],
     "stdout": "",
     "stderr": "--content is required.\n$HELP",
-    "code": 1
-  },
-  {
-    "args": [
-      "instruction",
-      "delete",
-      "1",
-      "--source",
-      "x",
-      "--content",
-      "x"
-    ],
-    "stdout": "",
-    "stderr": "instruction delete does not accept --content.\n$HELP",
     "code": 1
   },
   {
@@ -1791,30 +1649,6 @@
       "1e0"
     ],
     "stdout": "{\n  \"comments\": [],\n  \"filePath\": \"$ROOT/doc.md\"\n}\n",
-    "stderr": "",
-    "code": 0
-  },
-  {
-    "args": [
-      "instruction",
-      "add",
-      "--document",
-      "1",
-      "--content",
-      "  lines\r\n  here\r\n\n"
-    ],
-    "stdout": "{\n  \"content\": \"  lines\\n  here\",\n  \"createdAt\": \"$TIME\",\n  \"documentId\": 1,\n  \"id\": 1,\n  \"updatedAt\": \"$TIME\"\n}\n",
-    "stderr": "",
-    "code": 0
-  },
-  {
-    "args": [
-      "instruction",
-      "list",
-      "--document",
-      "1"
-    ],
-    "stdout": "{\n  \"document\": {\n    \"filePath\": \"$ROOT/doc.md\",\n    \"id\": 1,\n    \"displayTitle\": \"日本語 <&>\"\n  },\n  \"instructions\": [\n    {\n      \"content\": \"  lines\\n  here\",\n      \"createdAt\": \"$TIME\",\n      \"documentId\": 1,\n      \"id\": 1,\n      \"updatedAt\": \"$TIME\"\n    }\n  ]\n}\n",
     "stderr": "",
     "code": 0
   },

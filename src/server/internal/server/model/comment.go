@@ -85,90 +85,38 @@ type lineRange struct{ start, end int }
 
 const maxLineDiffCells = 1_000_000
 
-// The changed middle uses one-based line numbers relative to the common prefix.
-// Equal edges need only offsets, even for very large documents.
-type lineDiff struct {
-	prefix, oldEnd, newEnd, oldCount int
-	middle                           map[int]lineRange
-	uncertain                        bool
-}
-
-func compareLines(before, after string) lineDiff {
-	diff := lineDiff{oldEnd: strings.Count(before, "\n") + 1, newEnd: strings.Count(after, "\n") + 1}
-	diff.oldCount = diff.oldEnd
-	for diff.prefix < min(diff.oldEnd, diff.newEnd) {
+// Keep the exact-text fallback for changes whose remaining line diff would
+// exceed the available work after stripping identical edges.
+func largeCommentDiff(before, after string) bool {
+	oldEnd, newEnd := strings.Count(before, "\n")+1, strings.Count(after, "\n")+1
+	prefix := 0
+	for prefix < min(oldEnd, newEnd) {
 		oldLine, oldRest, _ := strings.Cut(before, "\n")
 		newLine, newRest, _ := strings.Cut(after, "\n")
 		if oldLine != newLine {
 			break
 		}
 		before, after = oldRest, newRest
-		diff.prefix++
+		prefix++
 	}
 
 	// Preserve the established LCS tie break on repeated lines whenever the
 	// full remaining table fits. For larger inputs peel off the common tail.
 	fits := func() bool {
-		return diff.oldEnd-diff.prefix+1 <= maxLineDiffCells/(diff.newEnd-diff.prefix+1)
+		return oldEnd-prefix+1 <= maxLineDiffCells/(newEnd-prefix+1)
 	}
 	if !fits() {
-		for diff.prefix < min(diff.oldEnd, diff.newEnd) {
+		for prefix < min(oldEnd, newEnd) {
 			oldBreak, newBreak := strings.LastIndexByte(before, '\n'), strings.LastIndexByte(after, '\n')
 			if before[oldBreak+1:] != after[newBreak+1:] {
 				break
 			}
 			before, after = before[:max(oldBreak, 0)], after[:max(newBreak, 0)]
-			diff.oldEnd--
-			diff.newEnd--
+			oldEnd--
+			newEnd--
 		}
 	}
-	if diff.oldEnd == diff.prefix || diff.newEnd == diff.prefix {
-		return diff // Pure insertion or deletion.
-	}
-	if !fits() {
-		diff.uncertain = true
-		return diff
-	}
-	diff.middle = mapLines(strings.Split(before, "\n"), strings.Split(after, "\n"))
-	return diff
-}
-
-func (d lineDiff) rebase(c *Comment) {
-	if c.Stale {
-		return
-	}
-	if d.uncertain && c.StartLine <= d.oldEnd && c.EndLine > d.prefix {
-		c.Stale = true
-		return
-	}
-	var mapped lineRange
-	include := func(start, end int) {
-		if mapped.start == 0 || start < mapped.start {
-			mapped.start = start
-		}
-		mapped.end = max(mapped.end, end)
-	}
-	if first, last := max(c.StartLine, 1), min(c.EndLine, d.prefix); first <= last {
-		include(first, last)
-	}
-	if d.middle != nil {
-		for line := max(c.StartLine, d.prefix+1); line <= min(c.EndLine, d.oldEnd); line++ {
-			if r, ok := d.middle[line-d.prefix]; ok {
-				include(d.prefix+r.start, d.prefix+r.end)
-			}
-		}
-	}
-	last := min(c.EndLine, d.oldCount)
-	if last > d.oldEnd && c.StartLine <= last {
-		shift := d.newEnd - d.oldEnd
-		include(max(c.StartLine, d.oldEnd+1)+shift, last+shift)
-	}
-	if mapped.start == 0 {
-		c.Stale = true
-		c.SourceDeleted = true
-		return
-	}
-	c.StartLine, c.EndLine, c.DisplayLine = mapped.start, mapped.end, mapped.start
+	return oldEnd > prefix && newEnd > prefix && !fits()
 }
 
 func mapLines(old, new []string) map[int]lineRange {
@@ -236,8 +184,18 @@ func mapChangedLines(before, after []string) map[int]lineRange {
 	const maxCharacterDiffWork = 1_000_000
 	oldText, newText := strings.Join(before, "\n"), strings.Join(after, "\n")
 	newLength := utf8.RuneCountInString(newText)
-	if newLength == 0 || utf8.RuneCountInString(oldText) > maxCharacterDiffWork/newLength {
+	if newLength == 0 {
 		return nil
+	}
+	if utf8.RuneCountInString(oldText) > maxCharacterDiffWork/newLength {
+		if len(before) != len(after) {
+			return nil
+		}
+		aligned := make(map[int]lineRange, len(before))
+		for i := range before {
+			aligned[i+1] = lineRange{i + 1, i + 1}
+		}
+		return aligned
 	}
 	if oldText == "" {
 		return nil
@@ -338,18 +296,21 @@ func ResolveComments(doc Comments, markdown string) Comments {
 		}
 		return currentText(doc, lines)
 	}
-	var diff lineDiff
+	var mapping map[int]lineRange
+	var before, after string
 	if doc.SourceSnapshot != nil && len(doc.Comments) > 0 {
-		diff = compareLines(*doc.SourceSnapshot, markdown)
-		if diff.uncertain {
+		if largeCommentDiff(*doc.SourceSnapshot, markdown) {
 			return resolveLargeCommentDiff(doc, markdown, lines)
 		}
+		mapping = mapCommentLines(*doc.SourceSnapshot, markdown)
+		before = "\n" + strings.ReplaceAll(*doc.SourceSnapshot, "\r\n", "\n") + "\n"
+		after = "\n" + strings.ReplaceAll(markdown, "\r\n", "\n") + "\n"
 	}
 	for i := range doc.Comments {
 		c := &doc.Comments[i]
 		c.DisplayLine = c.StartLine
 		if doc.SourceSnapshot != nil {
-			diff.rebase(c)
+			rebaseComment(c, mapping, before, after)
 			continue
 		}
 		if c.SourceText == nil {
@@ -439,6 +400,7 @@ type CommentInput struct {
 	CommentID, ReplyID             int64
 	StartLine, EndLine             int
 	Body                           string
+	ExpectedRevisionID             *int64
 	Resolved, AsBot, RequestReview bool
 }
 

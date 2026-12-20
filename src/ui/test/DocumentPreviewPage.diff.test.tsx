@@ -212,6 +212,7 @@ describe("applying review suggestions", () => {
 describe("document changes option", () => {
   it("navigates visible deleted comments and removes navigation in the comment view", async () => {
     const { container, rerender } = render(page("Old text"));
+    expect(screen.queryByText("Deleted text review")).toBeNull();
     expect(
       screen.queryByRole("group", { name: "Comment navigation" }),
     ).toBeNull();
@@ -221,6 +222,12 @@ describe("document changes option", () => {
     const next = await screen.findByRole("button", {
       name: "Next comment location",
     });
+    expect(
+      within(screen.getByRole("complementary", { name: "Comments" })).getByText(
+        "Deleted text review",
+      ),
+    ).not.toBeNull();
+    expect(screen.queryByText("Resolved review")).toBeNull();
     expect(next.hasAttribute("disabled")).toBe(false);
     expect(screen.getByRole("img", { name: "Comments" }).textContent).toBe("");
     expect(

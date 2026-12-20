@@ -15,7 +15,10 @@ describe("commentable block highlights", () => {
   };
   const context: CommentRenderingContextValue = {
     actions: createCommentActions(),
-    commentsByLine: groupCommentsByAnchorLine([comment], [1, 5, 10, 12]),
+    commentsByLine: groupCommentsByAnchorLine(
+      [comment],
+      [1, 5, 10, 12].map((line) => ({ startLine: line, endLine: line })),
+    ),
     markdown: "",
     rangeHighlights: deriveRangeHighlights([comment]),
     onCloseCommentForm: vi.fn(),

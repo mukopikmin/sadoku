@@ -167,7 +167,12 @@ func TestConnectWorkflow(t *testing.T) {
 			if connect.CodeOf(err) != connect.CodeNotFound {
 				t.Fatalf("zero-ID update created an instruction: %v", err)
 			}
-			created, err := client.CreateComment(ctx, connect.NewRequest(&pb.CreateCommentRequest{DocumentId: id, StartLine: 3, EndLine: 3, Body: "Review"}))
+			preview, err := client.GetDocument(ctx, connect.NewRequest(&pb.GetDocumentRequest{DocumentId: id, IncludeRevisionId: true}))
+			if err != nil || preview.Msg.GetRevisionId() == 0 {
+				t.Fatalf("preview revision %v %v", preview, err)
+			}
+			create := &pb.CreateCommentRequest{DocumentId: id, StartLine: 3, EndLine: 3, Body: "Review", ExpectedRevisionId: preview.Msg.RevisionId}
+			created, err := client.CreateComment(ctx, connect.NewRequest(create))
 			if err != nil || created.Msg.Body != "Review" {
 				t.Fatalf("create %v %v", created, err)
 			}
@@ -185,6 +190,10 @@ func TestConnectWorkflow(t *testing.T) {
 			}
 			if err = os.WriteFile(file, []byte("# Title\n\nAdded\nBody edited\n"), 0600); err != nil {
 				t.Fatal(err)
+			}
+			_, err = client.CreateComment(ctx, connect.NewRequest(create))
+			if connect.CodeOf(err) != connect.CodeAborted {
+				t.Fatalf("posting from the old revision: %v", err)
 			}
 			comments, err := client.ListComments(ctx, connect.NewRequest(&pb.ListCommentsRequest{DocumentId: id}))
 			if err != nil || len(comments.Msg.Comments) != 1 || comments.Msg.Comments[0].Stale {

@@ -175,6 +175,7 @@ export const DocumentPreviewPage = ({
                     ? document.previousMarkdown
                     : undefined
                 }
+                revisionId={document.revisionId}
                 showHtmlComments={showHtmlComments}
                 theme={settings.theme === "dark" ? "dark" : "default"}
                 urlTransform={urlTransform}

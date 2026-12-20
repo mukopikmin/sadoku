@@ -16,6 +16,7 @@ import (
 type DocumentPreview struct {
 	model.Document
 	FileURL, Markdown               string
+	RevisionID                      int64
 	CanRestore                      bool
 	PreviousMarkdown, GitHubHeadSHA *string
 }
@@ -77,6 +78,14 @@ func (s *Session) UpdateDocumentTitle(ctx context.Context, id int64, titleInput 
 }
 
 func (s *Session) GetDocument(ctx context.Context, id int64) (DocumentPreview, error) {
+	return s.getDocument(ctx, id, false)
+}
+
+func (s *Session) GetDocumentWithRevision(ctx context.Context, id int64) (DocumentPreview, error) {
+	return s.getDocument(ctx, id, true)
+}
+
+func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID bool) (DocumentPreview, error) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 	doc, err := s.Find(id)
@@ -148,6 +157,13 @@ func (s *Session) GetDocument(ctx context.Context, id int64) (DocumentPreview, e
 	}
 	doc.Tags = tags
 	result := DocumentPreview{Document: doc, FileURL: fileURL, Markdown: markdown, CanRestore: !remote && s.GitHub == nil}
+	if includeRevisionID {
+		revisionID, err := s.Repository.CaptureRevision(ctx, id, markdown)
+		if err != nil {
+			return DocumentPreview{}, err
+		}
+		result.RevisionID = revisionID
+	}
 	if previous != nil && *previous != markdown {
 		result.PreviousMarkdown = previous
 	}

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  getCommentableLines,
+  getCommentableRanges,
   measureRangeHighlightLayouts,
   useCommentableBlockLayout,
   useRangeHighlightLayouts,
@@ -42,7 +42,7 @@ const LayoutHarness = ({
   hover?: { startLine: number; endLine: number };
 }) => {
   const previewRef = useRef<HTMLDivElement>(null);
-  const { commentableLines } = useCommentableBlockLayout(previewRef);
+  const { commentableRanges } = useCommentableBlockLayout(previewRef);
   const rangeHighlightLayouts = useRangeHighlightLayouts(
     previewRef,
     ranges,
@@ -52,7 +52,7 @@ const LayoutHarness = ({
   return (
     <div
       data-layouts={JSON.stringify(rangeHighlightLayouts)}
-      data-lines={commentableLines.join(",")}
+      data-lines={commentableRanges.map((block) => block.startLine).join(",")}
       data-testid="preview"
       ref={previewRef}
     >
@@ -116,7 +116,9 @@ describe("commentable block layout", () => {
         () => mockRect(140, 180);
       preview.querySelector(".comment-thread")!.getBoundingClientRect = () =>
         mockRect(180, 300);
-      expect(getCommentableLines(preview)).toEqual([1, 3, 4]);
+      expect(
+        getCommentableRanges(preview).map((block) => block.startLine),
+      ).toEqual([1, 3, 4]);
       expect(
         measureRangeHighlightLayouts(preview, [
           { startLine: 3, endLine: 3, kind: "selection" },
@@ -236,7 +238,9 @@ describe("commentable block layout", () => {
       <section><div class="commentable-block" data-source-line="1"></div></section>
     `;
 
-    expect(getCommentableLines(preview)).toEqual([3, 7]);
+    expect(
+      getCommentableRanges(preview).map((block) => block.startLine),
+    ).toEqual([3, 7]);
   });
 
   it.each(["comment", "selection"] as const)(
@@ -300,7 +304,9 @@ describe("commentable block layout", () => {
       );
       contents[0].getBoundingClientRect = () => mockRect(110, 140);
       contents[1].getBoundingClientRect = () => mockRect(300, 340);
-      expect(getCommentableLines(preview)).toEqual([1, 3]);
+      expect(
+        getCommentableRanges(preview).map((block) => block.startLine),
+      ).toEqual([1, 3]);
       expect(
         measureRangeHighlightLayouts(preview, [
           { startLine: 1, endLine: 3, kind },

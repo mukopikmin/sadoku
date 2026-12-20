@@ -114,9 +114,7 @@ export const getCommentableBlockProps = (
     ...props
   } = context;
   const { endLine, startLine } = sourceRange;
-  const comments = [...commentsByLine.entries()].flatMap(([line, comments]) =>
-    line >= startLine && line <= endLine ? comments : [],
-  );
+  const comments = commentsByLine.get(startLine) ?? [];
   // Nested blocks can share an end line. Identify the action block by its start line.
   const isRangeActionLine =
     actionLine === startLine &&

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CommentActions } from "../api/commentActions";
 import {
+  CommentRevisionConflict,
   createComment,
   createReply,
   deleteComment,
@@ -13,7 +14,11 @@ import {
   updateReply,
 } from "../api/comments";
 import type { Comment, CommentsDocument } from "../models/comment";
-import { commentsQueryKey, documentsQueryKey } from "./previewQueryKeys";
+import {
+  commentsQueryKey,
+  documentsQueryKey,
+  previewDocumentQueryKey,
+} from "./previewQueryKeys";
 import { usePreviewDocumentQuery } from "./useDocuments";
 
 export const useCommentsQuery = (documentId?: number, enabled = true) =>
@@ -23,7 +28,10 @@ export const useCommentsQuery = (documentId?: number, enabled = true) =>
     queryKey: commentsQueryKey(documentId),
   });
 
-export const useCommentActions = (documentId: number): CommentActions => {
+export const useCommentActions = (
+  documentId: number,
+  displayedRevisionId?: bigint,
+): CommentActions => {
   const queryClient = useQueryClient();
   const { data: preview } = usePreviewDocumentQuery(documentId);
   const { data: comments } = useCommentsQuery(documentId);
@@ -80,13 +88,33 @@ export const useCommentActions = (documentId: number): CommentActions => {
       body,
       endLine,
       startLine,
+      expectedRevisionId,
       targetDocumentId,
     }: {
       body: string;
       endLine: number;
       startLine: number;
       targetDocumentId: number;
-    }) => createComment(startLine, body, endLine, targetDocumentId),
+      expectedRevisionId?: bigint;
+    }) => {
+      return createComment(
+        startLine,
+        body,
+        endLine,
+        targetDocumentId,
+        expectedRevisionId,
+      );
+    },
+    onError: (error, { targetDocumentId }) => {
+      if (error instanceof CommentRevisionConflict) {
+        void queryClient.invalidateQueries({
+          queryKey: previewDocumentQueryKey(targetDocumentId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: commentsQueryKey(targetDocumentId),
+        });
+      }
+    },
     onSuccess: (created, { targetDocumentId }) => {
       updateComments((comments) => [...comments, created], targetDocumentId);
       refreshDocumentProgress();
@@ -222,6 +250,7 @@ export const useCommentActions = (documentId: number): CommentActions => {
         body,
         endLine,
         startLine,
+        expectedRevisionId: displayedRevisionId,
         targetDocumentId: documentId,
       });
     },
