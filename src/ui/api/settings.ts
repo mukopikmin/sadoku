@@ -59,7 +59,7 @@ const toPreviewSettings = (response: Settings): PreviewSettings => {
     );
   }
   return {
-    showHighlightBoundaries: response.showHighlightBoundaries ?? false,
+    showHighlightBoundaries: response.showHighlightBoundaries,
     showHtmlComments: response.showHtmlComments ?? true,
     codeWrap,
     excludedDirectories,

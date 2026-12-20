@@ -59,7 +59,7 @@ func (*GetSessionRequest) Descriptor() ([]byte, []int) {
 
 type GetSessionResponse struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
-	PullRequest        *PullRequest           `protobuf:"bytes,1,opt,name=pull_request,json=pullRequest,proto3,oneof" json:"pull_request,omitempty"`
+	PullRequest        *PullRequest           `protobuf:"bytes,1,opt,name=pull_request,json=pullRequest,proto3" json:"pull_request,omitempty"`
 	CanCreateDocuments bool                   `protobuf:"varint,2,opt,name=can_create_documents,json=canCreateDocuments,proto3" json:"can_create_documents,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -1726,7 +1726,7 @@ type GetDirectoryStatusResponse struct {
 	State         string                 `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
 	Detected      uint64                 `protobuf:"varint,2,opt,name=detected,proto3" json:"detected,omitempty"`
 	Registered    uint64                 `protobuf:"varint,3,opt,name=registered,proto3" json:"registered,omitempty"`
-	Error         *DirectoryError        `protobuf:"bytes,4,opt,name=error,proto3,oneof" json:"error,omitempty"`
+	Error         *DirectoryError        `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1887,7 +1887,7 @@ type Settings struct {
 	MaxFiles                uint32                 `protobuf:"varint,6,opt,name=max_files,json=maxFiles,proto3" json:"max_files,omitempty"`
 	MarkdownExtensions      []string               `protobuf:"bytes,7,rep,name=markdown_extensions,json=markdownExtensions,proto3" json:"markdown_extensions,omitempty"`
 	ShowHtmlComments        *bool                  `protobuf:"varint,8,opt,name=show_html_comments,json=showHtmlComments,proto3,oneof" json:"show_html_comments,omitempty"`
-	ShowHighlightBoundaries *bool                  `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3,oneof" json:"show_highlight_boundaries,omitempty"`
+	ShowHighlightBoundaries bool                   `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3" json:"show_highlight_boundaries,omitempty"`
 	WideLayout              *bool                  `protobuf:"varint,10,opt,name=wide_layout,json=wideLayout,proto3,oneof" json:"wide_layout,omitempty"`
 	WideTables              *bool                  `protobuf:"varint,11,opt,name=wide_tables,json=wideTables,proto3,oneof" json:"wide_tables,omitempty"`
 	InlineComments          *bool                  `protobuf:"varint,12,opt,name=inline_comments,json=inlineComments,proto3,oneof" json:"inline_comments,omitempty"`
@@ -1982,8 +1982,8 @@ func (x *Settings) GetShowHtmlComments() bool {
 }
 
 func (x *Settings) GetShowHighlightBoundaries() bool {
-	if x != nil && x.ShowHighlightBoundaries != nil {
-		return *x.ShowHighlightBoundaries
+	if x != nil {
+		return x.ShowHighlightBoundaries
 	}
 	return false
 }
@@ -2018,8 +2018,8 @@ type UpdateSettingsRequest struct {
 	MaxDepth                uint32                 `protobuf:"varint,5,opt,name=max_depth,json=maxDepth,proto3" json:"max_depth,omitempty"`
 	MaxFiles                uint32                 `protobuf:"varint,6,opt,name=max_files,json=maxFiles,proto3" json:"max_files,omitempty"`
 	MarkdownExtensions      []string               `protobuf:"bytes,7,rep,name=markdown_extensions,json=markdownExtensions,proto3" json:"markdown_extensions,omitempty"`
-	ShowHtmlComments        *bool                  `protobuf:"varint,8,opt,name=show_html_comments,json=showHtmlComments,proto3,oneof" json:"show_html_comments,omitempty"`
-	ShowHighlightBoundaries *bool                  `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3,oneof" json:"show_highlight_boundaries,omitempty"`
+	ShowHtmlComments        bool                   `protobuf:"varint,8,opt,name=show_html_comments,json=showHtmlComments,proto3" json:"show_html_comments,omitempty"`
+	ShowHighlightBoundaries bool                   `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3" json:"show_highlight_boundaries,omitempty"`
 	WideLayout              *bool                  `protobuf:"varint,10,opt,name=wide_layout,json=wideLayout,proto3,oneof" json:"wide_layout,omitempty"`
 	WideTables              *bool                  `protobuf:"varint,11,opt,name=wide_tables,json=wideTables,proto3,oneof" json:"wide_tables,omitempty"`
 	InlineComments          *bool                  `protobuf:"varint,12,opt,name=inline_comments,json=inlineComments,proto3,oneof" json:"inline_comments,omitempty"`
@@ -2107,15 +2107,15 @@ func (x *UpdateSettingsRequest) GetMarkdownExtensions() []string {
 }
 
 func (x *UpdateSettingsRequest) GetShowHtmlComments() bool {
-	if x != nil && x.ShowHtmlComments != nil {
-		return *x.ShowHtmlComments
+	if x != nil {
+		return x.ShowHtmlComments
 	}
 	return false
 }
 
 func (x *UpdateSettingsRequest) GetShowHighlightBoundaries() bool {
-	if x != nil && x.ShowHighlightBoundaries != nil {
-		return *x.ShowHighlightBoundaries
+	if x != nil {
+		return x.ShowHighlightBoundaries
 	}
 	return false
 }
@@ -2180,7 +2180,7 @@ func (*GetGitHubAccountRequest) Descriptor() ([]byte, []int) {
 type GetGitHubAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
-	Account       *GitHubAccount         `protobuf:"bytes,2,opt,name=account,proto3,oneof" json:"account,omitempty"`
+	Account       *GitHubAccount         `protobuf:"bytes,2,opt,name=account,proto3" json:"account,omitempty"`
 	Message       *string                `protobuf:"bytes,3,opt,name=message,proto3,oneof" json:"message,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3610,7 +3610,7 @@ type CommentReply struct {
 	Body            string                 `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
 	CreatedAt       string                 `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt       string                 `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	ReviewRequested *bool                  `protobuf:"varint,6,opt,name=review_requested,json=reviewRequested,proto3,oneof" json:"review_requested,omitempty"`
+	ReviewRequested bool                   `protobuf:"varint,6,opt,name=review_requested,json=reviewRequested,proto3" json:"review_requested,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -3681,8 +3681,8 @@ func (x *CommentReply) GetUpdatedAt() string {
 }
 
 func (x *CommentReply) GetReviewRequested() bool {
-	if x != nil && x.ReviewRequested != nil {
-		return *x.ReviewRequested
+	if x != nil {
+		return x.ReviewRequested
 	}
 	return false
 }
@@ -3701,13 +3701,13 @@ type Comment struct {
 	Resolved          bool                   `protobuf:"varint,10,opt,name=resolved,proto3" json:"resolved,omitempty"`
 	Stale             bool                   `protobuf:"varint,11,opt,name=stale,proto3" json:"stale,omitempty"`
 	ResolvedAt        *string                `protobuf:"bytes,12,opt,name=resolved_at,json=resolvedAt,proto3,oneof" json:"resolved_at,omitempty"`
-	ResolvedBy        *CommentAuthor         `protobuf:"bytes,13,opt,name=resolved_by,json=resolvedBy,proto3,oneof" json:"resolved_by,omitempty"`
+	ResolvedBy        *CommentAuthor         `protobuf:"bytes,13,opt,name=resolved_by,json=resolvedBy,proto3" json:"resolved_by,omitempty"`
 	SourceHash        *string                `protobuf:"bytes,14,opt,name=source_hash,json=sourceHash,proto3,oneof" json:"source_hash,omitempty"`
 	SourceText        *string                `protobuf:"bytes,15,opt,name=source_text,json=sourceText,proto3,oneof" json:"source_text,omitempty"`
 	Replies           []*CommentReply        `protobuf:"bytes,16,rep,name=replies,proto3" json:"replies,omitempty"`
 	DisplayLine       *uint32                `protobuf:"varint,17,opt,name=display_line,json=displayLine,proto3,oneof" json:"display_line,omitempty"`
 	CurrentSourceText *string                `protobuf:"bytes,18,opt,name=current_source_text,json=currentSourceText,proto3,oneof" json:"current_source_text,omitempty"`
-	SourceDeleted     *bool                  `protobuf:"varint,19,opt,name=source_deleted,json=sourceDeleted,proto3,oneof" json:"source_deleted,omitempty"`
+	SourceDeleted     bool                   `protobuf:"varint,19,opt,name=source_deleted,json=sourceDeleted,proto3" json:"source_deleted,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -3869,8 +3869,8 @@ func (x *Comment) GetCurrentSourceText() string {
 }
 
 func (x *Comment) GetSourceDeleted() bool {
-	if x != nil && x.SourceDeleted != nil {
-		return *x.SourceDeleted
+	if x != nil {
+		return x.SourceDeleted
 	}
 	return false
 }
@@ -4872,11 +4872,10 @@ var File_sadoku_preview_v1_preview_proto protoreflect.FileDescriptor
 const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\n" +
 	"\x1fsadoku/preview/v1/preview.proto\x12\x11sadoku.preview.v1\"\x13\n" +
-	"\x11GetSessionRequest\"\x9f\x01\n" +
-	"\x12GetSessionResponse\x12F\n" +
-	"\fpull_request\x18\x01 \x01(\v2\x1e.sadoku.preview.v1.PullRequestH\x00R\vpullRequest\x88\x01\x01\x120\n" +
-	"\x14can_create_documents\x18\x02 \x01(\bR\x12canCreateDocumentsB\x0f\n" +
-	"\r_pull_request\"o\n" +
+	"\x11GetSessionRequest\"\x89\x01\n" +
+	"\x12GetSessionResponse\x12A\n" +
+	"\fpull_request\x18\x01 \x01(\v2\x1e.sadoku.preview.v1.PullRequestR\vpullRequest\x120\n" +
+	"\x14can_create_documents\x18\x02 \x01(\bR\x12canCreateDocuments\"o\n" +
 	"\vPullRequest\x12 \n" +
 	"\vdescription\x18\x01 \x01(\tR\vdescription\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\rR\x06number\x12\x14\n" +
@@ -5011,19 +5010,18 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\x10_github_head_shaB\x14\n" +
 	"\x12_previous_markdownB\x0e\n" +
 	"\f_revision_id\"\x1b\n" +
-	"\x19GetDirectoryStatusRequest\"\xb6\x01\n" +
+	"\x19GetDirectoryStatusRequest\"\xa7\x01\n" +
 	"\x1aGetDirectoryStatusResponse\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x12\x1a\n" +
 	"\bdetected\x18\x02 \x01(\x04R\bdetected\x12\x1e\n" +
 	"\n" +
 	"registered\x18\x03 \x01(\x04R\n" +
-	"registered\x12<\n" +
-	"\x05error\x18\x04 \x01(\v2!.sadoku.preview.v1.DirectoryErrorH\x00R\x05error\x88\x01\x01B\b\n" +
-	"\x06_error\">\n" +
+	"registered\x127\n" +
+	"\x05error\x18\x04 \x01(\v2!.sadoku.preview.v1.DirectoryErrorR\x05error\">\n" +
 	"\x0eDirectoryError\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"\x14\n" +
-	"\x12GetSettingsRequest\"\xf3\x04\n" +
+	"\x12GetSettingsRequest\"\xd0\x04\n" +
 	"\bSettings\x12\x19\n" +
 	"\x05theme\x18\x01 \x01(\tH\x00R\x05theme\x88\x01\x01\x12 \n" +
 	"\tcode_wrap\x18\x02 \x01(\tH\x01R\bcodeWrap\x88\x01\x01\x12\x1d\n" +
@@ -5033,22 +5031,21 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\tmax_depth\x18\x05 \x01(\rR\bmaxDepth\x12\x1b\n" +
 	"\tmax_files\x18\x06 \x01(\rR\bmaxFiles\x12/\n" +
 	"\x13markdown_extensions\x18\a \x03(\tR\x12markdownExtensions\x121\n" +
-	"\x12show_html_comments\x18\b \x01(\bH\x02R\x10showHtmlComments\x88\x01\x01\x12?\n" +
-	"\x19show_highlight_boundaries\x18\t \x01(\bH\x03R\x17showHighlightBoundaries\x88\x01\x01\x12$\n" +
+	"\x12show_html_comments\x18\b \x01(\bH\x02R\x10showHtmlComments\x88\x01\x01\x12:\n" +
+	"\x19show_highlight_boundaries\x18\t \x01(\bR\x17showHighlightBoundaries\x12$\n" +
 	"\vwide_layout\x18\n" +
-	" \x01(\bH\x04R\n" +
+	" \x01(\bH\x03R\n" +
 	"wideLayout\x88\x01\x01\x12$\n" +
-	"\vwide_tables\x18\v \x01(\bH\x05R\n" +
+	"\vwide_tables\x18\v \x01(\bH\x04R\n" +
 	"wideTables\x88\x01\x01\x12,\n" +
-	"\x0finline_comments\x18\f \x01(\bH\x06R\x0einlineComments\x88\x01\x01B\b\n" +
+	"\x0finline_comments\x18\f \x01(\bH\x05R\x0einlineComments\x88\x01\x01B\b\n" +
 	"\x06_themeB\f\n" +
 	"\n" +
 	"_code_wrapB\x15\n" +
-	"\x13_show_html_commentsB\x1c\n" +
-	"\x1a_show_highlight_boundariesB\x0e\n" +
+	"\x13_show_html_commentsB\x0e\n" +
 	"\f_wide_layoutB\x0e\n" +
 	"\f_wide_tablesB\x12\n" +
-	"\x10_inline_comments\"\xde\x04\n" +
+	"\x10_inline_comments\"\x9f\x04\n" +
 	"\x15UpdateSettingsRequest\x12\x14\n" +
 	"\x05theme\x18\x01 \x01(\tR\x05theme\x12\x1b\n" +
 	"\tcode_wrap\x18\x02 \x01(\tR\bcodeWrap\x12\x1d\n" +
@@ -5057,27 +5054,23 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\x14excluded_directories\x18\x04 \x03(\tR\x13excludedDirectories\x12\x1b\n" +
 	"\tmax_depth\x18\x05 \x01(\rR\bmaxDepth\x12\x1b\n" +
 	"\tmax_files\x18\x06 \x01(\rR\bmaxFiles\x12/\n" +
-	"\x13markdown_extensions\x18\a \x03(\tR\x12markdownExtensions\x121\n" +
-	"\x12show_html_comments\x18\b \x01(\bH\x00R\x10showHtmlComments\x88\x01\x01\x12?\n" +
-	"\x19show_highlight_boundaries\x18\t \x01(\bH\x01R\x17showHighlightBoundaries\x88\x01\x01\x12$\n" +
+	"\x13markdown_extensions\x18\a \x03(\tR\x12markdownExtensions\x12,\n" +
+	"\x12show_html_comments\x18\b \x01(\bR\x10showHtmlComments\x12:\n" +
+	"\x19show_highlight_boundaries\x18\t \x01(\bR\x17showHighlightBoundaries\x12$\n" +
 	"\vwide_layout\x18\n" +
-	" \x01(\bH\x02R\n" +
+	" \x01(\bH\x00R\n" +
 	"wideLayout\x88\x01\x01\x12$\n" +
-	"\vwide_tables\x18\v \x01(\bH\x03R\n" +
+	"\vwide_tables\x18\v \x01(\bH\x01R\n" +
 	"wideTables\x88\x01\x01\x12,\n" +
-	"\x0finline_comments\x18\f \x01(\bH\x04R\x0einlineComments\x88\x01\x01B\x15\n" +
-	"\x13_show_html_commentsB\x1c\n" +
-	"\x1a_show_highlight_boundariesB\x0e\n" +
+	"\x0finline_comments\x18\f \x01(\bH\x02R\x0einlineComments\x88\x01\x01B\x0e\n" +
 	"\f_wide_layoutB\x0e\n" +
 	"\f_wide_tablesB\x12\n" +
 	"\x10_inline_comments\"\x19\n" +
-	"\x17GetGitHubAccountRequest\"\xa2\x01\n" +
+	"\x17GetGitHubAccountRequest\"\x91\x01\n" +
 	"\x18GetGitHubAccountResponse\x12\x0e\n" +
-	"\x02ok\x18\x01 \x01(\bR\x02ok\x12?\n" +
-	"\aaccount\x18\x02 \x01(\v2 .sadoku.preview.v1.GitHubAccountH\x00R\aaccount\x88\x01\x01\x12\x1d\n" +
-	"\amessage\x18\x03 \x01(\tH\x01R\amessage\x88\x01\x01B\n" +
-	"\n" +
-	"\b_accountB\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12:\n" +
+	"\aaccount\x18\x02 \x01(\v2 .sadoku.preview.v1.GitHubAccountR\aaccount\x12\x1d\n" +
+	"\amessage\x18\x03 \x01(\tH\x00R\amessage\x88\x01\x01B\n" +
 	"\n" +
 	"\b_message\"z\n" +
 	"\rGitHubAccount\x12\x14\n" +
@@ -5164,7 +5157,7 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\tmemory_id\x18\x02 \x01(\x04R\bmemoryId\"\x16\n" +
 	"\x14DeleteMemoryResponse\"#\n" +
 	"\rCommentAuthor\x12\x12\n" +
-	"\x04type\x18\x01 \x01(\tR\x04type\"\xef\x01\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\"\xd5\x01\n" +
 	"\fCommentReply\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x128\n" +
 	"\x06author\x18\x02 \x01(\v2 .sadoku.preview.v1.CommentAuthorR\x06author\x12\x12\n" +
@@ -5172,9 +5165,8 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x04 \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\x05 \x01(\tR\tupdatedAt\x12.\n" +
-	"\x10review_requested\x18\x06 \x01(\bH\x00R\x0freviewRequested\x88\x01\x01B\x13\n" +
-	"\x11_review_requested\"\xe7\x06\n" +
+	"updated_at\x18\x05 \x01(\tR\tupdatedAt\x12)\n" +
+	"\x10review_requested\x18\x06 \x01(\bR\x0freviewRequested\"\xba\x06\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x128\n" +
 	"\x06author\x18\x02 \x01(\v2 .sadoku.preview.v1.CommentAuthorR\x06author\x12\x12\n" +
@@ -5192,24 +5184,22 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	" \x01(\bR\bresolved\x12\x14\n" +
 	"\x05stale\x18\v \x01(\bR\x05stale\x12$\n" +
 	"\vresolved_at\x18\f \x01(\tH\x00R\n" +
-	"resolvedAt\x88\x01\x01\x12F\n" +
-	"\vresolved_by\x18\r \x01(\v2 .sadoku.preview.v1.CommentAuthorH\x01R\n" +
-	"resolvedBy\x88\x01\x01\x12$\n" +
-	"\vsource_hash\x18\x0e \x01(\tH\x02R\n" +
+	"resolvedAt\x88\x01\x01\x12A\n" +
+	"\vresolved_by\x18\r \x01(\v2 .sadoku.preview.v1.CommentAuthorR\n" +
+	"resolvedBy\x12$\n" +
+	"\vsource_hash\x18\x0e \x01(\tH\x01R\n" +
 	"sourceHash\x88\x01\x01\x12$\n" +
-	"\vsource_text\x18\x0f \x01(\tH\x03R\n" +
+	"\vsource_text\x18\x0f \x01(\tH\x02R\n" +
 	"sourceText\x88\x01\x01\x129\n" +
 	"\areplies\x18\x10 \x03(\v2\x1f.sadoku.preview.v1.CommentReplyR\areplies\x12&\n" +
-	"\fdisplay_line\x18\x11 \x01(\rH\x04R\vdisplayLine\x88\x01\x01\x123\n" +
-	"\x13current_source_text\x18\x12 \x01(\tH\x05R\x11currentSourceText\x88\x01\x01\x12*\n" +
-	"\x0esource_deleted\x18\x13 \x01(\bH\x06R\rsourceDeleted\x88\x01\x01B\x0e\n" +
+	"\fdisplay_line\x18\x11 \x01(\rH\x03R\vdisplayLine\x88\x01\x01\x123\n" +
+	"\x13current_source_text\x18\x12 \x01(\tH\x04R\x11currentSourceText\x88\x01\x01\x12%\n" +
+	"\x0esource_deleted\x18\x13 \x01(\bR\rsourceDeletedB\x0e\n" +
 	"\f_resolved_atB\x0e\n" +
-	"\f_resolved_byB\x0e\n" +
 	"\f_source_hashB\x0e\n" +
 	"\f_source_textB\x0f\n" +
 	"\r_display_lineB\x16\n" +
-	"\x14_current_source_textB\x11\n" +
-	"\x0f_source_deleted\"6\n" +
+	"\x14_current_source_text\"6\n" +
 	"\x13ListCommentsRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\"\xa8\x01\n" +
@@ -5554,13 +5544,11 @@ func file_sadoku_preview_v1_preview_proto_init() {
 	if File_sadoku_preview_v1_preview_proto != nil {
 		return
 	}
-	file_sadoku_preview_v1_preview_proto_msgTypes[1].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[4].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[12].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[21].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[25].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[27].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[29].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[32].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[33].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[35].OneofWrappers = []any{}
@@ -5569,7 +5557,6 @@ func file_sadoku_preview_v1_preview_proto_init() {
 		(*TagReference_Id)(nil),
 		(*TagReference_Name)(nil),
 	}
-	file_sadoku_preview_v1_preview_proto_msgTypes[64].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[65].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[67].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[68].OneofWrappers = []any{}
