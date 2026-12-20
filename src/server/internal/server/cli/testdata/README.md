@@ -1,6 +1,6 @@
 # Legacy CLI output fixtures
 
-`legacy_cli.json` contains 178 sequential command transcripts captured by
+`legacy_cli.json` contains 164 sequential command transcripts captured by
 running `runCli` from commit `368b47eb1ae18a84d428ce4367d25cb815584968`, the
 last TypeScript backend before the Go migration. The reference implementation
 was extracted to a temporary directory; it is not needed to run these Go tests.
@@ -22,19 +22,19 @@ covered by the Cobra-focused tests in `cli_test.go`.
 
 The replay covers document, tag, memory, comment and reply commands, version
 output, invalid arguments and missing resources, repeated options, source
-edits, resolved/stale comments, and Unicode text.
-Historical hexadecimal, exponent, and fractional ID spellings are replayed
-with the equivalent decimal IDs. CLI validation tests cover their rejection.
-Startup logs and self-update output have separate tests because they require a
-running server or controlled GitHub responses.
+edits, resolved/stale comments, and Unicode text. Historical hexadecimal,
+exponent, and fractional ID spellings are replayed with the equivalent decimal
+IDs. CLI validation tests cover their rejection. Startup logs and self-update
+output have separate tests because they require a running server or controlled
+GitHub responses.
 
-The historical instruction transcripts remain unchanged in `legacy_cli.json`;
-the test harness checks that obsolete commands fail. Supported instruction
-behavior is covered in `instructions_test.go`. `legacy_help.txt` records the
-help used for the historical comparison.
+The fixture keeps one transcript per removed `instruction` subcommand to
+check its invalid-command error. `instructions_test.go` covers supported
+instruction behavior.
 
 Historical `document tag` successes are replayed as `document update --tags`
 with the captured resulting tag sets; their expected output is wrapped as a
-document. Removed commands assert invalid-command errors. Repeated registration
-now asserts an already-registered error, including the former empty-title case.
-The original captures remain unchanged.
+document. One rejected `document tag` transcript per subcommand checks its
+invalid-command error. Repeated registration now asserts an already-registered
+error, including the former empty-title case. The retained captures keep their
+original contents and order.

@@ -25,12 +25,22 @@ const createResponse = (
 
 describe("comment model", () => {
   it.each([
-    [{}, "active"],
-    [{ stale: true }, "stale"],
-    [{ resolved: true, resolvedAt: "2026-06-06T00:00:00.000Z" }, "resolved"],
-  ] as const)("maps API state %j to %s", (overrides, state) => {
-    expect(toComment(createResponse(overrides)).state).toBe(state);
-  });
+    [{}, "active", true],
+    [{ stale: true }, "stale", true],
+    [{ resolved: true }, "resolved", false],
+    [
+      { resolved: true, resolvedAt: "2026-06-06T00:00:00.000Z" },
+      "resolved",
+      false,
+    ],
+  ] as const)(
+    "maps API state %j to %s with unresolved=%s",
+    (overrides, state, unresolved) => {
+      const comment = toComment(createResponse(overrides));
+      expect(comment.state).toBe(state);
+      expect(isUnresolvedComment(comment)).toBe(unresolved);
+    },
+  );
 
   it("gives the resolved state precedence over stale response metadata", () => {
     expect(
@@ -47,19 +57,6 @@ describe("comment model", () => {
       state: "resolved",
     });
   });
-
-  it.each([
-    [{}, true],
-    [{ stale: true }, true],
-    [{ resolved: true }, false],
-  ] as const)(
-    "identifies API state %j as unresolved: %s",
-    (overrides, expected) => {
-      expect(isUnresolvedComment(toComment(createResponse(overrides)))).toBe(
-        expected,
-      );
-    },
-  );
 
   it("maps documents and replies without exposing response state flags", () => {
     const document = toCommentsDocument({
