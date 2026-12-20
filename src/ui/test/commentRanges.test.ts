@@ -51,11 +51,17 @@ describe("comment ranges", () => {
 
   it("anchors comments to the last block in range or the nearest block", () => {
     expect(
-      getCommentAnchorLine({ startLine: 2, endLine: 6 }, [1, 3, 5, 8]),
+      getCommentAnchorLine(
+        { startLine: 2, endLine: 6 },
+        [1, 3, 5, 8].map((line) => ({ startLine: line, endLine: line })),
+      ),
     ).toBe(5);
-    expect(getCommentAnchorLine({ startLine: 4, endLine: 4 }, [1, 6, 9])).toBe(
-      6,
-    );
+    expect(
+      getCommentAnchorLine(
+        { startLine: 4, endLine: 4 },
+        [1, 6, 9].map((line) => ({ startLine: line, endLine: line })),
+      ),
+    ).toBe(6);
     expect(getCommentAnchorLine({ startLine: 4, endLine: 7 }, [])).toBe(7);
   });
 
@@ -98,39 +104,39 @@ describe("comment ranges", () => {
         false,
       ),
     ).toEqual({
+      anchor: { startLine: 3, endLine: 3 },
       actionLine: 3,
-      anchorLine: 3,
       range: { startLine: 3, endLine: 3 },
     });
     expect(
       resolveCommentRangeSelection(
         { startLine: 3, endLine: 3 },
         { startLine: 7, endLine: 8 },
-        3,
+        { startLine: 3, endLine: 3 },
         true,
       ),
     ).toEqual({
+      anchor: { startLine: 3, endLine: 3 },
       actionLine: 7,
-      anchorLine: 3,
       range: { startLine: 3, endLine: 8 },
     });
     expect(
       resolveCommentRangeSelection(
         { startLine: 3, endLine: 8 },
         { startLine: 1, endLine: 1 },
-        3,
+        { startLine: 3, endLine: 3 },
         false,
       ),
     ).toEqual({
+      anchor: { startLine: 1, endLine: 1 },
       actionLine: 1,
-      anchorLine: 1,
       range: { startLine: 1, endLine: 1 },
     });
     expect(
       resolveCommentRangeSelection(
         { startLine: 1, endLine: 1 },
         { startLine: 1, endLine: 1 },
-        1,
+        { startLine: 1, endLine: 1 },
         false,
       ),
     ).toBeUndefined();

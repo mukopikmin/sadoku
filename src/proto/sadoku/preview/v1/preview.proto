@@ -119,7 +119,10 @@ message DocumentSummary {
 
 message UpdateDocumentTitleRequest { uint64 document_id = 1; string title = 2; }
 
-message GetDocumentRequest { uint64 document_id = 1; }
+message GetDocumentRequest {
+  uint64 document_id = 1;
+  bool include_revision_id = 2;
+}
 message TablePosition {
   uint32 start_line = 1;
   uint32 end_line = 2;
@@ -173,6 +176,7 @@ message GetDocumentResponse {
   optional string github_head_sha = 6;
   optional string previous_markdown = 8;
   bool can_restore = 9;
+  optional uint64 revision_id = 10;
 }
 
 message GetDirectoryStatusRequest {}
@@ -303,7 +307,15 @@ message CommentsDocument {
   repeated Comment comments = 2;
   optional string github_head_sha = 3;
 }
-message CreateCommentRequest { uint64 document_id = 1; uint32 start_line = 2; uint32 end_line = 3; string body = 4; }
+message CreateCommentRequest {
+  reserved 5;
+  reserved "expected_markdown";
+  uint64 document_id = 1;
+  uint32 start_line = 2;
+  uint32 end_line = 3;
+  string body = 4;
+  optional uint64 expected_revision_id = 6;
+}
 message UpdateCommentRequest { uint64 document_id = 1; uint64 comment_id = 2; string body = 3; }
 message DeleteCommentRequest { uint64 document_id = 1; uint64 comment_id = 2; }
 message DeleteCommentResponse {}
