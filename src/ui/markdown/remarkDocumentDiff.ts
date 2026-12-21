@@ -3,7 +3,7 @@ import { toMarkdown } from "mdast-util-to-markdown";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import { unified } from "unified";
-import { suggestionDiff } from "./suggestionDiff";
+import { compareLines, type LineChange } from "../models/lineDiff";
 
 const parser = unified().use(remarkParse).use(remarkGfm);
 
@@ -77,35 +77,37 @@ export const remarkDocumentDiff =
       references: Map<string, string>,
       source: string,
     ) => {
-      return blocks
-        .map((node) => {
-          const sourceText = sourceOf(node, source).replaceAll("\r\n", "\n");
-          return JSON.stringify([
-            // Renumbering an ordered list after an insertion does not change
-            // the following items' content.
-            node.type === "list"
-              ? [
-                  node.ordered,
-                  listOrigins.get(node)?.start,
-                  sourceText.replace(/^\d+[.)](?=\s)/, "1."),
-                ]
-              : sourceText,
-            dependenciesOf(node, references),
-          ]);
-        })
-        .join("\n");
+      return blocks.map((node) => {
+        const sourceText = sourceOf(node, source).replaceAll("\r\n", "\n");
+        return JSON.stringify([
+          // Renumbering an ordered list after an insertion does not change
+          // the following items' content.
+          node.type === "list"
+            ? [
+                node.ordered,
+                listOrigins.get(node)?.start,
+                sourceText.replace(/^\d+[.)](?=\s)/, "1."),
+              ]
+            : sourceText,
+          dependenciesOf(node, references),
+        ]);
+      });
     };
-    const diff = suggestionDiff(
+    const diff = compareLines(
       signatures(oldBlocks, oldReferences, previous),
       signatures(newBlocks, currentReferences, current),
     );
-    const changes: { kind: string; node: RootContent; source: string }[] = [];
+    const changes: {
+      kind: LineChange["kind"];
+      node: RootContent;
+      source: string;
+    }[] = [];
     let oldIndex = 0;
     let newIndex = 0;
-    for (const line of diff ? diff.split("\n") : []) {
-      const kind = line[0];
-      const node = kind === "-" ? oldBlocks[oldIndex++] : newBlocks[newIndex++];
-      if (kind === " ") oldIndex++;
+    for (const { kind } of diff) {
+      const node =
+        kind === "removed" ? oldBlocks[oldIndex++] : newBlocks[newIndex++];
+      if (kind === "unchanged") oldIndex++;
       const last = changes.at(-1);
       if (
         node.type === "list" &&
@@ -121,12 +123,16 @@ export const remarkDocumentDiff =
           };
         }
       } else {
-        changes.push({ kind, node, source: kind === "-" ? previous : current });
+        changes.push({
+          kind,
+          node,
+          source: kind === "removed" ? previous : current,
+        });
       }
     }
     const children: RootContent[] = [];
     for (const { kind, node, source } of changes) {
-      if (kind === "-") {
+      if (kind === "removed") {
         children.push({
           type: "blockquote",
           children: [],
@@ -142,7 +148,7 @@ export const remarkDocumentDiff =
             },
           },
         });
-      } else if (kind === "+") {
+      } else if (kind === "added") {
         children.push({
           type: "blockquote",
           children: [node as Blockquote["children"][number]],

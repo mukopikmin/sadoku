@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedRevisionLines } from "../markdown/revisionDiff";
+import { changedRevisionLines } from "../models/revisionDiff";
 
 describe("changedRevisionLines", () => {
   it.each([

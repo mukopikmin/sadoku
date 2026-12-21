@@ -1,5 +1,5 @@
 import type { Element, Root } from "hast";
-import { containsChangedLine } from "./revisionDiff";
+import { containsChangedLine } from "../models/revisionDiff";
 
 const highlightedBlocks = new Set([
   "p",

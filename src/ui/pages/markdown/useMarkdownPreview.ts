@@ -11,7 +11,7 @@ import { useCommentableBlockLayout } from "../../markdown/commentable/useComment
 import { useCommentSelection } from "../../markdown/commentable/useCommentSelection";
 import { useMermaidRendering } from "../../markdown/useMermaidRendering";
 import { useHeadingHashNavigation } from "../../markdown/useHeadingHashNavigation";
-import { extractAgentFrontMatter } from "./frontMatter";
+import { parsePreviewMarkdown } from "../../models/previewMarkdown";
 import { groupDeletedComments } from "../../markdown/commentable/deletedComments";
 
 export const useMarkdownPreview = ({
@@ -29,24 +29,24 @@ export const useMarkdownPreview = ({
     () => comments.filter((comment) => comment.state === "active"),
     [comments],
   );
-  const frontMatter = useMemo(
-    () => extractAgentFrontMatter(markdown, documentPath),
+  const { frontMatter, bodyMarkdown: renderedMarkdown } = useMemo(
+    () => parsePreviewMarkdown(markdown, documentPath),
     [documentPath, markdown],
   );
-  const previousFrontMatter = useMemo(
+  const previousRendering = useMemo(
     () =>
       previousMarkdown === undefined
         ? undefined
-        : extractAgentFrontMatter(previousMarkdown, documentPath),
+        : parsePreviewMarkdown(previousMarkdown, documentPath),
     [documentPath, previousMarkdown],
   );
+  const previousFrontMatter = previousRendering?.frontMatter;
   const frontMatterChanged =
     previousMarkdown !== undefined &&
     JSON.stringify(frontMatter?.items.map(({ key, value }) => [key, value])) !==
       JSON.stringify(
         previousFrontMatter?.items.map(({ key, value }) => [key, value]),
       );
-  const renderedMarkdown = frontMatter?.bodyMarkdown ?? markdown;
   const previewRef = useRef<HTMLDivElement>(null);
   const selectionAnchorRef = useRef<HTMLDivElement>(null);
   const [raw, setRaw] = useState<
@@ -167,6 +167,7 @@ export const useMarkdownPreview = ({
     previousFrontMatter,
     frontMatterChanged,
     renderedMarkdown,
+    previousRenderedMarkdown: previousRendering?.bodyMarkdown,
     previewRef,
     selectionAnchorRef,
     commentRenderingContext,

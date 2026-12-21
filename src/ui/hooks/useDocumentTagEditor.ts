@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TagPickerOption } from "../components/ui/TagPicker";
-import type { TagReference } from "../api/tags";
+import {
+  appendDocumentTag,
+  tagNameError,
+  type TagReference,
+} from "../models/tag";
 import type { DocumentTag } from "../models/document";
 import { findSimilarTags } from "../models/tagSuggestions";
 import { errorMessage, listState } from "../models/uiState";
@@ -82,28 +86,20 @@ export const useDocumentTagEditor = (
       if (started === generation.current) pending.current = false;
     }
   };
+  const addReference = (reference: TagReference) => {
+    const candidate = appendDocumentTag(state.tags, reference);
+    if ("message" in candidate) return fail(candidate.message);
+    void persist(candidate.tags);
+  };
   const add = (tag: DocumentTag) => {
     if (pending.current || !open || !query.isSuccess) return;
-    if (state.tags.some(({ id }) => id === tag.id))
-      return fail("This tag has already been added.");
-    if (state.tags.length >= 20)
-      return fail("A document can have at most 20 tags.");
-    void persist([...state.tags.map(({ id }) => ({ id })), { id: tag.id }]);
+    addReference({ id: tag.id });
   };
   const submit = () => {
     if (!trimmed || pending.current || !open || !query.isSuccess) return;
-    if (/\p{Cc}/u.test(trimmed))
-      return fail(
-        "Tag names cannot contain line breaks or control characters.",
-      );
-    if ([...trimmed].length > 50)
-      return fail("Tag names can contain at most 50 characters.");
-    if (exact) return add(exact);
-    if (state.tags.some(({ name }) => name === trimmed))
-      return fail("This tag has already been added.");
-    if (state.tags.length >= 20)
-      return fail("A document can have at most 20 tags.");
-    void persist([...state.tags.map(({ id }) => ({ id })), { name: trimmed }]);
+    const message = tagNameError(trimmed);
+    if (message) return fail(message);
+    addReference(exact ? { id: exact.id } : { name: trimmed });
   };
   return {
     state,

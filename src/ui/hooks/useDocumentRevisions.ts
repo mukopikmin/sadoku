@@ -5,7 +5,7 @@ import {
   loadDocumentRevisions,
 } from "../api/documentRevisions";
 import type { DocumentRevisionSummary } from "../models/documentRevision";
-import { changedRevisionLines } from "../markdown/revisionDiff";
+import { changedRevisionLines } from "../models/revisionDiff";
 import {
   documentRevisionQueryKey,
   documentRevisionsQueryKey,

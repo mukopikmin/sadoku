@@ -7,10 +7,10 @@ import {
   sharedMarkdownRemarkPlugins,
 } from "../../markdown/markdownRenderers";
 import { useMermaidRendering } from "../../markdown/useMermaidRendering";
-import { extractAgentFrontMatter } from "./frontMatter";
+import { parsePreviewMarkdown } from "../../models/previewMarkdown";
 import { rehypeRevisionHighlights } from "../../markdown/rehypeRevisionHighlights";
 import { RevisionHighlight } from "../../markdown/RevisionHighlight";
-import { containsChangedLine } from "../../markdown/revisionDiff";
+import { containsChangedLine } from "../../models/revisionDiff";
 import { useRevisionHighlightLayout } from "../../markdown/useRevisionHighlightLayout";
 import { HighlightOverlay } from "../../markdown/HighlightOverlay";
 import { MarkdownThemeContext } from "../../markdown/MarkdownThemeContext";
@@ -35,7 +35,10 @@ export const ReadOnlyMarkdownPreview = ({
 }) => {
   const root = useRef<HTMLDivElement>(null);
   const highlightLayouts = useRevisionHighlightLayout(root);
-  const frontMatter = extractAgentFrontMatter(markdown, documentPath);
+  const { frontMatter, bodyMarkdown } = parsePreviewMarkdown(
+    markdown,
+    documentPath,
+  );
   useMermaidRendering(
     root,
     [
@@ -124,7 +127,7 @@ export const ReadOnlyMarkdownPreview = ({
           }
           remarkPlugins={sharedMarkdownRemarkPlugins}
         >
-          {frontMatter?.bodyMarkdown ?? markdown}
+          {bodyMarkdown}
         </ReactMarkdown>
       </Box>
     </MarkdownThemeContext.Provider>

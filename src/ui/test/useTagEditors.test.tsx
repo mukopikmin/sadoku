@@ -140,6 +140,27 @@ it("uses exact existing tags and preserves saved tags on failed removal", async 
   );
 });
 
+it("keeps invalid manager edits local and saves the corrected name", async () => {
+  const { result } = renderHook(() => useTagsManager(true), queryHook());
+  vi.mocked(api.updateTag).mockResolvedValue(tag);
+  act(() => result.current.edit(tag));
+  act(() => result.current.change({ name: "bad\nname" }));
+  await act(() => result.current.save());
+  expect(result.current.state).toMatchObject({
+    status: "edit-error",
+    input: { name: "bad\nname" },
+  });
+  expect(api.updateTag).not.toHaveBeenCalled();
+  act(() => result.current.change({ name: "Corrected" }));
+  await act(() => result.current.save());
+  expect(api.updateTag).toHaveBeenCalledWith(
+    tag.id,
+    "Corrected",
+    tag.backgroundColor,
+  );
+  expect(result.current.state.status).toBe("idle");
+});
+
 it("retains manager edits on conflict and serializes save/delete/cancel actions", async () => {
   vi.mocked(api.updateTag)
     .mockRejectedValueOnce(new Error("Conflict"))

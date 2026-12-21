@@ -1,4 +1,5 @@
 import type { DocumentTag } from "../models/document";
+import { isTagBackgroundColor, type TagReference } from "../models/tag";
 import { connectRawMessage, previewClient } from "./connect";
 
 export type TagSummary = DocumentTag & {
@@ -6,11 +7,6 @@ export type TagSummary = DocumentTag & {
   createdAt: string;
   updatedAt: string;
 };
-export type TagReference = { id: number } | { name: string };
-
-export const isTagBackgroundColor = (value: unknown): value is string =>
-  typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
-
 export const parseDocumentTag = (value: unknown): DocumentTag => {
   if (!value || typeof value !== "object") {
     throw new Error("Invalid tag response.");
