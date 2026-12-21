@@ -108,18 +108,6 @@ func (c *commandLine) documentSession(ctx context.Context, repo *repository.Repo
 	return s, nil
 }
 
-func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
-	var id int64
-	if !c.on("global") {
-		s, err := c.documentSession(cmd.Context(), repo, false)
-		if err != nil {
-			return err
-		}
-		id = s.Documents[0].ID
-	}
-	return executeInstructionValue(cmd.Context(), repo, id, cmd.Name(), c.value("content"), cmd.OutOrStdout())
-}
-
 func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	ctx, out, operation := cmd.Context(), cmd.OutOrStdout(), cmd.Name()
 	s, err := c.documentSession(ctx, repo, false)
