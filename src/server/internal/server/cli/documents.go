@@ -73,10 +73,9 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repos
 				}
 			}
 		}
-		// Creation adds the default extension before registering the document.
-		filename := filepath.Base(path)
-		if !strings.Contains(filename, ".") {
-			filename += ".md"
+		filename, _, err := model.NormalizeNewDocument("", filepath.Base(source), c.value("title"))
+		if err != nil {
+			return err
 		}
 		if existing, found, err := repo.FindDocument(ctx, filepath.Join(filepath.Dir(path), filename)); err != nil {
 			return err
@@ -84,7 +83,7 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repos
 			return fmt.Errorf("Document is already registered: %d. Use `sadoku document update %d` to change its attributes.", existing.ID, existing.ID)
 		}
 		s := &session.Session{Root: filepath.Dir(path), CanCreate: true, Repository: repo, Sources: map[int64]string{}}
-		doc, err = s.CreateDocument(ctx, "", filepath.Base(source), c.value("title"))
+		doc, err = s.CreateDocument(ctx, "", filename, c.value("title"))
 		if err != nil {
 			return documentError(err)
 		}

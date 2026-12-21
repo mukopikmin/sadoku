@@ -93,7 +93,7 @@ func (r *Repository) ReplaceTagReferences(ctx context.Context, id int64, referen
 			err = tx.QueryRowContext(ctx, "SELECT id FROM document_tag WHERE name=?", reference.Name).Scan(&tagID)
 			if errors.Is(err, sql.ErrNoRows) {
 				now := db.Now()
-				result, e := tx.ExecContext(ctx, "INSERT INTO document_tag(name,background_color,created_at,updated_at) VALUES(?,'#718096',?,?)", reference.Name, now, now)
+				result, e := tx.ExecContext(ctx, "INSERT INTO document_tag(name,background_color,created_at,updated_at) VALUES(?,?,?,?)", reference.Name, model.DefaultTagBackgroundColor, now, now)
 				if e != nil {
 					return nil, e
 				}

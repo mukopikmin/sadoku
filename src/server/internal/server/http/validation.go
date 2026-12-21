@@ -58,7 +58,7 @@ func validateRESTFields(operation string, fields map[string]json.RawMessage) err
 				if !hasName || !ok {
 					return invalid("Tag name must be a string.")
 				}
-				if err := model.ValidateTagName(text); err != nil {
+				if _, err := model.NormalizeTagName(text); err != nil {
 					return usecase.FromModelError(err)
 				}
 			}

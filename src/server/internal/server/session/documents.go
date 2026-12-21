@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
@@ -191,44 +190,21 @@ func (s *Session) GetDocumentRevision(ctx context.Context, documentID, revisionI
 	return s.Repository.Revision(ctx, documentID, revisionID)
 }
 
-var invalidFilename = regexp.MustCompile(`[\\/\x00-\x1f<>:"|?*]`)
-var reservedFilename = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)`)
-var invalidDirectoryComponent = regexp.MustCompile(`[\\:\x00-\x1f]`)
-
 func (s *Session) CreateDocument(ctx context.Context, directory, filename, titleInput string) (model.Document, error) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 	if !s.CanCreate || (s.directoryStatus != nil && s.directoryStatus.State != "ready") {
 		return model.Document{}, usecase.Fail("failed_precondition", "File creation is unavailable in this preview.")
 	}
-	name := model.TrimSpace(filename)
-	// Preview creation has historically accepted surrounding line breaks.
-	title, titleErr := model.NormalizeDisplayTitle(model.TrimSpace(titleInput))
-	invalid := name == "" || name == "." || name == ".." || invalidFilename.MatchString(name) || reservedFilename.MatchString(name) || strings.HasSuffix(name, ".") || strings.HasSuffix(name, " ") || titleErr != nil
-	if directory != "" {
-		for _, part := range strings.Split(directory, "/") {
-			if part == "" || part == "." || part == ".." || invalidDirectoryComponent.MatchString(part) {
-				invalid = true
-			}
-		}
-	}
-	if invalid {
-		return model.Document{}, usecase.Fail("invalid_argument", "Enter a valid filename, directory, and single-line title.")
-	}
-	if !strings.Contains(name, ".") {
-		name += ".md"
+	name, title, err := model.NormalizeNewDocument(directory, filename, titleInput)
+	if err != nil {
+		return model.Document{}, usecase.FromModelError(err)
 	}
 	settings, _, err := config.Read()
 	if err != nil {
 		return model.Document{}, err
 	}
-	valid := false
-	for _, ext := range settings.MarkdownExtensions {
-		if strings.HasSuffix(strings.ToLower(name), strings.ToLower(ext)) {
-			valid = true
-		}
-	}
-	if !valid {
+	if !model.HasMarkdownExtension(name, settings.MarkdownExtensions) {
 		return model.Document{}, usecase.Fail("invalid_argument", "Use a configured Markdown file extension.")
 	}
 	path := filepath.Join(s.Root, filepath.FromSlash(directory), name)
