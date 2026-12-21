@@ -305,6 +305,8 @@ describe("document changes option", () => {
     expect(
       screen.getByRole("group", { name: "Added content" }).textContent,
     ).toContain("New text");
+    expect(screen.queryByText("− Removed")).toBeNull();
+    expect(screen.queryByText("+ Added")).toBeNull();
     expect(
       screen.getByRole("status", {
         name: "Changes since previous snapshot: 1 added lines, 1 removed lines",
