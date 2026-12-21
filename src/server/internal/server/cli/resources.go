@@ -14,7 +14,7 @@ import (
 
 func (c *commandLine) runTag(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	ctx, out, operation := cmd.Context(), cmd.OutOrStdout(), cmd.Name()
-	s := &session.Session{Repository: repo}
+	s := &session.Session{Stores: session.Stores{Tags: repo}}
 	in := session.Input{Name: model.TrimSpace(c.value("name"))}
 	if operation == "add" {
 		if err := model.ValidateTagName(in.Name); err != nil {
@@ -104,7 +104,7 @@ func (c *commandLine) documentSession(ctx context.Context, repo *repository.Repo
 	if c.has("source") {
 		_, fetch, _ = session.Source(source)
 	}
-	s := &session.Session{Root: filepath.Dir(selected.FilePath), Documents: []model.Document{*selected}, Sources: map[int64]string{selected.ID: fetch}, Repository: repo}
+	s := &session.Session{Root: filepath.Dir(selected.FilePath), Documents: []model.Document{*selected}, Sources: map[int64]string{selected.ID: fetch}, Stores: session.Stores{Comments: repo, Notes: repo}}
 	return s, nil
 }
 

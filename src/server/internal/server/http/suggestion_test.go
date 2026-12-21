@@ -13,7 +13,7 @@ import (
 
 func TestApplySuggestion(t *testing.T) {
 	s, server, document := setup(t)
-	repo, ok := s.Repository.(*repository.Repository)
+	repo, ok := s.Stores.Comments.(*repository.Repository)
 	if !ok {
 		t.Fatal("expected the SQLite repository")
 	}

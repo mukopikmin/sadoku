@@ -114,7 +114,8 @@ func TestServerStartsBeforeRemoteSnapshotFetchAndCancelsIt(t *testing.T) {
 }
 
 type gatedDirectoryRepository struct {
-	usecase.Repository
+	usecase.DocumentStore
+	statistics                                     func(context.Context, bool) (model.DatabaseStatistics, error)
 	registrationStarted, register, listed, publish chan struct{}
 	fail                                           error
 	statisticsStarted, statisticsRelease           chan struct{}
@@ -125,7 +126,7 @@ func (r *gatedDirectoryRepository) Statistics(ctx context.Context, includeDetail
 		close(r.statisticsStarted)
 		<-r.statisticsRelease
 	}
-	return r.Repository.Statistics(ctx, includeDetails)
+	return r.statistics(ctx, includeDetails)
 }
 func (r *gatedDirectoryRepository) EnsureMany(ctx context.Context, paths []string) ([]model.RegisteredDocument, error) {
 	close(r.registrationStarted)
@@ -137,7 +138,7 @@ func (r *gatedDirectoryRepository) EnsureMany(ctx context.Context, paths []strin
 	if r.fail != nil {
 		return nil, r.fail
 	}
-	return r.Repository.EnsureMany(ctx, paths)
+	return r.DocumentStore.EnsureMany(ctx, paths)
 }
 func (r *gatedDirectoryRepository) Documents(ctx context.Context) ([]model.Document, error) {
 	close(r.listed)
@@ -146,7 +147,7 @@ func (r *gatedDirectoryRepository) Documents(ctx context.Context) ([]model.Docum
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	return r.Repository.Documents(ctx)
+	return r.DocumentStore.Documents(ctx)
 }
 func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing.T) {
 	for _, outcome := range []string{"ready", "error", "cancelled"} {
@@ -169,11 +170,19 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = database.Close() })
-			repo := &gatedDirectoryRepository{Repository: &repository.Repository{DB: database, Path: path}, registrationStarted: make(chan struct{}), register: make(chan struct{}), listed: make(chan struct{}), publish: make(chan struct{})}
+			base := &repository.Repository{DB: database, Path: path}
+			repo := &gatedDirectoryRepository{
+				DocumentStore: base, statistics: base.Statistics,
+				registrationStarted: make(chan struct{}), register: make(chan struct{}),
+				listed: make(chan struct{}), publish: make(chan struct{}),
+			}
 			if outcome == "error" {
 				repo.fail = errors.New("registration failed")
 			}
-			s, err := session.New(context.Background(), docs, repo, config.Defaults())
+			stores := session.NewStores(base)
+			stores.Documents = repo
+			stores.Statistics = repo.Statistics
+			s, err := session.New(context.Background(), docs, stores, config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}

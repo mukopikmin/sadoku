@@ -59,7 +59,7 @@ func TestLegacyDirectoryOrderAndRegistration(t *testing.T) {
 	repo := directoryRepository(t)
 	settings := config.Defaults()
 	settings.MaxFiles = 100
-	s, err := New(context.Background(), root, repo, settings)
+	s, err := New(context.Background(), root, NewStores(repo), settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestDirectoryLimitUsesFilesystemEnumeration(t *testing.T) {
 	sort.Strings(expected)
 	settings := config.Defaults()
 	settings.MaxFiles = 2
-	s, err := New(context.Background(), root, directoryRepository(t), settings)
+	s, err := New(context.Background(), root, NewStores(directoryRepository(t)), settings)
 	if err != nil {
 		t.Fatal(err)
 	}

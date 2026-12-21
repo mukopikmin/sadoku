@@ -11,7 +11,7 @@ import (
 // Local edits and head monitoring must remain available while export is pending.
 func (s *Session) exportOutsideLock(ctx context.Context, doc model.Document, in Input) (any, error) {
 	pull := *s.GitHub
-	view := &Session{Repository: s.Repository, Sources: maps.Clone(s.Sources), CommentIDs: maps.Clone(s.CommentIDs), GitHub: &pull, ReadRemote: s.ReadRemote}
+	view := &Session{Stores: Stores{Documents: s.Stores.Documents, Comments: s.Stores.Comments}, Sources: maps.Clone(s.Sources), CommentIDs: maps.Clone(s.CommentIDs), GitHub: &pull, ReadRemote: s.ReadRemote}
 	assertTarget := func() error {
 		s.Mu.Lock()
 		defer s.Mu.Unlock()

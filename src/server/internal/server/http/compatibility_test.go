@@ -122,7 +122,7 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 			}
 			defer func() { _ = database.Close() }()
 			repo := &repository.Repository{DB: database, Path: filepath.Join(directory, "comments", "sadoku.sqlite3")}
-			s, err := session.New(context.Background(), source, repo, config.Defaults())
+			s, err := session.New(context.Background(), source, session.NewStores(repo), config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -18,7 +18,8 @@ import (
 )
 
 type failedRegistration struct {
-	usecase.Repository
+	usecase.DocumentStore
+	usecase.RevisionStore
 	stage string
 }
 
@@ -29,7 +30,7 @@ func TestInvokeCancelsWhileWaitingForDatabaseConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = conn.Close() }()
-	s := &Session{Repository: repo}
+	s := &Session{Stores: Stores{Statistics: repo.Statistics}}
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
 	defer cancel()
 	done := make(chan error, 1)
@@ -51,19 +52,19 @@ func (r failedRegistration) Ensure(ctx context.Context, path string) (model.Docu
 	if r.stage == "ensure" {
 		return model.Document{}, errors.New("registration failed")
 	}
-	return r.Repository.Ensure(ctx, path)
+	return r.DocumentStore.Ensure(ctx, path)
 }
 func (r failedRegistration) SetTitle(ctx context.Context, id int64, title *string) error {
 	if r.stage == "title" {
 		return errors.New("title failed")
 	}
-	return r.Repository.SetTitle(ctx, id, title)
+	return r.DocumentStore.SetTitle(ctx, id, title)
 }
 func (r failedRegistration) InitializeSnapshot(ctx context.Context, id int64, markdown string) error {
 	if r.stage == "snapshot" {
 		return errors.New("snapshot failed")
 	}
-	return r.Repository.InitializeSnapshot(ctx, id, markdown)
+	return r.RevisionStore.InitializeSnapshot(ctx, id, markdown)
 }
 
 func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
@@ -81,12 +82,14 @@ func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = database.Close() }()
-			s, err := New(context.Background(), root, &repository.Repository{DB: database}, config.Defaults())
+			s, err := New(context.Background(), root, NewStores(&repository.Repository{DB: database}), config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}
 			s.Prepare(context.Background(), config.Defaults())
-			s.Repository = failedRegistration{s.Repository, stage}
+			failureStore := failedRegistration{s.Stores.Documents, s.Stores.Revisions, stage}
+			s.Stores.Documents = failureStore
+			s.Stores.Revisions = failureStore
 			_, err = s.CreateDocument(context.Background(), "", "saved", "Title")
 			var failure *usecase.Failure
 			if !errors.As(err, &failure) || failure.Kind != "internal" || failure.Message != "The file was created, but could not be added to the preview. Reload the document list to load it." {
@@ -104,14 +107,14 @@ func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
 }
 
 type blockedRevision struct {
-	usecase.Repository
+	usecase.RevisionStore
 	entered, release chan struct{}
 }
 
 func (r blockedRevision) Revision(ctx context.Context, documentID, revisionID int64) (model.Revision, error) {
 	close(r.entered)
 	<-r.release
-	return r.Repository.Revision(ctx, documentID, revisionID)
+	return r.RevisionStore.Revision(ctx, documentID, revisionID)
 }
 
 func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
@@ -121,7 +124,7 @@ func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	repo := directoryRepository(t)
-	s, err := New(context.Background(), file, repo, config.Defaults())
+	s, err := New(context.Background(), file, NewStores(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +137,7 @@ func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
 	var once sync.Once
 	unblock := func() { once.Do(func() { close(release) }) }
 	t.Cleanup(unblock)
-	s.Repository = blockedRevision{repo, entered, release}
+	s.Stores.Revisions = blockedRevision{repo, entered, release}
 	expected := "Current"
 	id, revisionID := s.Documents[0].ID, revisions[0].ID
 	done := make(chan error, 1)
@@ -164,7 +167,7 @@ func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
-	s.Repository = repo
+	s.Stores.Revisions = repo
 	if err := s.RestoreDocumentRevision(context.Background(), id, revisionID, &expected); err != nil {
 		t.Fatal("restore remained busy:", err)
 	}
@@ -317,7 +320,7 @@ func TestCreateCommentRebasesExistingAnchors(t *testing.T) {
 	if err := os.WriteFile(file, []byte("Heading\nOld body\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := New(t.Context(), file, directoryRepository(t), config.Defaults())
+	s, err := New(t.Context(), file, NewStores(directoryRepository(t)), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}

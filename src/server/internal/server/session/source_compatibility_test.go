@@ -13,7 +13,7 @@ import (
 )
 
 type sourceRepository struct {
-	usecase.Repository
+	usecase.DocumentStore
 	ensured string
 }
 
@@ -60,7 +60,7 @@ func TestLegacySourceTranscripts(t *testing.T) {
 			}
 			if test.Title != nil {
 				repo := new(sourceRepository)
-				s, err := New(context.Background(), test.Input, repo, config.Defaults())
+				s, err := New(context.Background(), test.Input, Stores{Documents: repo}, config.Defaults())
 				if err != nil {
 					t.Fatal(err)
 				}

@@ -205,7 +205,7 @@ func (s *Session) preparePullSnapshot(ctx context.Context, p *Pull, settings con
 	}
 	for _, file := range files {
 		encoded := encodeRepoPath(file.Filename)
-		doc, err := s.Repository.Ensure(ctx, p.URL+"/files/"+encoded)
+		doc, err := s.Stores.Documents.Ensure(ctx, p.URL+"/files/"+encoded)
 		if err != nil {
 			return err
 		}
@@ -215,7 +215,7 @@ func (s *Session) preparePullSnapshot(ctx context.Context, p *Pull, settings con
 		s.Documents = append(s.Documents, doc)
 		s.Sources[doc.ID] = "https://api.github.com/" + p.contentsEndpoint(file.Filename)
 		identity, _, _ := Source(s.Sources[doc.ID])
-		commentDoc, found, err := s.Repository.FindDocument(ctx, identity)
+		commentDoc, found, err := s.Stores.Documents.FindDocument(ctx, identity)
 		if err != nil {
 			return err
 		}
@@ -583,7 +583,7 @@ func (s *Session) Monitor(ctx context.Context, settings config.Settings, logErro
 		}
 		pull.HeadSHA = latest.Head.SHA
 		pull.Details.Head.SHA = latest.Head.SHA
-		next := &Session{Repository: s.Repository, Sources: map[int64]string{}, Documents: []model.Document{}}
+		next := &Session{Stores: Stores{Documents: s.Stores.Documents}, Sources: map[int64]string{}, Documents: []model.Document{}}
 		if err := next.preparePullSnapshot(ctx, &pull, settings); err != nil {
 			if ctx.Err() == nil {
 				logError(err)

@@ -44,7 +44,7 @@ func (r *router) events(w http.ResponseWriter, req *http.Request, id int64) {
 			targets = append(targets, watchTarget{path: source, resources: []string{"document", "comments"}, markdown: true})
 		}
 		identity, _, _ := session.Source(source)
-		notification, err := r.session.Repository.CommentsNotificationSourcePath(req.Context(), identity)
+		notification, err := r.session.Stores.CommentNotifications.CommentsNotificationSourcePath(req.Context(), identity)
 		if err != nil {
 			r.session.Mu.Unlock()
 			respondError(w, err)
@@ -52,7 +52,7 @@ func (r *router) events(w http.ResponseWriter, req *http.Request, id int64) {
 		}
 		targets = append(targets, watchTarget{path: notification, resources: []string{"comments"}})
 	} else {
-		directory, err := r.session.Repository.CommentsNotificationDirectory(req.Context())
+		directory, err := r.session.Stores.CommentNotifications.CommentsNotificationDirectory(req.Context())
 		if err != nil {
 			r.session.Mu.Unlock()
 			respondError(w, err)
