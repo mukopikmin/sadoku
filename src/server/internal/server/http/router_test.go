@@ -44,7 +44,7 @@ func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	repo := &repository.Repository{DB: database, Path: path}
-	s, err := session.New(context.Background(), docs, session.NewStores(repo), config.Defaults())
+	s, err := session.New(context.Background(), docs, session.NewRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}

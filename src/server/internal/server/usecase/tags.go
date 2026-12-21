@@ -6,7 +6,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
-type TagStore interface {
+type TagRepository interface {
 	Tags(context.Context, int64) ([]model.Tag, error)
 	SaveTag(context.Context, model.Tag) (model.Tag, error)
 	UpdateTag(context.Context, int64, model.TagPatch) (model.Tag, error)

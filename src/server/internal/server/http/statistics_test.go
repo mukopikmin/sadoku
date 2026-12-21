@@ -13,11 +13,11 @@ import (
 func TestStatisticsCountsDistinctReviewedDocumentsAcrossTheDatabase(t *testing.T) {
 	s, server, _ := setup(t)
 	ctx := t.Context()
-	mixed, err := s.Stores.Documents.Ensure(ctx, "outside-preview.md")
+	mixed, err := s.Repositories.Documents.Ensure(ctx, "outside-preview.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	resolvedOnly, err := s.Stores.Documents.Ensure(ctx, "resolved.md")
+	resolvedOnly, err := s.Repositories.Documents.Ensure(ctx, "resolved.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestStatisticsCountsDistinctReviewedDocumentsAcrossTheDatabase(t *testing.T
 		ID: 1, Author: human, Body: "Resolved", CreatedAt: stamp, UpdatedAt: stamp,
 		SourceHash: &hash, SourceText: &source, Resolved: true, ResolvedAt: &stamp, ResolvedBy: &human,
 	}
-	if err := s.Stores.Comments.SaveComments(ctx, mixed.ID, model.Comments{Comments: []model.Comment{
+	if err := s.Repositories.Comments.SaveComments(ctx, mixed.ID, model.Comments{Comments: []model.Comment{
 		resolved,
 		{
 			ID: 2, Author: bot, Body: "Unresolved", CreatedAt: stamp, UpdatedAt: stamp,
@@ -46,10 +46,10 @@ func TestStatisticsCountsDistinctReviewedDocumentsAcrossTheDatabase(t *testing.T
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Stores.Comments.SaveComments(ctx, resolvedOnly.ID, model.Comments{Comments: []model.Comment{resolved}}); err != nil {
+	if err := s.Repositories.Comments.SaveComments(ctx, resolvedOnly.ID, model.Comments{Comments: []model.Comment{resolved}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Stores.Revisions.RecordRevision(ctx, mixed.ID, "# Saved"); err != nil {
+	if err := s.Repositories.Revisions.RecordRevision(ctx, mixed.ID, "# Saved"); err != nil {
 		t.Fatal(err)
 	}
 

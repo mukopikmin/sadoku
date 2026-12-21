@@ -6,7 +6,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
-type DocumentStore interface {
+type DocumentRepository interface {
 	Ensure(context.Context, string) (model.Document, error)
 	FindDocument(context.Context, string) (model.Document, bool, error)
 	EnsureMany(context.Context, []string) ([]model.RegisteredDocument, error)
@@ -14,7 +14,7 @@ type DocumentStore interface {
 	SetTitle(context.Context, int64, *string) error
 }
 
-type RevisionStore interface {
+type RevisionRepository interface {
 	InitializedSnapshots(context.Context, []int64) (map[int64]bool, error)
 	InitializeSnapshot(context.Context, int64, string) error
 	Snapshot(context.Context, int64) (*string, *string, error)

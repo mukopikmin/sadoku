@@ -83,7 +83,7 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repos
 		} else if found {
 			return fmt.Errorf("Document is already registered: %d. Use `sadoku document update %d` to change its attributes.", existing.ID, existing.ID)
 		}
-		s := &session.Session{Root: filepath.Dir(path), CanCreate: true, Stores: session.Stores{Documents: repo, Revisions: repo}, Sources: map[int64]string{}}
+		s := &session.Session{Root: filepath.Dir(path), CanCreate: true, Repositories: session.Repositories{Documents: repo, Revisions: repo}, Sources: map[int64]string{}}
 		doc, err = s.CreateDocument(ctx, "", filepath.Base(source), c.value("title"))
 		if err != nil {
 			return documentError(err)

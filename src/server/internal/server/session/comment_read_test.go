@@ -10,19 +10,19 @@ import (
 )
 
 type countingCommentReads struct {
-	usecase.CommentStore
+	usecase.CommentRepository
 	reads int
 }
 
 func (r *countingCommentReads) ReadComments(ctx context.Context, id int64) (model.Comments, error) {
 	r.reads++
-	return r.CommentStore.ReadComments(ctx, id)
+	return r.CommentRepository.ReadComments(ctx, id)
 }
 
 func TestListCommentsReadsOnceAfterSourceIO(t *testing.T) {
 	s, repo := snapshotSession(t, 1)
-	counter := &countingCommentReads{CommentStore: repo}
-	s.Stores.Comments = counter
+	counter := &countingCommentReads{CommentRepository: repo}
+	s.Repositories.Comments = counter
 	id := s.Documents[0].ID
 	s.ReadRemote = func(ctx context.Context, source string) (string, error) {
 		doc, _, err := model.ChangeComment("CreateComment", model.Comments{}, model.CommentInput{StartLine: 1, EndLine: 1, Body: "concurrent review"}, "text", db.Now())

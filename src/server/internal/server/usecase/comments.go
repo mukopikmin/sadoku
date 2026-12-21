@@ -8,14 +8,14 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/model"
 )
 
-type CommentStore interface {
+type CommentRepository interface {
 	SaveCommentEdits(context.Context, int64, int64, *string, []model.CommentEdit) error
 	SaveComments(context.Context, int64, model.Comments) error
 	ReadComments(context.Context, int64) (model.Comments, error)
 	CommentProgress(context.Context, []int64) (map[int64]model.CommentProgress, error)
 }
 
-type CommentNotificationStore interface {
+type CommentNotificationRepository interface {
 	CommentsNotificationDirectory(context.Context) (string, error)
 	CommentsNotificationSourcePath(context.Context, string) (string, error)
 }

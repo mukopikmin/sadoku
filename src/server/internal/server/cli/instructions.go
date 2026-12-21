@@ -9,13 +9,13 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
-type instructionStore interface {
-	usecase.NoteStore
-	usecase.GlobalInstructionStore
+type instructionRepository interface {
+	usecase.NoteRepository
+	usecase.GlobalInstructionRepository
 }
 
 // executeInstructionValue exposes a single text value without a resource ID.
-func executeInstructionValue(ctx context.Context, repo instructionStore, documentID int64, operation, input string, out io.Writer) error {
+func executeInstructionValue(ctx context.Context, repo instructionRepository, documentID int64, operation, input string, out io.Writer) error {
 	var notes []model.Note
 	var err error
 	if documentID == 0 {

@@ -34,7 +34,7 @@ func (s *Session) ListDocuments(ctx context.Context, includeCommentProgress bool
 			}
 			storageIDs[i] = storageID
 		}
-		progress, err := s.Stores.Comments.CommentProgress(ctx, storageIDs)
+		progress, err := s.Repositories.Comments.CommentProgress(ctx, storageIDs)
 		if err != nil {
 			return nil, err
 		}
@@ -44,7 +44,7 @@ func (s *Session) ListDocuments(ctx context.Context, includeCommentProgress bool
 		}
 	}
 	for i := range docs {
-		tags, err := s.Stores.Tags.Tags(ctx, docs[i].ID)
+		tags, err := s.Repositories.Tags.Tags(ctx, docs[i].ID)
 		if err != nil {
 			return nil, err
 		}
@@ -64,7 +64,7 @@ func (s *Session) UpdateDocumentTitle(ctx context.Context, id int64, titleInput 
 	if err != nil {
 		return model.Document{}, usecase.FromModelError(err)
 	}
-	if err = s.Stores.Documents.SetTitle(ctx, id, value); err != nil {
+	if err = s.Repositories.Documents.SetTitle(ctx, id, value); err != nil {
 		return model.Document{}, err
 	}
 	doc.DisplayTitle = value
@@ -73,7 +73,7 @@ func (s *Session) UpdateDocumentTitle(ctx context.Context, id int64, titleInput 
 			s.Documents[i] = doc
 		}
 	}
-	doc.Tags, err = s.Stores.Tags.Tags(ctx, id)
+	doc.Tags, err = s.Repositories.Tags.Tags(ctx, id)
 	return doc, err
 }
 
@@ -103,7 +103,7 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 	}
 	if os.IsNotExist(err) {
 		doc.Deleted = true
-		snapshot, _, e := s.Stores.Revisions.Snapshot(ctx, id)
+		snapshot, _, e := s.Repositories.Revisions.Snapshot(ctx, id)
 		if e != nil {
 			return DocumentPreview{}, e
 		}
@@ -119,7 +119,7 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 	if !doc.Deleted {
 		// A request may reach the document before the background queue does.
 		// Preserve the first successfully displayed content, as the old loader did.
-		if err = s.Stores.Revisions.InitializeSnapshot(ctx, id, markdown); err != nil {
+		if err = s.Repositories.Revisions.InitializeSnapshot(ctx, id, markdown); err != nil {
 			return DocumentPreview{}, err
 		}
 	}
@@ -129,7 +129,7 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 		return DocumentPreview{}, err
 	}
 	if storageID != 0 {
-		current, previous, err = s.Stores.Revisions.Snapshot(ctx, storageID)
+		current, previous, err = s.Repositories.Revisions.Snapshot(ctx, storageID)
 	}
 	if err != nil {
 		return DocumentPreview{}, err
@@ -137,7 +137,7 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 	if current != nil && *current != markdown {
 		previous = current
 	}
-	tags, err := s.Stores.Tags.Tags(ctx, id)
+	tags, err := s.Repositories.Tags.Tags(ctx, id)
 	if err != nil {
 		return DocumentPreview{}, err
 	}
@@ -158,7 +158,7 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 	doc.Tags = tags
 	result := DocumentPreview{Document: doc, FileURL: fileURL, Markdown: markdown, CanRestore: !remote && s.GitHub == nil}
 	if includeRevisionID {
-		revisionID, err := s.Stores.Revisions.CaptureRevision(ctx, id, markdown)
+		revisionID, err := s.Repositories.Revisions.CaptureRevision(ctx, id, markdown)
 		if err != nil {
 			return DocumentPreview{}, err
 		}
@@ -179,7 +179,7 @@ func (s *Session) ListDocumentRevisions(ctx context.Context, documentID int64) (
 	if _, err := s.Find(documentID); err != nil {
 		return nil, err
 	}
-	return s.Stores.Revisions.Revisions(ctx, documentID)
+	return s.Repositories.Revisions.Revisions(ctx, documentID)
 }
 
 func (s *Session) GetDocumentRevision(ctx context.Context, documentID, revisionID int64) (model.Revision, error) {
@@ -188,7 +188,7 @@ func (s *Session) GetDocumentRevision(ctx context.Context, documentID, revisionI
 	if _, err := s.Find(documentID); err != nil {
 		return model.Revision{}, err
 	}
-	return s.Stores.Revisions.Revision(ctx, documentID, revisionID)
+	return s.Repositories.Revisions.Revision(ctx, documentID, revisionID)
 }
 
 var invalidFilename = regexp.MustCompile(`[\\/\x00-\x1f<>:"|?*]`)
@@ -240,15 +240,15 @@ func (s *Session) CreateDocument(ctx context.Context, directory, filename, title
 	}
 	s.createdPaths[path] = struct{}{}
 
-	doc, err := s.Stores.Documents.Ensure(ctx, path)
+	doc, err := s.Repositories.Documents.Ensure(ctx, path)
 	if err != nil {
 		return model.Document{}, createdDocumentRegistrationFailure()
 	}
 	doc.DisplayTitle = title
-	if err = s.Stores.Documents.SetTitle(ctx, doc.ID, doc.DisplayTitle); err != nil {
+	if err = s.Repositories.Documents.SetTitle(ctx, doc.ID, doc.DisplayTitle); err != nil {
 		return model.Document{}, createdDocumentRegistrationFailure()
 	}
-	if err = s.Stores.Revisions.InitializeSnapshot(ctx, doc.ID, ""); err != nil {
+	if err = s.Repositories.Revisions.InitializeSnapshot(ctx, doc.ID, ""); err != nil {
 		return model.Document{}, createdDocumentRegistrationFailure()
 	}
 	rel, _ := filepath.Rel(s.Root, path)
@@ -290,7 +290,7 @@ func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID in
 	if remote || s.GitHub != nil {
 		return usecase.Fail("failed_precondition", "Only local files can be restored.")
 	}
-	revision, err := s.Stores.Revisions.Revision(ctx, doc.ID, revisionID)
+	revision, err := s.Repositories.Revisions.Revision(ctx, doc.ID, revisionID)
 	if err != nil {
 		return err
 	}
@@ -307,7 +307,7 @@ func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID in
 		return usecase.Fail("aborted", "The file has changed. Reload the document before restoring.")
 	}
 	if exists {
-		if err = s.Stores.Revisions.RecordRevision(ctx, doc.ID, decodeText(contents, false)); err != nil {
+		if err = s.Repositories.Revisions.RecordRevision(ctx, doc.ID, decodeText(contents, false)); err != nil {
 			return err
 		}
 	}
@@ -331,13 +331,13 @@ func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID in
 			s.Documents[i].Deleted = false
 		}
 	}
-	comments, err := s.Stores.Comments.ReadComments(ctx, doc.ID)
+	comments, err := s.Repositories.Comments.ReadComments(ctx, doc.ID)
 	if err != nil {
 		return err
 	}
 	comments = model.ResolveComments(comments, revision.Markdown)
-	if err = s.Stores.Comments.SaveComments(ctx, doc.ID, comments); err != nil {
+	if err = s.Repositories.Comments.SaveComments(ctx, doc.ID, comments); err != nil {
 		return err
 	}
-	return s.Stores.Revisions.RecordRevision(ctx, doc.ID, revision.Markdown)
+	return s.Repositories.Revisions.RecordRevision(ctx, doc.ID, revision.Markdown)
 }

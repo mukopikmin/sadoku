@@ -55,7 +55,7 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 	}
 	defer func() { _ = database.Close() }()
 	repo := &repository.Repository{DB: database, Path: path}
-	s, err := session.New(ctx, options.Source, session.NewStores(repo), settings)
+	s, err := session.New(ctx, options.Source, session.NewRepositories(repo), settings)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("Markdown file or directory not found: %s", source)

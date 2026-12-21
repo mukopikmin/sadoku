@@ -114,7 +114,7 @@ func TestServerStartsBeforeRemoteSnapshotFetchAndCancelsIt(t *testing.T) {
 }
 
 type gatedDirectoryRepository struct {
-	usecase.DocumentStore
+	usecase.DocumentRepository
 	statistics                                     func(context.Context, bool) (model.DatabaseStatistics, error)
 	registrationStarted, register, listed, publish chan struct{}
 	fail                                           error
@@ -138,7 +138,7 @@ func (r *gatedDirectoryRepository) EnsureMany(ctx context.Context, paths []strin
 	if r.fail != nil {
 		return nil, r.fail
 	}
-	return r.DocumentStore.EnsureMany(ctx, paths)
+	return r.DocumentRepository.EnsureMany(ctx, paths)
 }
 func (r *gatedDirectoryRepository) Documents(ctx context.Context) ([]model.Document, error) {
 	close(r.listed)
@@ -147,7 +147,7 @@ func (r *gatedDirectoryRepository) Documents(ctx context.Context) ([]model.Docum
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	return r.DocumentStore.Documents(ctx)
+	return r.DocumentRepository.Documents(ctx)
 }
 func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing.T) {
 	for _, outcome := range []string{"ready", "error", "cancelled"} {
@@ -172,17 +172,17 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 			t.Cleanup(func() { _ = database.Close() })
 			base := &repository.Repository{DB: database, Path: path}
 			repo := &gatedDirectoryRepository{
-				DocumentStore: base, statistics: base.Statistics,
+				DocumentRepository: base, statistics: base.Statistics,
 				registrationStarted: make(chan struct{}), register: make(chan struct{}),
 				listed: make(chan struct{}), publish: make(chan struct{}),
 			}
 			if outcome == "error" {
 				repo.fail = errors.New("registration failed")
 			}
-			stores := session.NewStores(base)
-			stores.Documents = repo
-			stores.Statistics = repo.Statistics
-			s, err := session.New(context.Background(), docs, stores, config.Defaults())
+			repositories := session.NewRepositories(base)
+			repositories.Documents = repo
+			repositories.Statistics = repo.Statistics
+			s, err := session.New(context.Background(), docs, repositories, config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}
