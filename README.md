@@ -42,6 +42,15 @@ compare snapshots or **Revisions** to browse history and restore a local file.
 `sadoku start` also accepts directories, Markdown URLs, and GitHub pull request
 URLs. Remote documents are read-only.
 
+Sadoku opens your browser at `127.0.0.1:3334` (or the next available port).
+Use `--no-open` to start without opening a browser, or `--port 4000` to choose
+the starting port. `--no-sync` disables automatic external updates. Use **Reload
+preview** in a document or **Reload document list** in the list to fetch updates
+manually. The server then runs until Ctrl+C. On Linux and macOS, installation
+and updates register [Tab completion](docs/cli-and-agents.md#shell-completion)
+for Bash and Zsh where the shell can discover it.
+Run `sadoku --help` for commands.
+
 Run `sadoku start --help` for preview options. See the [review guide](docs/review.md)
 for navigation and comment workflows. For terminal and agent workflows,
 see [CLI and coding agents](docs/cli-and-agents.md). For GitHub setup and how to

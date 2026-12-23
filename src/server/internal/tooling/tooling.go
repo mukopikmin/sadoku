@@ -125,7 +125,18 @@ func install(version string) error {
 	if err != nil {
 		return err
 	}
-	return installInto(filepath.Join(home, ".local", "bin"), version, func(version, output string) error { return build(version, output, nil) })
+	dir := filepath.Join(home, ".local", "bin")
+	if err := installInto(dir, version, func(version, output string) error { return build(version, output, nil) }); err != nil {
+		return err
+	}
+	completion := execute(filepath.Join(dir, "sadoku"), "completion", "install")
+	if completion.Stdout != "" {
+		fmt.Println(completion.Stdout)
+	}
+	if !completion.Success {
+		fmt.Fprintln(os.Stderr, "Could not install shell completion:", completion.Stderr)
+	}
+	return nil
 }
 
 func installInto(dir, version string, compile func(string, string) error) error {
