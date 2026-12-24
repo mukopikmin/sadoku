@@ -30,9 +30,13 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   to browse history and restore a local file. Remote documents are read-only.
 - Directory previews let you browse and create Markdown files. Use **Search
   documents** to filter by a title or a path relative to the preview root.
-  Search works alongside tag filters. Use **Reload document list** next to
-  **Documents** to detect files added, removed, or restored on disk. Discovery
-  limits can be changed in **Settings → Directory discovery**.
+  Search works alongside tag filters. Use **Save filter…** to name the current
+  search and tags, then choose a saved filter and select **Apply** to reuse it.
+  **Update…** saves the current search and tags to the selected preset.
+  **Reset filters** clears the current selection. Presets are available in
+  document lists that use the same Sadoku database. Use **Reload document list**
+  next to **Documents** to detect files added, removed, or restored on disk.
+  Discovery limits can be changed in **Settings → Directory discovery**.
 
 ## Markdown review features
 

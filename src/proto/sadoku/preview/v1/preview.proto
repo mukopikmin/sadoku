@@ -43,6 +43,9 @@ service PreviewService {
   rpc ExportCommentToGitHub(ExportCommentToGitHubRequest) returns (ExportCommentToGitHubResponse);
   rpc ApplySuggestion(ApplySuggestionRequest) returns (ApplySuggestionResponse);
   rpc ReloadDocuments(ReloadDocumentsRequest) returns (ReloadDocumentsResponse);
+  rpc ListDocumentFilters(ListDocumentFiltersRequest) returns (ListDocumentFiltersResponse);
+  rpc SaveDocumentFilter(SaveDocumentFilterRequest) returns (SaveDocumentFilterResponse);
+  rpc DeleteDocumentFilter(DeleteDocumentFilterRequest) returns (DeleteDocumentFilterResponse);
 }
 
 message GetSessionRequest {}
@@ -350,3 +353,22 @@ message CommentProgress {
 
 message ReloadDocumentsRequest {}
 message ReloadDocumentsResponse {}
+
+message DocumentFilter {
+  uint64 id = 1;
+  string name = 2;
+  repeated Tag tags = 3;
+  string query = 4;
+}
+
+message ListDocumentFiltersRequest {}
+message ListDocumentFiltersResponse { repeated DocumentFilter filters = 1; }
+message SaveDocumentFilterRequest {
+  optional uint64 id = 1;
+  string name = 2;
+  repeated uint64 tag_ids = 3;
+  string query = 4;
+}
+message SaveDocumentFilterResponse { uint64 id = 1; }
+message DeleteDocumentFilterRequest { uint64 id = 1; }
+message DeleteDocumentFilterResponse {}

@@ -23,5 +23,6 @@ export const tableLayoutsQueryKey = (
 export const instructionsQueryKey = (scope?: InstructionScope) =>
   ["instructions", scope] as const;
 export const tagsQueryKey = ["tags"] as const;
+export const documentFiltersQueryKey = ["document-filters"] as const;
 export const memoriesQueryKey = (documentId?: number) =>
   ["memories", documentId] as const;

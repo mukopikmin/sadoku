@@ -17,6 +17,8 @@ import (
 	"testing"
 )
 
+const expectedMigrationCount = 23
+
 func TestOpenContextHonorsCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -61,7 +63,7 @@ func TestOpenPreservesLiteralDatabasePaths(t *testing.T) {
 			}
 			defer func() { _ = database.Close() }()
 			var count int
-			if err = database.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM schema_migration").Scan(&count); err != nil || count != 22 {
+			if err = database.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM schema_migration").Scan(&count); err != nil || count != expectedMigrationCount {
 				t.Fatalf("reopened database migrations: %d, %v", count, err)
 			}
 		})
@@ -125,7 +127,7 @@ func TestOpenDatabaseWrittenByWasmDriver(t *testing.T) {
 		}
 		defer func() { _ = database.Close() }()
 		var count int
-		if err = database.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM schema_migration WHERE state='applied'").Scan(&count); err != nil || count != 22 {
+		if err = database.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM schema_migration WHERE state='applied'").Scan(&count); err != nil || count != expectedMigrationCount {
 			t.Fatalf("legacy migrations: %d, %v", count, err)
 		}
 		var sourceText, sourceHash string
@@ -173,7 +175,7 @@ func TestMigrationCompatibility(t *testing.T) {
 		t.Fatal(err)
 	}
 	var count int
-	if err = database.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM schema_migration WHERE state='applied'").Scan(&count); err != nil || count != 22 {
+	if err = database.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM schema_migration WHERE state='applied'").Scan(&count); err != nil || count != expectedMigrationCount {
 		t.Fatalf("migration count %d: %v", count, err)
 	}
 	_, err = database.ExecContext(t.Context(), "INSERT INTO comment_document(file_path,created_at,updated_at,title) VALUES('old.md',?,?,'Old title')", Now(), Now())
@@ -253,7 +255,7 @@ func TestFailedMigrationBatchRollsBackAndCanBeRetried(t *testing.T) {
 	if err = Migrate(database); err != nil {
 		t.Fatalf("retry after removing the conflict: %v", err)
 	}
-	if err = database.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM schema_migration WHERE state='applied'").Scan(&count); err != nil || count != 22 {
+	if err = database.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM schema_migration WHERE state='applied'").Scan(&count); err != nil || count != expectedMigrationCount {
 		t.Fatalf("retried migrations: %d, %v", count, err)
 	}
 }
@@ -328,7 +330,7 @@ func TestUpgradeLegacySnapshots(t *testing.T) {
 	}
 	defer func() { _ = database.Close() }()
 	// Recreate a pre-0012 database using the original, immutable statements.
-	for _, table := range []string{"document_sync", "document_sync_history", "markdown_table_column_width", "markdown_table_layout", "global_instruction", "comment_reply", "comment", "document_tag_link", "document_tag", "document_memory", "document_instruction", "comment_document", "document_revision", "schema_migration"} {
+	for _, table := range []string{"document_filter_tag", "document_filter", "document_sync", "document_sync_history", "markdown_table_column_width", "markdown_table_layout", "global_instruction", "comment_reply", "comment", "document_tag_link", "document_tag", "document_memory", "document_instruction", "comment_document", "document_revision", "schema_migration"} {
 		if _, err = database.ExecContext(t.Context(), "DROP TABLE "+table); err != nil {
 			t.Fatal(err)
 		}

@@ -92,5 +92,15 @@
       "CREATE INDEX idx_document_sync_history_document_time ON document_sync_history(document_id, synced_at DESC, id DESC)",
       "INSERT INTO document_sync_history(document_id, url, synced_at) SELECT document_id, url, synced_at FROM document_sync ORDER BY id"
     ]
+  },
+  {
+    "version": "0023",
+    "name": "document_filters",
+    "checksum": "sha256:a96dbbde4ca9a036d11caa2a2edf64f740f2d4b9ad7a313baf34133ab0df7901",
+    "statements": [
+      "CREATE TABLE document_filter (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, query TEXT NOT NULL)",
+      "CREATE TABLE document_filter_tag (filter_id INTEGER NOT NULL REFERENCES document_filter(id) ON DELETE CASCADE, tag_id INTEGER NOT NULL REFERENCES document_tag(id) ON DELETE CASCADE, PRIMARY KEY(filter_id, tag_id))",
+      "CREATE INDEX idx_document_filter_tag_tag ON document_filter_tag(tag_id)"
+    ]
   }
 ]

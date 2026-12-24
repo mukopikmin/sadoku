@@ -10,7 +10,9 @@ import {
 import { Plus } from "lucide-react";
 import { useRef } from "react";
 import type { DocumentSummary } from "../models/document";
+import { useDocumentFilters } from "../hooks/useDocumentFilters";
 import { useDocumentTree } from "../hooks/useDocumentTree";
+import { DocumentFilterPresets } from "./DocumentFilterPresets";
 import { DocumentTagFilter } from "./DocumentTagFilter";
 import { DocumentTreeView } from "./DocumentTreeView";
 
@@ -25,21 +27,24 @@ export const DocumentTree = ({
   onSelectDocument,
   onCreateDocument,
 }: DocumentTreeProps) => {
-  const tree = useDocumentTree(documents);
+  const presets = useDocumentFilters();
+  const tree = useDocumentTree(documents, presets.data);
   const searchInput = useRef<HTMLInputElement>(null);
   const {
     documentSearch,
     tags,
     selectedTags,
+    activeTagIds,
     matchingTags,
     filteredDocuments,
     rootNode,
     searchQuery,
     tagSearch,
+    unavailableTags,
   } = tree.state;
-  const hasFilters = searchQuery !== "" || selectedTags.length > 0;
-  const canReset =
-    documentSearch !== "" || tagSearch !== "" || selectedTags.length > 0;
+  const hasFilters =
+    searchQuery !== "" || selectedTags.length > 0 || unavailableTags;
+  const canReset = documentSearch !== "" || tagSearch !== "" || hasFilters;
   let emptyMessage = "No Markdown documents found.";
   if (documents.length > 0) {
     emptyMessage = searchQuery
@@ -49,7 +54,7 @@ export const DocumentTree = ({
 
   return (
     <VStack align="stretch" gap="3">
-      {documents.length > 0 && (
+      {(documents.length > 0 || canReset) && (
         <VStack
           as="form"
           align="stretch"
@@ -107,8 +112,21 @@ export const DocumentTree = ({
               </Button>
             )}
           </HStack>
+          {unavailableTags && (
+            <Text color="fg.muted" fontSize="sm">
+              The applied filter’s tags are no longer available.
+            </Text>
+          )}
         </VStack>
       )}
+      <DocumentFilterPresets
+        criteria={{ query: documentSearch.trim(), tagIds: activeTagIds }}
+        filters={presets.data ?? []}
+        loadError={presets.error?.message}
+        onApply={tree.applySavedFilter}
+        onRetry={() => void presets.refetch()}
+        pending={presets.isPending}
+      />
       <VStack
         align="stretch"
         borderColor="border.muted"
