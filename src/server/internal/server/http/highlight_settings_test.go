@@ -12,9 +12,9 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 )
 
-func TestOptionalAppearanceSettingsRoundTrip(t *testing.T) {
+func TestAppearanceSettingsRoundTrip(t *testing.T) {
 	type appearance struct {
-		highlightBoundaries, wideLayout, wideTables, inlineComments bool
+		highlightBoundaries, htmlComments, wideLayout, wideTables, inlineComments bool
 	}
 	for _, transport := range []string{"REST", "JSON", "Protobuf"} {
 		t.Run(transport, func(t *testing.T) {
@@ -28,14 +28,14 @@ func TestOptionalAppearanceSettingsRoundTrip(t *testing.T) {
 			check := func(want appearance) {
 				t.Helper()
 				stored, _, err := config.Read()
-				if got := (appearance{stored.ShowHighlightBoundaries, stored.WideLayout, stored.WideTables, stored.InlineComments}); err != nil || got != want {
+				if got := (appearance{stored.ShowHighlightBoundaries, stored.ShowHTMLComments, stored.WideLayout, stored.WideTables, stored.InlineComments}); err != nil || got != want {
 					t.Fatalf("stored appearance settings: got %+v, want %+v, error %v", got, want, err)
 				}
 				if transport == "REST" {
 					body := restRequest(ctx, t, server.URL, "GET", "/__sadoku/settings", "", "", 200)
 					var settings config.Settings
 					err := json.Unmarshal(body, &settings)
-					if got := (appearance{settings.ShowHighlightBoundaries, settings.WideLayout, settings.WideTables, settings.InlineComments}); err != nil || got != want {
+					if got := (appearance{settings.ShowHighlightBoundaries, settings.ShowHTMLComments, settings.WideLayout, settings.WideTables, settings.InlineComments}); err != nil || got != want {
 						t.Fatalf("REST settings: got %+v, want %+v, error %v", got, want, err)
 					}
 				} else {
@@ -43,28 +43,34 @@ func TestOptionalAppearanceSettingsRoundTrip(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					if got := (appearance{settings.Msg.GetShowHighlightBoundaries(), settings.Msg.GetWideLayout(), settings.Msg.GetWideTables(), settings.Msg.GetInlineComments()}); got != want {
+					if got := (appearance{settings.Msg.GetShowHighlightBoundaries(), settings.Msg.GetShowHtmlComments(), settings.Msg.GetWideLayout(), settings.Msg.GetWideTables(), settings.Msg.GetInlineComments()}); got != want {
 						t.Fatalf("RPC settings: got %+v, want %+v", got, want)
 					}
 				}
 			}
-			check(appearance{})
+			check(appearance{htmlComments: true})
 			for _, options := range []appearance{
 				{highlightBoundaries: true},
-				{wideLayout: true},
+				{htmlComments: true, wideLayout: true},
 				{wideTables: true},
 				{inlineComments: true},
 				{},
-				{highlightBoundaries: true, wideLayout: true, wideTables: true, inlineComments: true},
+				{highlightBoundaries: true, htmlComments: true, wideLayout: true, wideTables: true, inlineComments: true},
 			} {
 				if transport == "REST" {
-					body := fmt.Sprintf(`{"theme":"light","codeWrap":"scroll","fontScale":1,"maxDepth":2,"maxFiles":20,"excludedDirectories":[],"markdownExtensions":[".md"],"showHighlightBoundaries":%t,"wideLayout":%t,"wideTables":%t,"inlineComments":%t}`, options.highlightBoundaries, options.wideLayout, options.wideTables, options.inlineComments)
+					body := fmt.Sprintf(`{
+						"theme":"light", "codeWrap":"scroll", "fontScale":1, "maxDepth":2, "maxFiles":20,
+						"excludedDirectories":[], "markdownExtensions":[".md"],
+						"showHighlightBoundaries":%t, "showHtmlComments":%t,
+						"wideLayout":%t, "wideTables":%t, "inlineComments":%t
+					}`, options.highlightBoundaries, options.htmlComments, options.wideLayout, options.wideTables, options.inlineComments)
 					restRequest(ctx, t, server.URL, "PUT", "/__sadoku/settings", body, "application/json", 200)
 				} else {
 					_, err := client.UpdateSettings(ctx, connect.NewRequest(&pb.UpdateSettingsRequest{
 						Theme: "light", CodeWrap: "scroll", FontScale: 1, MaxDepth: 2, MaxFiles: 20,
 						MarkdownExtensions:      []string{".md"},
-						ShowHighlightBoundaries: &options.highlightBoundaries,
+						ShowHighlightBoundaries: options.highlightBoundaries,
+						ShowHtmlComments:        options.htmlComments,
 						WideLayout:              &options.wideLayout,
 						WideTables:              &options.wideTables,
 						InlineComments:          &options.inlineComments,
@@ -75,9 +81,10 @@ func TestOptionalAppearanceSettingsRoundTrip(t *testing.T) {
 				}
 				check(options)
 			}
-			// Older clients omit these settings and must preserve the saved values.
+			want := appearance{wideLayout: true, wideTables: true, inlineComments: true}
 			if transport == "REST" {
 				restRequest(ctx, t, server.URL, "PUT", "/__sadoku/settings", `{"theme":"dark","codeWrap":"wrap","fontScale":1,"maxDepth":2,"maxFiles":20}`, "application/json", 200)
+				want.highlightBoundaries, want.htmlComments = true, true
 			} else {
 				_, err := client.UpdateSettings(ctx, connect.NewRequest(&pb.UpdateSettingsRequest{
 					Theme: "dark", CodeWrap: "wrap", FontScale: 1, MaxDepth: 2, MaxFiles: 20, MarkdownExtensions: []string{".md"},
@@ -86,7 +93,7 @@ func TestOptionalAppearanceSettingsRoundTrip(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			check(appearance{highlightBoundaries: true, wideLayout: true, wideTables: true, inlineComments: true})
+			check(want)
 		})
 	}
 }

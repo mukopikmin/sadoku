@@ -19,6 +19,7 @@ export type RangeHighlightLayout = RangeHighlight &
 
 export const commentableBlockSelector = [
   ":scope > .commentable-block",
+  ":scope .commentable-block .commentable-block",
   ":scope > .comment-markdown-list .commentable-block",
   ":scope > .document-diff-addition > .commentable-block",
   ":scope > .document-diff-addition > .comment-markdown-list .commentable-block",
@@ -30,11 +31,17 @@ export const commentableBlockSelector = [
   ":scope > .document-diff-addition > .commentable-table .commentable-block",
 ].join(", ");
 
-export const getCommentableLines = (preview: Element): number[] =>
+export const getCommentableRanges = (preview: Element): CommentRange[] =>
   [...preview.querySelectorAll<HTMLElement>(commentableBlockSelector)]
-    .map((block) => Number(block.dataset.sourceLine))
-    .filter(Number.isFinite)
-    .sort((left, right) => left - right);
+    .map((block) => ({
+      startLine: Number(block.dataset.sourceLine),
+      endLine: Number(block.dataset.sourceEndLine ?? block.dataset.sourceLine),
+    }))
+    .filter(
+      ({ startLine, endLine }) =>
+        Number.isFinite(startLine) && Number.isFinite(endLine),
+    )
+    .sort((left, right) => left.startLine - right.startLine);
 
 export const measureRangeHighlightLayouts = (
   preview: HTMLElement,
@@ -68,7 +75,7 @@ export const measureRangeHighlightLayouts = (
         // Comments on blank or non-rendered source lines still highlight their anchor.
         const anchorLine =
           range.kind === "comment" && !blocks.some(overlaps)
-            ? getCommentAnchorLine(range, getCommentableLines(preview))
+            ? getCommentAnchorLine(range, getCommentableRanges(preview))
             : undefined;
         for (const block of blocks) {
           const content =
@@ -100,16 +107,23 @@ export const measureRangeHighlightLayouts = (
         }
         return groups.map((group) => ({ range, ...group }));
       }),
+    Array.from(
+      preview.querySelectorAll(".comment-thread"),
+      (thread) => thread.closest(".commentable-table tr") ?? thread,
+    ),
   );
 };
 
-const arraysEqual = <Value>(
-  left: readonly Value[],
-  right: readonly Value[],
-  isEqual: (left: Value, right: Value) => boolean,
+const rangesEqual = (
+  left: readonly CommentRange[],
+  right: readonly CommentRange[],
 ): boolean =>
   left.length === right.length &&
-  left.every((value, index) => isEqual(value, right[index]));
+  left.every(
+    (value, index) =>
+      value.startLine === right[index].startLine &&
+      value.endLine === right[index].endLine,
+  );
 
 export const useRangeHighlightLayouts = (
   previewRef: RefObject<HTMLElement | null>,
@@ -159,7 +173,7 @@ export const useRangeHighlightLayouts = (
   return useHighlightLayouts(
     previewRef,
     measure,
-    ".commentable-table",
+    ".commentable-table, .comment-thread",
     content,
   );
 };
@@ -167,7 +181,9 @@ export const useRangeHighlightLayouts = (
 export const useCommentableBlockLayout = (
   previewRef: RefObject<HTMLElement | null>,
 ) => {
-  const [commentableLines, setCommentableLines] = useState<number[]>([]);
+  const [commentableRanges, setCommentableRanges] = useState<CommentRange[]>(
+    [],
+  );
   const [deletedRanges, setDeletedRanges] = useState<CommentRange[]>([]);
 
   // Measure after every commit: Markdown DOM can change without changing the ref.
@@ -177,11 +193,9 @@ export const useCommentableBlockLayout = (
     const preview = previewRef.current;
     if (!preview) return;
 
-    const lines = getCommentableLines(preview);
-    setCommentableLines((current) =>
-      arraysEqual(current, lines, (left, right) => left === right)
-        ? current
-        : lines,
+    const lines = getCommentableRanges(preview);
+    setCommentableRanges((current) =>
+      rangesEqual(current, lines) ? current : lines,
     );
     const ranges = [
       ...preview.querySelectorAll<HTMLElement>(
@@ -192,16 +206,9 @@ export const useCommentableBlockLayout = (
       endLine: Number(block.dataset.previousSourceEndLine),
     }));
     setDeletedRanges((current) =>
-      arraysEqual(
-        current,
-        ranges,
-        (left, right) =>
-          left.startLine === right.startLine && left.endLine === right.endLine,
-      )
-        ? current
-        : ranges,
+      rangesEqual(current, ranges) ? current : ranges,
     );
   });
 
-  return { commentableLines, deletedRanges };
+  return { commentableRanges, deletedRanges };
 };

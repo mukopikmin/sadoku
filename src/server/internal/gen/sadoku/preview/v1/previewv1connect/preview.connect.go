@@ -146,6 +146,9 @@ const (
 	// PreviewServiceExportCommentToGitHubProcedure is the fully-qualified name of the PreviewService's
 	// ExportCommentToGitHub RPC.
 	PreviewServiceExportCommentToGitHubProcedure = "/sadoku.preview.v1.PreviewService/ExportCommentToGitHub"
+	// PreviewServiceApplySuggestionProcedure is the fully-qualified name of the PreviewService's
+	// ApplySuggestion RPC.
+	PreviewServiceApplySuggestionProcedure = "/sadoku.preview.v1.PreviewService/ApplySuggestion"
 	// PreviewServiceReloadDocumentsProcedure is the fully-qualified name of the PreviewService's
 	// ReloadDocuments RPC.
 	PreviewServiceReloadDocumentsProcedure = "/sadoku.preview.v1.PreviewService/ReloadDocuments"
@@ -194,6 +197,7 @@ type PreviewServiceClient interface {
 	UpdateReply(context.Context, *connect.Request[v1.UpdateReplyRequest]) (*connect.Response[v1.Comment], error)
 	DeleteReply(context.Context, *connect.Request[v1.DeleteReplyRequest]) (*connect.Response[v1.DeleteReplyResponse], error)
 	ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error)
+	ApplySuggestion(context.Context, *connect.Request[v1.ApplySuggestionRequest]) (*connect.Response[v1.ApplySuggestionResponse], error)
 	ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error)
 	ListDocumentSyncHistory(context.Context, *connect.Request[v1.ListDocumentSyncHistoryRequest]) (*connect.Response[v1.ListDocumentSyncHistoryResponse], error)
 }
@@ -437,6 +441,12 @@ func NewPreviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(previewServiceMethods.ByName("ExportCommentToGitHub")),
 			connect.WithClientOptions(opts...),
 		),
+		applySuggestion: connect.NewClient[v1.ApplySuggestionRequest, v1.ApplySuggestionResponse](
+			httpClient,
+			baseURL+PreviewServiceApplySuggestionProcedure,
+			connect.WithSchema(previewServiceMethods.ByName("ApplySuggestion")),
+			connect.WithClientOptions(opts...),
+		),
 		reloadDocuments: connect.NewClient[v1.ReloadDocumentsRequest, v1.ReloadDocumentsResponse](
 			httpClient,
 			baseURL+PreviewServiceReloadDocumentsProcedure,
@@ -492,6 +502,7 @@ type previewServiceClient struct {
 	updateReply             *connect.Client[v1.UpdateReplyRequest, v1.Comment]
 	deleteReply             *connect.Client[v1.DeleteReplyRequest, v1.DeleteReplyResponse]
 	exportCommentToGitHub   *connect.Client[v1.ExportCommentToGitHubRequest, v1.ExportCommentToGitHubResponse]
+	applySuggestion         *connect.Client[v1.ApplySuggestionRequest, v1.ApplySuggestionResponse]
 	reloadDocuments         *connect.Client[v1.ReloadDocumentsRequest, v1.ReloadDocumentsResponse]
 	listDocumentSyncHistory *connect.Client[v1.ListDocumentSyncHistoryRequest, v1.ListDocumentSyncHistoryResponse]
 }
@@ -686,6 +697,11 @@ func (c *previewServiceClient) ExportCommentToGitHub(ctx context.Context, req *c
 	return c.exportCommentToGitHub.CallUnary(ctx, req)
 }
 
+// ApplySuggestion calls sadoku.preview.v1.PreviewService.ApplySuggestion.
+func (c *previewServiceClient) ApplySuggestion(ctx context.Context, req *connect.Request[v1.ApplySuggestionRequest]) (*connect.Response[v1.ApplySuggestionResponse], error) {
+	return c.applySuggestion.CallUnary(ctx, req)
+}
+
 // ReloadDocuments calls sadoku.preview.v1.PreviewService.ReloadDocuments.
 func (c *previewServiceClient) ReloadDocuments(ctx context.Context, req *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error) {
 	return c.reloadDocuments.CallUnary(ctx, req)
@@ -736,6 +752,7 @@ type PreviewServiceHandler interface {
 	UpdateReply(context.Context, *connect.Request[v1.UpdateReplyRequest]) (*connect.Response[v1.Comment], error)
 	DeleteReply(context.Context, *connect.Request[v1.DeleteReplyRequest]) (*connect.Response[v1.DeleteReplyResponse], error)
 	ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error)
+	ApplySuggestion(context.Context, *connect.Request[v1.ApplySuggestionRequest]) (*connect.Response[v1.ApplySuggestionResponse], error)
 	ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error)
 	ListDocumentSyncHistory(context.Context, *connect.Request[v1.ListDocumentSyncHistoryRequest]) (*connect.Response[v1.ListDocumentSyncHistoryResponse], error)
 }
@@ -975,6 +992,12 @@ func NewPreviewServiceHandler(svc PreviewServiceHandler, opts ...connect.Handler
 		connect.WithSchema(previewServiceMethods.ByName("ExportCommentToGitHub")),
 		connect.WithHandlerOptions(opts...),
 	)
+	previewServiceApplySuggestionHandler := connect.NewUnaryHandler(
+		PreviewServiceApplySuggestionProcedure,
+		svc.ApplySuggestion,
+		connect.WithSchema(previewServiceMethods.ByName("ApplySuggestion")),
+		connect.WithHandlerOptions(opts...),
+	)
 	previewServiceReloadDocumentsHandler := connect.NewUnaryHandler(
 		PreviewServiceReloadDocumentsProcedure,
 		svc.ReloadDocuments,
@@ -1065,6 +1088,8 @@ func NewPreviewServiceHandler(svc PreviewServiceHandler, opts ...connect.Handler
 			previewServiceDeleteReplyHandler.ServeHTTP(w, r)
 		case PreviewServiceExportCommentToGitHubProcedure:
 			previewServiceExportCommentToGitHubHandler.ServeHTTP(w, r)
+		case PreviewServiceApplySuggestionProcedure:
+			previewServiceApplySuggestionHandler.ServeHTTP(w, r)
 		case PreviewServiceReloadDocumentsProcedure:
 			previewServiceReloadDocumentsHandler.ServeHTTP(w, r)
 		case PreviewServiceListDocumentSyncHistoryProcedure:
@@ -1228,6 +1253,10 @@ func (UnimplementedPreviewServiceHandler) DeleteReply(context.Context, *connect.
 
 func (UnimplementedPreviewServiceHandler) ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.ExportCommentToGitHub is not implemented"))
+}
+
+func (UnimplementedPreviewServiceHandler) ApplySuggestion(context.Context, *connect.Request[v1.ApplySuggestionRequest]) (*connect.Response[v1.ApplySuggestionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.ApplySuggestion is not implemented"))
 }
 
 func (UnimplementedPreviewServiceHandler) ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error) {

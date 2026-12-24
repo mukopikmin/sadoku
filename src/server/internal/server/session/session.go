@@ -276,6 +276,9 @@ func (s *Session) commentAccess(id int64) usecase.CommentAccess {
 			}
 			return markdown, err
 		},
+		MatchesRevision: func(ctx context.Context, revisionID int64, markdown string) (bool, error) {
+			return s.Repository.MatchesRevision(ctx, id, revisionID, markdown)
+		},
 		Save: func(ctx context.Context, comments model.Comments) error {
 			return s.saveComments(ctx, id, comments)
 		},

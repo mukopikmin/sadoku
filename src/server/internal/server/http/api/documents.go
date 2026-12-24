@@ -114,7 +114,11 @@ func (s *Service) GetDocument(ctx context.Context, req *connect.Request[pb.GetDo
 	if id > math.MaxInt64 {
 		return nil, invalidDocumentRPCID()
 	}
-	doc, err := s.Session.GetDocument(ctx, int64(id))
+	getDocument := s.Session.GetDocument
+	if req.Msg.IncludeRevisionId {
+		getDocument = s.Session.GetDocumentWithRevision
+	}
+	doc, err := getDocument(ctx, int64(id))
 	if err != nil {
 		return nil, rpcError(err)
 	}
@@ -122,10 +126,18 @@ func (s *Service) GetDocument(ctx context.Context, req *connect.Request[pb.GetDo
 	if err != nil {
 		return nil, err
 	}
+	var revisionID *uint64
+	if doc.RevisionID != 0 {
+		wireID, err := documentWireID(doc.RevisionID)
+		if err != nil {
+			return nil, err
+		}
+		revisionID = &wireID
+	}
 	return documentResponse(&pb.GetDocumentResponse{
 		FileUrl: doc.FileURL, Markdown: doc.Markdown, Title: doc.Title, Deleted: doc.Deleted,
 		Tags: tags, DisplayTitle: doc.DisplayTitle, GithubHeadSha: doc.GitHubHeadSHA,
-		PreviousMarkdown: doc.PreviousMarkdown, CanRestore: doc.CanRestore,
+		PreviousMarkdown: doc.PreviousMarkdown, CanRestore: doc.CanRestore, RevisionId: revisionID,
 	}), nil
 }
 

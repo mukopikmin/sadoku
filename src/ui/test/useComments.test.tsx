@@ -2,7 +2,11 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Comment } from "../models/comment";
-import { commentsQueryKey, documentsQueryKey } from "../hooks/previewQueryKeys";
+import {
+  commentsQueryKey,
+  documentsQueryKey,
+  previewDocumentQueryKey,
+} from "../hooks/previewQueryKeys";
 import { useCommentActions, useCommentsQuery } from "../hooks/useComments";
 import { createPreviewQueryClient } from "../queryClient";
 import { act, cleanup, renderHook, waitFor } from "./domTestUtils";
@@ -267,4 +271,63 @@ it("enables GitHub export only when preview and comments share a revision and ne
       }),
     }),
   );
+});
+
+it("submits the displayed revision and refreshes the preview and comments on conflict", async () => {
+  const queryClient = createPreviewQueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  const saved = { comments: [createComment()], filePath: "doc.md" };
+  queryClient.setQueryData(commentsQueryKey(42), saved);
+  queryClient.setQueryData(previewDocumentQueryKey(42), {
+    markdown: "Displayed",
+    revisionId: 21n,
+  });
+  let posted: unknown;
+  let previewRequest: unknown;
+  let commentsReloaded = false;
+  vi.stubGlobal(
+    "__sadokuConnectTestFetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/CreateComment")) {
+        posted = await new Request(input, init).json();
+        return Response.json(
+          { code: "aborted", message: "changed" },
+          { status: 409 },
+        );
+      }
+      if (String(input).endsWith("/ListComments")) {
+        commentsReloaded = true;
+        return Response.json(saved);
+      }
+      previewRequest = await new Request(input, init).json();
+      return Response.json({ markdown: "new", revisionId: "22" });
+    },
+  );
+  const { result } = renderHook(() => useCommentActions(42, 21n), {
+    wrapper,
+  });
+  await act(async () => {
+    await expect(result.current.onCreateComment(1, "Draft", 1)).rejects.toThrow(
+      "The document changed",
+    );
+  });
+  expect(posted).not.toHaveProperty("expectedMarkdown");
+  expect(posted).toMatchObject({
+    documentId: "42",
+    expectedRevisionId: "21",
+    startLine: 1,
+    endLine: 1,
+  });
+  await waitFor(() => {
+    expect(previewRequest).toMatchObject({ includeRevisionId: true });
+    expect(queryClient.getQueryData(previewDocumentQueryKey(42))).toMatchObject(
+      {
+        markdown: "new",
+        revisionId: 22n,
+      },
+    );
+    expect(commentsReloaded).toBe(true);
+  });
 });

@@ -14,6 +14,7 @@ export const documentRevisionQueryKey = (
   revisionId?: number,
 ) => ["document-revision", documentId, revisionId] as const;
 export const allCommentsQueryKey = ["comments"] as const;
+export const documentCommentsQueryKey = allCommentsQueryKey;
 export const commentsQueryKey = (documentId?: number) =>
   [...allCommentsQueryKey, documentId] as const;
 export const tableLayoutsQueryKey = (

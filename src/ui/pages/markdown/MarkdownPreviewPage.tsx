@@ -16,7 +16,7 @@ type MarkdownPreviewPageProps = Pick<
   | "theme"
   | "urlTransform"
   | "wideLayout"
-> & { documentId?: number };
+> & { documentId?: number; revisionId?: bigint };
 
 export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   documentId,
@@ -25,13 +25,14 @@ export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   documentPath,
   markdown,
   previousMarkdown,
+  revisionId,
   showHtmlComments,
   theme,
   urlTransform,
   wideLayout,
 }: MarkdownPreviewPageProps) {
   const commentsQuery = useCommentsQuery(documentId);
-  const actions = useCommentActions(documentId);
+  const actions = useCommentActions(documentId, revisionId);
   const tableLayouts = useTableLayouts(documentId, markdown, documentPath);
   if (!commentsQuery.data) return null;
 

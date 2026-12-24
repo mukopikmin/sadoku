@@ -27,6 +27,8 @@ type Repository interface {
 	DocumentSyncHistory(context.Context, int64, int64) ([]model.DocumentSyncEvent, int64, error)
 	Revision(context.Context, int64, int64) (model.Revision, error)
 	RecordRevision(context.Context, int64, string) error
+	CaptureRevision(context.Context, int64, string) (int64, error)
+	MatchesRevision(context.Context, int64, int64, string) (bool, error)
 	ReadTableLayouts(context.Context, int64) (model.TableLayoutState, error)
 	SaveTableLayouts(context.Context, int64, model.TableLayoutState) error
 	SaveTableColumnWidths(context.Context, int64, string, string, []float64) (model.TableLayout, error)
@@ -42,5 +44,5 @@ type Repository interface {
 	GlobalInstructions(context.Context) ([]model.Note, error)
 	SaveGlobalInstruction(context.Context, model.Note) (model.Note, error)
 	DeleteGlobalInstruction(context.Context, int64) error
-	Statistics(context.Context) (any, error)
+	Statistics(context.Context, bool) (model.DatabaseStatistics, error)
 }

@@ -273,3 +273,10 @@ sadoku sync update "$review_sync_id" --generation 1 \
   --source-hash "$review_fingerprint" --destination-hash "$review_fingerprint" >/dev/null
 sadoku sync add --document "$review_id" --url 'https://example.org/#sync-history' \
   --source-hash "$review_fingerprint" --destination-hash "$review_fingerprint" >/dev/null
+
+add_comment "$review" 'Paragraph before a diff code block.' \
+  'Try Apply suggestion to clarify what the diff example shows.
+
+```suggest
+The following diff shows a proposed change to the status value.
+```' --as-bot

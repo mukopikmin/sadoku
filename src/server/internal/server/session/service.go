@@ -49,11 +49,14 @@ type Input struct {
 	AsBot             bool                  `json:"-"`
 	RequestReview     bool                  `json:"-"`
 	HeadSHA           string                `json:"headSha"`
+	RevisionID        *ID                   `json:"expectedRevisionId"`
 	DisplayedMarkdown string                `json:"displayedMarkdown"`
 	Tables            []model.TablePosition `json:"tables"`
 	TableID           string                `json:"tableId"`
 	ColumnWidths      []float64             `json:"columnWidths"`
 	CreatedAt         string                `json:"createdAt"`
+	IncludeDetails    bool                  `json:"includeDetails"`
+	Replacement       *string               `json:"replacement"`
 	config.Settings
 }
 
@@ -70,7 +73,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "ListComments":
 		return s.listComments(ctx, int64(in.DocumentID))
 	case "GetStatistics":
-		return s.Repository.Statistics(ctx)
+		return s.Repository.Statistics(ctx, in.IncludeDetails)
 
 	case "GetSettings":
 		settings, _, err := config.Read()
@@ -160,6 +163,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	switch operation {
 	case "GetTableLayouts", "UpdateTableLayout":
 		return s.tableLayouts(ctx, operation, in)
+	case "ApplySuggestion":
+		return s.applySuggestion(ctx, doc, int64(in.CommentID), in.Replacement)
 	case "ReplaceDocumentTags":
 		if err := model.ValidateDocumentTagCount(len(in.Tags)); err != nil {
 			return nil, usecase.FromModelError(err)
@@ -210,7 +215,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "CreateComment", "UpdateComment", "DeleteComment", "SetCommentResolution", "CreateReply", "UpdateReply", "DeleteReply":
 		input := model.CommentInput{
 			CommentID: int64(in.CommentID), ReplyID: int64(in.ReplyID),
-			StartLine: in.StartLine, EndLine: in.EndLine, Body: in.Body,
+			StartLine: in.StartLine, EndLine: in.EndLine, Body: in.Body, ExpectedRevisionID: (*int64)(in.RevisionID),
 			Resolved: in.Resolved, AsBot: in.AsBot, RequestReview: in.RequestReview,
 		}
 		return s.commentAccess(id).Change(ctx, operation, input, db.Now)

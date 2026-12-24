@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  getCommentableLines,
+  getCommentableRanges,
   measureRangeHighlightLayouts,
   useCommentableBlockLayout,
   useRangeHighlightLayouts,
@@ -42,7 +42,7 @@ const LayoutHarness = ({
   hover?: { startLine: number; endLine: number };
 }) => {
   const previewRef = useRef<HTMLDivElement>(null);
-  const { commentableLines } = useCommentableBlockLayout(previewRef);
+  const { commentableRanges } = useCommentableBlockLayout(previewRef);
   const rangeHighlightLayouts = useRangeHighlightLayouts(
     previewRef,
     ranges,
@@ -52,7 +52,7 @@ const LayoutHarness = ({
   return (
     <div
       data-layouts={JSON.stringify(rangeHighlightLayouts)}
-      data-lines={commentableLines.join(",")}
+      data-lines={commentableRanges.map((block) => block.startLine).join(",")}
       data-testid="preview"
       ref={previewRef}
     >
@@ -61,7 +61,9 @@ const LayoutHarness = ({
         data-source-end-line="2"
         data-source-line="1"
       >
-        <div className="commentable-content" data-testid="first" />
+        <div className="commentable-content" data-testid="first">
+          <div className="comment-thread" data-testid="nested-thread" />
+        </div>
       </div>
       <div className="commentable-block" data-source-line="4">
         <div className="commentable-content" data-testid="second" />
@@ -114,7 +116,9 @@ describe("commentable block layout", () => {
         () => mockRect(140, 180);
       preview.querySelector(".comment-thread")!.getBoundingClientRect = () =>
         mockRect(180, 300);
-      expect(getCommentableLines(preview)).toEqual([1, 3, 4]);
+      expect(
+        getCommentableRanges(preview).map((block) => block.startLine),
+      ).toEqual([1, 3, 4]);
       expect(
         measureRangeHighlightLayouts(preview, [
           { startLine: 3, endLine: 3, kind: "selection" },
@@ -124,6 +128,66 @@ describe("commentable block layout", () => {
       ]);
     },
   );
+
+  it.each([false, true])(
+    "keeps an intervening comment thread outside the range highlight (table: %s)",
+    (table) => {
+      const preview = document.createElement("div");
+      preview.innerHTML = table
+        ? `<div class="commentable-table"><table><tbody>
+            <tr class="commentable-block commentable-content" data-source-line="1"><td>First</td></tr>
+            <tr class="commentable-block commentable-content" data-source-line="2"><td>Middle</td></tr>
+            <tr><td><div class="comment-thread">Comment on line 2</div></td></tr>
+            <tr class="commentable-block commentable-content" data-source-line="3"><td>Last</td></tr>
+          </tbody></table></div>`
+        : `<div class="commentable-block" data-source-line="1"><div class="commentable-content">First</div></div>
+          <div class="commentable-block" data-source-line="2"><div class="commentable-content">Middle</div>
+            <div class="comment-thread">Comment on line 2</div>
+          </div>
+          <div class="commentable-block" data-source-line="3"><div class="commentable-content">Last</div></div>`;
+      preview.getBoundingClientRect = () => mockRect(100, 400);
+      const [first, middle, last] = preview.querySelectorAll(
+        ".commentable-content",
+      );
+      first.getBoundingClientRect = () => mockRect(110, 130);
+      middle.getBoundingClientRect = () => mockRect(140, 160);
+      last.getBoundingClientRect = () => mockRect(260, 280);
+      const thread = preview.querySelector(".comment-thread")!;
+      thread.getBoundingClientRect = () => mockRect(180, 240);
+      const threadRow = thread.closest("tr");
+      if (threadRow) threadRow.getBoundingClientRect = () => mockRect(160, 250);
+
+      const range = { startLine: 1, endLine: 3, kind: "comment" as const };
+      expect(measureRangeHighlightLayouts(preview, [range])).toEqual([
+        { ...range, top: 10, bottom: 60 },
+        { ...range, top: 160, bottom: 180 },
+      ]);
+      const lastLine = { startLine: 3, endLine: 3, kind: "comment" as const };
+      expect(measureRangeHighlightLayouts(preview, [lastLine])).toEqual([
+        { ...lastLine, top: 160, bottom: 180 },
+      ]);
+    },
+  );
+
+  it("keeps a nested comment thread outside the enclosing content highlight", () => {
+    const preview = document.createElement("div");
+    preview.innerHTML = `<div class="commentable-block" data-source-line="1" data-source-end-line="3">
+      <div class="commentable-content"><blockquote>
+        First <div class="comment-thread">Nested comment</div> Last
+      </blockquote></div>
+    </div>`;
+    preview.getBoundingClientRect = () => mockRect(100, 400);
+    preview.querySelector(".commentable-content")!.getBoundingClientRect = () =>
+      mockRect(110, 280);
+    preview.querySelector(".comment-thread")!.getBoundingClientRect = () =>
+      mockRect(160, 250);
+
+    const range = { startLine: 1, endLine: 3, kind: "selection" as const };
+    expect(measureRangeHighlightLayouts(preview, [range])).toEqual([
+      { ...range, top: 10, bottom: 60 },
+      { ...range, top: 150, bottom: 180 },
+    ]);
+  });
 
   it.each(["hover", "comment", "selection"] as const)(
     "uses the full padded content bounds for %s, including indented diff blocks",
@@ -174,7 +238,9 @@ describe("commentable block layout", () => {
       <section><div class="commentable-block" data-source-line="1"></div></section>
     `;
 
-    expect(getCommentableLines(preview)).toEqual([3, 7]);
+    expect(
+      getCommentableRanges(preview).map((block) => block.startLine),
+    ).toEqual([3, 7]);
   });
 
   it.each(["comment", "selection"] as const)(
@@ -238,7 +304,9 @@ describe("commentable block layout", () => {
       );
       contents[0].getBoundingClientRect = () => mockRect(110, 140);
       contents[1].getBoundingClientRect = () => mockRect(300, 340);
-      expect(getCommentableLines(preview)).toEqual([1, 3]);
+      expect(
+        getCommentableRanges(preview).map((block) => block.startLine),
+      ).toEqual([1, 3]);
       expect(
         measureRangeHighlightLayouts(preview, [
           { startLine: 1, endLine: 3, kind },
@@ -290,6 +358,32 @@ describe("commentable block layout", () => {
 
     unmount();
     expect(resizeObservers[0].disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("updates the highlight when a nested thread resizes within fixed content bounds", () => {
+    const range = { startLine: 1, endLine: 2, kind: "selection" as const };
+    render(<LayoutHarness ranges={[range]} />);
+    const preview = screen.getByTestId("preview");
+    const thread = screen.getByTestId("nested-thread");
+    preview.getBoundingClientRect = () => mockRect(100, 400);
+    screen.getByTestId("first").getBoundingClientRect = () =>
+      mockRect(110, 210);
+    const observer = resizeObservers[0];
+    expect(observer.observe).toHaveBeenCalledWith(thread);
+
+    const resizeThread = (bottom: number) => {
+      thread.getBoundingClientRect = () => mockRect(140, bottom);
+      act(() => observer.callback([], observer as unknown as ResizeObserver));
+      return JSON.parse(preview.dataset.layouts ?? "[]");
+    };
+    expect(resizeThread(160)).toEqual([
+      { ...range, top: 10, bottom: 40 },
+      { ...range, top: 60, bottom: 110 },
+    ]);
+    expect(resizeThread(180)).toEqual([
+      { ...range, top: 10, bottom: 40 },
+      { ...range, top: 80, bottom: 110 },
+    ]);
   });
 
   it("extends only the table's highlight when the table grows past the text", () => {

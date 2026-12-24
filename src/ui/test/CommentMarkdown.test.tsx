@@ -1,9 +1,10 @@
-import { cleanup, render, screen, waitFor } from "./testUtils";
+import { cleanup, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CommentMarkdown } from "../components/comments/CommentMarkdown";
 import { CommentSourceMarkdown } from "../components/comments/CommentSourceMarkdown";
 import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
 import { initializeMermaid } from "../markdown/mermaid";
+import { SuggestionApplyContext } from "../markdown/SuggestionApplyAction";
 
 vi.mock("../markdown/mermaid", () => ({
   initializeMermaid: vi.fn(async () => {}),
@@ -27,6 +28,29 @@ const callbacks = {
 };
 
 describe("CommentMarkdown", () => {
+  it("offers a labeled icon to apply a suggestion when the comment has a source selection", async () => {
+    const diff = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-old\n+new";
+    const markdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`suggest\nnew\n\`\`\``;
+    const { rerender } = render(<CommentMarkdown>{markdown}</CommentMarkdown>);
+    expect(
+      screen.queryByRole("button", { name: "Apply suggestion" }),
+    ).toBeNull();
+
+    rerender(
+      <SuggestionApplyContext.Provider value={1}>
+        <CommentMarkdown sourceText="old" suggestionCommentId={2}>
+          {markdown}
+        </CommentMarkdown>
+      </SuggestionApplyContext.Provider>,
+    );
+    const apply = screen.getByRole("button", { name: "Apply suggestion" });
+    expect(apply.textContent).toBe("");
+    fireEvent.pointerMove(apply);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "Apply suggestion",
+    );
+  });
+
   it.each(["\n", "\r\n"])(
     "renders single %j newlines as line breaks",
     (newline) => {

@@ -63,6 +63,7 @@ export const CommentItem = ({
     runAction,
   } = useCommentActionState();
   const isDisabled = disabled || actionState.status === "pending";
+  const allowSuggestion = comment.state === "active";
 
   const content = (
     <>
@@ -132,7 +133,10 @@ export const CommentItem = ({
               />
             ) : (
               <Box pr="8">
-                <CommentMarkdown sourceText={comment.sourceText}>
+                <CommentMarkdown
+                  sourceText={comment.sourceText}
+                  suggestionCommentId={allowSuggestion ? comment.id : undefined}
+                >
                   {comment.body}
                 </CommentMarkdown>
               </Box>
@@ -156,6 +160,7 @@ export const CommentItem = ({
               <Stack gap="3">
                 {(comment.replies ?? []).map((reply) => (
                   <ReplyItem
+                    allowSuggestion={allowSuggestion}
                     commentId={comment.id}
                     disabled={isDisabled}
                     key={reply.id}

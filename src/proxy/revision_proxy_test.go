@@ -57,6 +57,15 @@ func serve(t *testing.T, handler http.Handler, method, path string, body io.Read
 	return w
 }
 
+func assertNoStore(t *testing.T, path string, headers http.Header) {
+	t.Helper()
+	for _, name := range []string{"Cache-Control", "CDN-Cache-Control"} {
+		if got := headers.Get(name); got != "no-store" {
+			t.Errorf("%q: %s = %q, want no-store", path, name, got)
+		}
+	}
+}
+
 func TestDynamicTagsPathsAndQuery(t *testing.T) {
 	for _, tag := range []string{"v1", "staging", "pr-42", "new-tag"} {
 		t.Run(tag, func(t *testing.T) {
@@ -107,15 +116,20 @@ func TestInvalidRevisionRoutes(t *testing.T) {
 		"v1%2Fstaging", "v1%5Cstaging", "v1%252Fstaging", "%0A", "user@evil.test", strings.Repeat("a", 64),
 	} {
 		t.Run(tag, func(t *testing.T) {
-			if got := serve(t, proxy, "GET", "/revisions/"+tag+"/", nil).Code; got != 400 {
-				t.Fatalf("status = %d", got)
+			path := "/revisions/" + tag + "/"
+			w := serve(t, proxy, "GET", path, nil)
+			if w.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d", w.Code)
 			}
+			assertNoStore(t, path, w.Header())
 		})
 	}
 	for _, path := range []string{"/", "/documents", "/revisions", "//evil.test/"} {
-		if got := serve(t, proxy, "GET", path, nil).Code; got != 404 {
-			t.Errorf("%q: status = %d", path, got)
+		w := serve(t, proxy, "GET", path, nil)
+		if w.Code != http.StatusNotFound {
+			t.Errorf("%q: status = %d", path, w.Code)
 		}
+		assertNoStore(t, path, w.Header())
 	}
 	for _, path := range []string{"../documents", "%2e%2e/documents", "a/./b", "a%2F..%2Fb", `a%5Cb`} {
 		if got := serve(t, proxy, "GET", "/revisions/v1/"+path, nil).Code; got != 400 {
@@ -179,13 +193,12 @@ func TestRejectsUnconfiguredHost(t *testing.T) {
 func TestCanonicalTagRoot(t *testing.T) {
 	proxy := newProxy(t, nil)
 	for _, query := range []string{"?x=1&next=%2F", "?", ""} {
-		w := serve(t, proxy, "POST", "/revisions/v1"+query, strings.NewReader("payload"))
+		path := "/revisions/v1" + query
+		w := serve(t, proxy, "POST", path, strings.NewReader("payload"))
 		if w.Code != 308 || w.Header().Get("Location") != publicOrigin+"/revisions/v1/"+query {
 			t.Fatalf("response = %d %q", w.Code, w.Header().Get("Location"))
 		}
-		if w.Header().Get("Cache-Control") != "no-store" {
-			t.Fatal("redirect must not be cached")
-		}
+		assertNoStore(t, path, w.Header())
 	}
 }
 

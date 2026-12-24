@@ -1,4 +1,12 @@
-import { Box, DataList, useBreakpointValue } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  DataList,
+  Stack,
+  Text,
+  Textarea,
+  useBreakpointValue,
+} from "@chakra-ui/react";
 import { type ReactNode, type RefObject } from "react";
 import type { UrlTransform } from "react-markdown";
 import type { CommentActions } from "../../api/commentActions";
@@ -80,6 +88,27 @@ export const MarkdownPreview = ({
         data-wide-review={(wideLayout && !inlineComments) || undefined}
         data-inline-comments={inlineComments || undefined}
       >
+        {preview.unplacedDraft && (
+          <Stack role="alert" gap="2">
+            <Text>
+              The selected text changed. Copy your draft and select the text
+              again.
+            </Text>
+            <Textarea
+              aria-label="Unplaced comment draft"
+              readOnly
+              value={preview.unplacedDraft}
+            />
+            <Button
+              alignSelf="start"
+              size="sm"
+              variant="outline"
+              onClick={preview.dismissDraft}
+            >
+              Dismiss draft
+            </Button>
+          </Stack>
+        )}
         <RawMarkdownDialog
           markdown={markdown}
           onOpenChange={(open) => {

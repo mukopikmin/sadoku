@@ -80,10 +80,14 @@ export const loadPreviewDocument = async (
   const document = await previewClient
     .getDocument({
       documentId: BigInt(documentId),
+      includeRevisionId: true,
     })
     .catch((error) => {
       throw new Error(`Failed to load Markdown: ${connectHttpStatus(error)}`);
     });
+  if (document.revisionId !== undefined && document.revisionId <= 0n) {
+    throw new Error("Invalid document revision ID.");
+  }
   return {
     ...document,
     previousMarkdown: parsePreviousMarkdown(document.previousMarkdown),

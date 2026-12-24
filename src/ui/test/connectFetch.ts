@@ -53,8 +53,8 @@ const route = (
           markdownExtensions: body.markdownExtensions,
           maxDepth: body.maxDepth,
           maxFiles: body.maxFiles,
-          showHighlightBoundaries: body.showHighlightBoundaries,
-          showHtmlComments: body.showHtmlComments,
+          showHighlightBoundaries: body.showHighlightBoundaries ?? false,
+          showHtmlComments: body.showHtmlComments ?? false,
           theme: body.theme,
           wideLayout: body.wideLayout,
           wideTables: body.wideTables,
@@ -223,6 +223,7 @@ const json = (method: string, body: unknown): RequestInit => ({
     method === "ListDocumentSyncHistory" ||
     method === "GetDocumentRevision" ||
     method === "RestoreDocumentRevision" ||
+    method === "ApplySuggestion" ||
     method === "GetTableLayouts" ||
     method === "UpdateTableLayout"
   ) {

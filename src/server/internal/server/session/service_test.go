@@ -250,6 +250,68 @@ func TestSlowMarkdownReadsAllowOtherRequests(t *testing.T) {
 	}
 }
 
+func TestCreateCommentChecksDisplayedRevisionAndRebasesExistingComments(t *testing.T) {
+	s, repo := snapshotSession(t, 2)
+	ctx := t.Context()
+	const original = "Intro\n\nTarget\n\nEnd"
+	source := original
+	s.ReadRemote = func(context.Context, string) (string, error) { return source, nil }
+	previewID := func(documentID int64) ID {
+		t.Helper()
+		preview, err := s.GetDocumentWithRevision(ctx, documentID)
+		if err != nil || preview.RevisionID <= 0 || preview.Markdown != source {
+			t.Fatalf("preview: %+v %v", preview, err)
+		}
+		return ID(preview.RevisionID)
+	}
+	displayed := previewID(1)
+	if repeated := previewID(1); repeated != displayed {
+		t.Fatalf("unchanged preview received a different ID: %d", repeated)
+	}
+	in := Input{DocumentID: 1, Body: "review", StartLine: 3, EndLine: 3, RevisionID: &displayed}
+	if _, err := s.Invoke(ctx, "CreateComment", in); err != nil {
+		t.Fatal(err)
+	}
+	source = "Target\n\nEnd"
+	requireConflict := func() {
+		t.Helper()
+		var failure *usecase.Failure
+		if _, err := s.Invoke(ctx, "CreateComment", in); !errors.As(err, &failure) || failure.Kind != "aborted" {
+			t.Fatalf("revision conflict: %v", err)
+		}
+	}
+	// The file can be edited without a preview request recording that edit.
+	requireConflict()
+	current := previewID(1)
+	if current == displayed || previewID(1) != current {
+		t.Fatalf("reloading the changed preview didn't return a stable new ID: %d", current)
+	}
+	requireConflict()
+	displayed = previewID(2)
+	requireConflict()
+	stored, err := repo.ReadComments(ctx, 1)
+	if err != nil || len(stored.Comments) != 1 || *stored.SourceSnapshot != original {
+		t.Fatalf("preview or rejected post advanced comment positions: %+v %v", stored, err)
+	}
+	displayed = current
+	if _, err := s.Invoke(ctx, "CreateComment", in); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if previewID(1) != current {
+			t.Fatal("saving comments created a duplicate revision")
+		}
+		result, err := s.Invoke(ctx, "ListComments", in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		comments := result.(model.Comments).Comments
+		if len(comments) != 2 || comments[0].StartLine != 1 || comments[0].OriginalStartLine != 3 || comments[1].StartLine != 3 {
+			t.Fatalf("rebased comments: %+v", comments)
+		}
+	}
+}
+
 func TestCreateCommentRebasesExistingAnchors(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "review.md")
 	if err := os.WriteFile(file, []byte("Heading\nOld body\n"), 0600); err != nil {
