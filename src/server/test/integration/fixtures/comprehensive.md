@@ -2,7 +2,7 @@
 
 Intro paragraph with **bold**, _italic_, ~~deleted~~, `inline code`,
 [an inline link](https://example.com "Example title"), a reference link to
-[the docs][docs], and an inline image ![status badge](image.png "Image title").
+[the docs][docs], and an inline image ![status badge](./images/status-badge.png "Image title").
 
 Second paragraph after inline media to verify paragraph spacing between rich
 inline content and the next block.
