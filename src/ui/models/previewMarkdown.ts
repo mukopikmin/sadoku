@@ -5,8 +5,7 @@ export type FrontMatterItem = {
   value: string;
 };
 
-export type ExtractedFrontMatter = {
-  bodyMarkdown: string;
+type FrontMatter = {
   endLine: number;
   items: FrontMatterItem[];
 };
@@ -19,7 +18,7 @@ const supportedAgentFileNames = new Set([
   "copilot-instructions.md",
 ]);
 
-export const isAgentInstructionDocument = (documentPath?: string): boolean => {
+const isAgentInstructionDocument = (documentPath?: string): boolean => {
   if (!documentPath) return false;
   const pathWithoutQuery = documentPath.split(/[?#]/, 1)[0];
   const fileName = pathWithoutQuery.split(/[\\/]/).at(-1);
@@ -32,7 +31,8 @@ const unquote = (value: string): string => {
   if ((quote !== '"' && quote !== "'") || value.at(-1) !== quote) return value;
   if (quote === "'") return value.slice(1, -1).replaceAll("''", "'");
   try {
-    return JSON.parse(value) as string;
+    const decoded: unknown = JSON.parse(value);
+    return typeof decoded === "string" ? decoded : value;
   } catch {
     return value;
   }
@@ -80,10 +80,10 @@ const parseItems = (lines: string[], closingIndex: number) => {
   return items;
 };
 
-export const extractAgentFrontMatter = (
+const extractAgentFrontMatter = (
   markdown: string,
   documentPath?: string,
-): ExtractedFrontMatter | undefined => {
+): { bodyMarkdown: string; frontMatter: FrontMatter } | undefined => {
   if (!isAgentInstructionDocument(documentPath)) return undefined;
   const lines = markdown.split(/\r?\n/);
   if (lines[0] !== "---") return undefined;
@@ -96,7 +96,12 @@ export const extractAgentFrontMatter = (
   const endLine = closingIndex + 1;
   return {
     bodyMarkdown: "\n".repeat(endLine) + lines.slice(endLine).join("\n"),
-    endLine,
-    items,
+    frontMatter: { endLine, items },
   };
 };
+
+export const parsePreviewMarkdown = (markdown: string, documentPath?: string) =>
+  extractAgentFrontMatter(markdown, documentPath) ?? {
+    bodyMarkdown: markdown,
+    frontMatter: undefined,
+  };

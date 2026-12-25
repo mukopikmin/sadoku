@@ -48,6 +48,8 @@ it("keeps at least one extension and clears field errors when correcting input",
     status: "invalid",
     message: "Add at least one extension.",
   });
+  act(() => result.current.changeExtensions([".MD", ".md"]));
+  expect(result.current.extensions.status).toBe("invalid");
   expect(change).not.toHaveBeenCalled();
   act(() => result.current.changeExtensions([".mdx"]));
   expect(result.current.extensions.status).toBe("valid");

@@ -1,4 +1,5 @@
 import {
+  chakra,
   createListCollection,
   Flex,
   IconButton,
@@ -7,8 +8,13 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useId } from "react";
-import type { CodeWrapMode, ThemeMode } from "../../models/theme";
-import { FONT_SCALES, getAdjacentFontScales } from "./settingsValidation";
+import {
+  getAdjacentFontScales,
+  maximumFontScale,
+  minimumFontScale,
+  type CodeWrapMode,
+  type ThemeMode,
+} from "../../models/theme";
 
 const themes = createListCollection<{ label: string; value: ThemeMode }>({
   items: [
@@ -58,14 +64,13 @@ export const AppearanceSettings = ({
   return (
     <>
       <Flex alignItems="center" justifyContent="space-between" gap="4">
-        <Text
-          as="label"
+        <chakra.label
           htmlFor="theme-mode"
           id="theme-mode-label"
           textStyle="label"
         >
           Theme
-        </Text>
+        </chakra.label>
         <Select.Root
           collection={themes}
           ids={{ trigger: "theme-mode" }}
@@ -113,7 +118,7 @@ export const AppearanceSettings = ({
         >
           <IconButton
             aria-label="Decrease text size"
-            disabled={fontScale <= FONT_SCALES[0]}
+            disabled={fontScale <= minimumFontScale}
             onClick={() => onFontScaleChange(decrease)}
             size="sm"
             variant="outline"
@@ -125,7 +130,7 @@ export const AppearanceSettings = ({
           </Text>
           <IconButton
             aria-label="Increase text size"
-            disabled={fontScale >= FONT_SCALES.at(-1)!}
+            disabled={fontScale >= maximumFontScale}
             onClick={() => onFontScaleChange(increase)}
             size="sm"
             variant="outline"
