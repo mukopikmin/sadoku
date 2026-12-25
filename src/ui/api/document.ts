@@ -1,6 +1,12 @@
 import type { DocumentSummary, PreviewDocument } from "../models/document";
 import { parseDocumentTag } from "./tags";
 import { connectHttpStatus, connectRawMessage, previewClient } from "./connect";
+import { previewPath } from "./basePath";
+
+export const documentImageUrl = (documentId: number, reference: string) => {
+  const query = new URLSearchParams({ path: reference });
+  return previewPath(`/__sadoku/documents/${documentId}/image?${query}`);
+};
 
 export const parseGitHubHeadSha = (value: unknown): string | undefined => {
   if (value === undefined) return undefined;

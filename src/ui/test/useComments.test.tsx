@@ -31,6 +31,29 @@ const createComment = (overrides: Partial<Comment> = {}): Comment => ({
 });
 
 describe("comment hooks", () => {
+  it("waits for a document ID before loading comments", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({ comments: [], filePath: "/tmp/example.md" }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = createPreviewQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const initialProps: { documentId?: number } = {};
+    const { result, rerender } = renderHook(
+      ({ documentId }) => useCommentsQuery(documentId),
+      { initialProps, wrapper },
+    );
+
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    rerender({ documentId: 42 });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("shares one comments request across query consumers", async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve(
