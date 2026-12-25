@@ -78,6 +78,7 @@ export const CommentableBlock = ({
     { base: true, md: false },
     { fallback: "md" },
   );
+  const actionGap = useBreakpointValue({ base: 8, lg: 16 }) ?? 8;
   const resize = useContext(TableResizeControllerContext);
   const composer = useCommentComposer({
     actions,
@@ -316,6 +317,7 @@ export const CommentableBlock = ({
       }}
       positioning={{
         placement: compact ? "top-start" : "left-start",
+        gutter: actionGap,
         strategy: "fixed",
         flip: compact ? true : ["top-start", "bottom-start"],
         slide: true,
