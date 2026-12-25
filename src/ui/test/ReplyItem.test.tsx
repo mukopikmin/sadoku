@@ -60,7 +60,7 @@ const openReplyMenu = async () => {
 };
 
 describe("ReplyItem", () => {
-  it("renders an accessible reply card with safe Markdown and bot badges", async () => {
+  it("renders an accessible reply card with safe Markdown and a review request from a bot", async () => {
     const { container } = render(
       <ReplyItemHarness
         reply={createCommentReply({
@@ -73,7 +73,11 @@ describe("ReplyItem", () => {
 
     const card = screen.getByRole("article", { name: "Reply" });
     expect(within(card).queryByText("Reply")).toBeNull();
-    expect(within(card).getByText("Bot")).not.toBeNull();
+    const bot = within(card).getByText("Bot");
+    expect(
+      bot.parentElement?.querySelector('svg[aria-hidden="true"]'),
+    ).not.toBeNull();
+    expect(card.querySelector("time")).toBeNull();
     expect(within(card).getByText("Review requested")).not.toBeNull();
     expect(
       within(card)
@@ -167,8 +171,10 @@ describe("ReplyItem", () => {
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith(5, 8));
   });
 
-  it("copies reply bodies and reports clipboard failures", async () => {
-    const writeText = vi.fn(async () => {});
+  it("reports clipboard failures without opening the editor and copies the reply on retry", async () => {
+    const writeText = vi
+      .fn(async () => {})
+      .mockRejectedValueOnce(new Error("Clipboard unavailable."));
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     render(
       <ReplyItemHarness
@@ -179,18 +185,21 @@ describe("ReplyItem", () => {
     expect(screen.queryByRole("button", { name: "Copy reply" })).toBeNull();
     await openReplyMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: "Copy reply" }));
-    await waitFor(() =>
-      expect(writeText).toHaveBeenCalledWith("**Reply** body."),
-    );
-    expect(await screen.findByText("Reply copied")).not.toBeNull();
-
-    writeText.mockRejectedValueOnce(new Error("Clipboard unavailable."));
-    await openReplyMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Copy reply" }));
     expect(await screen.findByText("Comment action failed")).not.toBeNull();
     expect(
       screen.getAllByText("Clipboard unavailable.").length,
     ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("textbox", { name: "Edit reply body" }),
+    ).toBeNull();
+
+    await openReplyMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy reply" }));
+    expect(await screen.findByText("Reply copied")).not.toBeNull();
+    expect(writeText.mock.calls).toEqual([
+      ["**Reply** body."],
+      ["**Reply** body."],
+    ]);
   });
 
   it("keeps the editor open and reports update failures", async () => {

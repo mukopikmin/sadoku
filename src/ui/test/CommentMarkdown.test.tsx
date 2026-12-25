@@ -1,9 +1,10 @@
-import { cleanup, render, screen, waitFor } from "./testUtils";
+import { cleanup, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CommentMarkdown } from "../components/comments/CommentMarkdown";
 import { CommentSourceMarkdown } from "../components/comments/CommentSourceMarkdown";
 import { MarkdownPreview } from "../pages/markdown/MarkdownPreview";
 import { initializeMermaid } from "../markdown/mermaid";
+import { SuggestionApplyContext } from "../markdown/SuggestionApplyAction";
 
 vi.mock("../markdown/mermaid", () => ({
   initializeMermaid: vi.fn(async () => {}),
@@ -27,6 +28,29 @@ const callbacks = {
 };
 
 describe("CommentMarkdown", () => {
+  it("offers a labeled icon to apply a suggestion when the comment has a source selection", async () => {
+    const diff = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-old\n+new";
+    const markdown = `\`\`\`diff\n${diff}\n\`\`\`\n\n\`\`\`suggest\nnew\n\`\`\``;
+    const { rerender } = render(<CommentMarkdown>{markdown}</CommentMarkdown>);
+    expect(
+      screen.queryByRole("button", { name: "Apply suggestion" }),
+    ).toBeNull();
+
+    rerender(
+      <SuggestionApplyContext.Provider value={1}>
+        <CommentMarkdown sourceText="old" suggestionCommentId={2}>
+          {markdown}
+        </CommentMarkdown>
+      </SuggestionApplyContext.Provider>,
+    );
+    const apply = screen.getByRole("button", { name: "Apply suggestion" });
+    expect(apply.textContent).toBe("");
+    fireEvent.pointerMove(apply);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "Apply suggestion",
+    );
+  });
+
   it.each(["\n", "\r\n"])(
     "renders single %j newlines as line breaks",
     (newline) => {
@@ -104,9 +128,9 @@ describe("CommentMarkdown", () => {
     render(
       <>
         <div data-testid="suggested-diff">
-          <CommentMarkdown sourceText={"Original\nUnchanged"}>
+          <CommentMarkdown sourceText={"設定 = 旧\n  共通: value"}>
             {
-              "Please revise this.\n\n```suggest\n<script>edited</script>\nUnchanged\n```\n\nThanks."
+              "Please revise this.\n\n```suggest\n<script>edited</script>\n  共通: value\n```\n\nThanks."
             }
           </CommentMarkdown>
         </div>
@@ -115,7 +139,9 @@ describe("CommentMarkdown", () => {
         </div>
         <div data-testid="ordinary-diff">
           <CommentMarkdown>
-            {"```diff\n-Original\n+<script>edited</script>\n Unchanged\n```"}
+            {
+              "```diff\n-設定 = 旧\n+<script>edited</script>\n   共通: value\n```"
+            }
           </CommentMarkdown>
         </div>
       </>,
@@ -136,11 +162,20 @@ describe("CommentMarkdown", () => {
     ).toBe("Diff");
     expect(suggestion.querySelector("code.language-diff")).not.toBeNull();
     expect(ordinary.querySelector("code.language-diff")).not.toBeNull();
-    await waitFor(() => {
-      expect(
-        suggestion.querySelector("code.language-diff span[style]"),
-      ).not.toBeNull();
-    });
+    for (const block of [suggestion, ordinary]) {
+      await waitFor(() => {
+        expect(
+          block.querySelector('[data-diff-line="deletion"]')?.textContent,
+        ).toBe("-設定 = 旧");
+        expect(
+          block.querySelector('[data-diff-line="addition"]')?.textContent,
+        ).toBe("+<script>edited</script>");
+      });
+      expect(block.querySelector("code.language-diff")?.textContent).toBe(
+        "-設定 = 旧\n+<script>edited</script>\n   共通: value",
+      );
+      expect(block.querySelectorAll("[data-diff-line]")).toHaveLength(2);
+    }
     expect(suggestion.querySelector("script")).toBeNull();
     expect(screen.getByText("Please revise this.")).not.toBeNull();
     expect(screen.getByText("Thanks.")).not.toBeNull();

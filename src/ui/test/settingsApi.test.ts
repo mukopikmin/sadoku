@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { create } from "@bufbuild/protobuf";
+import { create, fromJson } from "@bufbuild/protobuf";
 import { loadSettings, saveSettings } from "../api/settings";
 import { previewClient } from "../api/connect";
 import { SettingsSchema } from "../gen/sadoku/preview/v1/preview_pb";
@@ -18,15 +18,17 @@ const settings = {
 };
 
 describe("settings API", () => {
-  it.each([undefined, true, false])(
-    "converts highlight boundary visibility %s with a disabled default",
-    async (showHighlightBoundaries) => {
+  it.each([
+    [{}, false],
+    [{ showHighlightBoundaries: true }, true],
+    [{ showHighlightBoundaries: false }, false],
+  ] as const)(
+    "decodes highlight boundary visibility %j as %s",
+    async (visibility, expected) => {
       vi.mocked(previewClient.getSettings).mockResolvedValue(
-        create(SettingsSchema, { ...settings, showHighlightBoundaries }),
+        fromJson(SettingsSchema, { ...settings, ...visibility }),
       );
-      expect((await loadSettings()).showHighlightBoundaries).toBe(
-        showHighlightBoundaries ?? false,
-      );
+      expect((await loadSettings()).showHighlightBoundaries).toBe(expected);
     },
   );
 

@@ -59,7 +59,7 @@ func (*GetSessionRequest) Descriptor() ([]byte, []int) {
 
 type GetSessionResponse struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
-	PullRequest        *PullRequest           `protobuf:"bytes,1,opt,name=pull_request,json=pullRequest,proto3,oneof" json:"pull_request,omitempty"`
+	PullRequest        *PullRequest           `protobuf:"bytes,1,opt,name=pull_request,json=pullRequest,proto3" json:"pull_request,omitempty"`
 	CanCreateDocuments bool                   `protobuf:"varint,2,opt,name=can_create_documents,json=canCreateDocuments,proto3" json:"can_create_documents,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -178,9 +178,10 @@ func (x *PullRequest) GetUrl() string {
 }
 
 type GetStatisticsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IncludeDetails bool                   `protobuf:"varint,1,opt,name=include_details,json=includeDetails,proto3" json:"include_details,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetStatisticsRequest) Reset() {
@@ -213,11 +214,19 @@ func (*GetStatisticsRequest) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{3}
 }
 
+func (x *GetStatisticsRequest) GetIncludeDetails() bool {
+	if x != nil {
+		return x.IncludeDetails
+	}
+	return false
+}
+
 type GetStatisticsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CommentCount  *CommentCount          `protobuf:"bytes,1,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
-	DatabaseSize  uint64                 `protobuf:"varint,2,opt,name=database_size,json=databaseSize,proto3" json:"database_size,omitempty"`
-	DocumentCount uint64                 `protobuf:"varint,3,opt,name=document_count,json=documentCount,proto3" json:"document_count,omitempty"`
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	CommentCount  *CommentCount              `protobuf:"bytes,1,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
+	DatabaseSize  *uint64                    `protobuf:"varint,2,opt,name=database_size,json=databaseSize,proto3,oneof" json:"database_size,omitempty"`
+	DocumentCount uint64                     `protobuf:"varint,3,opt,name=document_count,json=documentCount,proto3" json:"document_count,omitempty"`
+	Details       *DatabaseStatisticsDetails `protobuf:"bytes,4,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -260,8 +269,8 @@ func (x *GetStatisticsResponse) GetCommentCount() *CommentCount {
 }
 
 func (x *GetStatisticsResponse) GetDatabaseSize() uint64 {
-	if x != nil {
-		return x.DatabaseSize
+	if x != nil && x.DatabaseSize != nil {
+		return *x.DatabaseSize
 	}
 	return 0
 }
@@ -269,6 +278,89 @@ func (x *GetStatisticsResponse) GetDatabaseSize() uint64 {
 func (x *GetStatisticsResponse) GetDocumentCount() uint64 {
 	if x != nil {
 		return x.DocumentCount
+	}
+	return 0
+}
+
+func (x *GetStatisticsResponse) GetDetails() *DatabaseStatisticsDetails {
+	if x != nil {
+		return x.Details
+	}
+	return nil
+}
+
+type DatabaseStatisticsDetails struct {
+	state                               protoimpl.MessageState `protogen:"open.v1"`
+	ResolvedThreadCount                 uint64                 `protobuf:"varint,1,opt,name=resolved_thread_count,json=resolvedThreadCount,proto3" json:"resolved_thread_count,omitempty"`
+	ReplyCount                          *CommentCount          `protobuf:"bytes,3,opt,name=reply_count,json=replyCount,proto3" json:"reply_count,omitempty"`
+	RevisionCount                       uint64                 `protobuf:"varint,4,opt,name=revision_count,json=revisionCount,proto3" json:"revision_count,omitempty"`
+	DocumentsWithCommentsCount          uint64                 `protobuf:"varint,17,opt,name=documents_with_comments_count,json=documentsWithCommentsCount,proto3" json:"documents_with_comments_count,omitempty"`
+	DocumentsWithUnresolvedThreadsCount uint64                 `protobuf:"varint,18,opt,name=documents_with_unresolved_threads_count,json=documentsWithUnresolvedThreadsCount,proto3" json:"documents_with_unresolved_threads_count,omitempty"`
+	unknownFields                       protoimpl.UnknownFields
+	sizeCache                           protoimpl.SizeCache
+}
+
+func (x *DatabaseStatisticsDetails) Reset() {
+	*x = DatabaseStatisticsDetails{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DatabaseStatisticsDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DatabaseStatisticsDetails) ProtoMessage() {}
+
+func (x *DatabaseStatisticsDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DatabaseStatisticsDetails.ProtoReflect.Descriptor instead.
+func (*DatabaseStatisticsDetails) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DatabaseStatisticsDetails) GetResolvedThreadCount() uint64 {
+	if x != nil {
+		return x.ResolvedThreadCount
+	}
+	return 0
+}
+
+func (x *DatabaseStatisticsDetails) GetReplyCount() *CommentCount {
+	if x != nil {
+		return x.ReplyCount
+	}
+	return nil
+}
+
+func (x *DatabaseStatisticsDetails) GetRevisionCount() uint64 {
+	if x != nil {
+		return x.RevisionCount
+	}
+	return 0
+}
+
+func (x *DatabaseStatisticsDetails) GetDocumentsWithCommentsCount() uint64 {
+	if x != nil {
+		return x.DocumentsWithCommentsCount
+	}
+	return 0
+}
+
+func (x *DatabaseStatisticsDetails) GetDocumentsWithUnresolvedThreadsCount() uint64 {
+	if x != nil {
+		return x.DocumentsWithUnresolvedThreadsCount
 	}
 	return 0
 }
@@ -283,7 +375,7 @@ type CommentCount struct {
 
 func (x *CommentCount) Reset() {
 	*x = CommentCount{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[5]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -295,7 +387,7 @@ func (x *CommentCount) String() string {
 func (*CommentCount) ProtoMessage() {}
 
 func (x *CommentCount) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[5]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -308,7 +400,7 @@ func (x *CommentCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentCount.ProtoReflect.Descriptor instead.
 func (*CommentCount) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{5}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CommentCount) GetBot() uint64 {
@@ -336,7 +428,7 @@ type Tag struct {
 
 func (x *Tag) Reset() {
 	*x = Tag{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[6]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -348,7 +440,7 @@ func (x *Tag) String() string {
 func (*Tag) ProtoMessage() {}
 
 func (x *Tag) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[6]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -361,7 +453,7 @@ func (x *Tag) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tag.ProtoReflect.Descriptor instead.
 func (*Tag) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{6}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Tag) GetId() uint64 {
@@ -399,7 +491,7 @@ type TagSummary struct {
 
 func (x *TagSummary) Reset() {
 	*x = TagSummary{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[7]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -411,7 +503,7 @@ func (x *TagSummary) String() string {
 func (*TagSummary) ProtoMessage() {}
 
 func (x *TagSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[7]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -424,7 +516,7 @@ func (x *TagSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TagSummary.ProtoReflect.Descriptor instead.
 func (*TagSummary) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{7}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *TagSummary) GetId() uint64 {
@@ -470,14 +562,15 @@ func (x *TagSummary) GetUpdatedAt() string {
 }
 
 type ListDocumentsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	IncludeCommentProgress bool                   `protobuf:"varint,1,opt,name=include_comment_progress,json=includeCommentProgress,proto3" json:"include_comment_progress,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *ListDocumentsRequest) Reset() {
 	*x = ListDocumentsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[8]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -489,7 +582,7 @@ func (x *ListDocumentsRequest) String() string {
 func (*ListDocumentsRequest) ProtoMessage() {}
 
 func (x *ListDocumentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[8]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -502,7 +595,14 @@ func (x *ListDocumentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDocumentsRequest.ProtoReflect.Descriptor instead.
 func (*ListDocumentsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{8}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListDocumentsRequest) GetIncludeCommentProgress() bool {
+	if x != nil {
+		return x.IncludeCommentProgress
+	}
+	return false
 }
 
 type ListDocumentsResponse struct {
@@ -514,7 +614,7 @@ type ListDocumentsResponse struct {
 
 func (x *ListDocumentsResponse) Reset() {
 	*x = ListDocumentsResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[9]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -526,7 +626,7 @@ func (x *ListDocumentsResponse) String() string {
 func (*ListDocumentsResponse) ProtoMessage() {}
 
 func (x *ListDocumentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[9]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -539,7 +639,7 @@ func (x *ListDocumentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDocumentsResponse.ProtoReflect.Descriptor instead.
 func (*ListDocumentsResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{9}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListDocumentsResponse) GetDocuments() []*DocumentSummary {
@@ -560,7 +660,7 @@ type CreateDocumentRequest struct {
 
 func (x *CreateDocumentRequest) Reset() {
 	*x = CreateDocumentRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[10]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -572,7 +672,7 @@ func (x *CreateDocumentRequest) String() string {
 func (*CreateDocumentRequest) ProtoMessage() {}
 
 func (x *CreateDocumentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[10]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -585,7 +685,7 @@ func (x *CreateDocumentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDocumentRequest.ProtoReflect.Descriptor instead.
 func (*CreateDocumentRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{10}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CreateDocumentRequest) GetDirectory() string {
@@ -610,20 +710,21 @@ func (x *CreateDocumentRequest) GetTitle() string {
 }
 
 type DocumentSummary struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	RelativePath  string                 `protobuf:"bytes,2,opt,name=relative_path,json=relativePath,proto3" json:"relative_path,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	Deleted       bool                   `protobuf:"varint,4,opt,name=deleted,proto3" json:"deleted,omitempty"`
-	Tags          []*Tag                 `protobuf:"bytes,5,rep,name=tags,proto3" json:"tags,omitempty"`
-	DisplayTitle  *string                `protobuf:"bytes,7,opt,name=display_title,json=displayTitle,proto3,oneof" json:"display_title,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	RelativePath    string                 `protobuf:"bytes,2,opt,name=relative_path,json=relativePath,proto3" json:"relative_path,omitempty"`
+	Title           string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Deleted         bool                   `protobuf:"varint,4,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	Tags            []*Tag                 `protobuf:"bytes,5,rep,name=tags,proto3" json:"tags,omitempty"`
+	DisplayTitle    *string                `protobuf:"bytes,7,opt,name=display_title,json=displayTitle,proto3,oneof" json:"display_title,omitempty"`
+	CommentProgress *CommentProgress       `protobuf:"bytes,8,opt,name=comment_progress,json=commentProgress,proto3" json:"comment_progress,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *DocumentSummary) Reset() {
 	*x = DocumentSummary{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[11]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -635,7 +736,7 @@ func (x *DocumentSummary) String() string {
 func (*DocumentSummary) ProtoMessage() {}
 
 func (x *DocumentSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[11]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -648,7 +749,7 @@ func (x *DocumentSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentSummary.ProtoReflect.Descriptor instead.
 func (*DocumentSummary) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{11}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DocumentSummary) GetId() uint64 {
@@ -693,6 +794,13 @@ func (x *DocumentSummary) GetDisplayTitle() string {
 	return ""
 }
 
+func (x *DocumentSummary) GetCommentProgress() *CommentProgress {
+	if x != nil {
+		return x.CommentProgress
+	}
+	return nil
+}
+
 type UpdateDocumentTitleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
@@ -703,7 +811,7 @@ type UpdateDocumentTitleRequest struct {
 
 func (x *UpdateDocumentTitleRequest) Reset() {
 	*x = UpdateDocumentTitleRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[12]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -715,7 +823,7 @@ func (x *UpdateDocumentTitleRequest) String() string {
 func (*UpdateDocumentTitleRequest) ProtoMessage() {}
 
 func (x *UpdateDocumentTitleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[12]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -728,7 +836,7 @@ func (x *UpdateDocumentTitleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDocumentTitleRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDocumentTitleRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{12}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UpdateDocumentTitleRequest) GetDocumentId() uint64 {
@@ -746,15 +854,16 @@ func (x *UpdateDocumentTitleRequest) GetTitle() string {
 }
 
 type GetDocumentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	DocumentId        uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	IncludeRevisionId bool                   `protobuf:"varint,2,opt,name=include_revision_id,json=includeRevisionId,proto3" json:"include_revision_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetDocumentRequest) Reset() {
 	*x = GetDocumentRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[13]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -766,7 +875,7 @@ func (x *GetDocumentRequest) String() string {
 func (*GetDocumentRequest) ProtoMessage() {}
 
 func (x *GetDocumentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[13]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -779,7 +888,7 @@ func (x *GetDocumentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDocumentRequest.ProtoReflect.Descriptor instead.
 func (*GetDocumentRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{13}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetDocumentRequest) GetDocumentId() uint64 {
@@ -787,6 +896,13 @@ func (x *GetDocumentRequest) GetDocumentId() uint64 {
 		return x.DocumentId
 	}
 	return 0
+}
+
+func (x *GetDocumentRequest) GetIncludeRevisionId() bool {
+	if x != nil {
+		return x.IncludeRevisionId
+	}
+	return false
 }
 
 type TablePosition struct {
@@ -800,7 +916,7 @@ type TablePosition struct {
 
 func (x *TablePosition) Reset() {
 	*x = TablePosition{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[14]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -812,7 +928,7 @@ func (x *TablePosition) String() string {
 func (*TablePosition) ProtoMessage() {}
 
 func (x *TablePosition) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[14]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -825,7 +941,7 @@ func (x *TablePosition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TablePosition.ProtoReflect.Descriptor instead.
 func (*TablePosition) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{14}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *TablePosition) GetStartLine() uint32 {
@@ -862,7 +978,7 @@ type TableLayout struct {
 
 func (x *TableLayout) Reset() {
 	*x = TableLayout{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[15]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -874,7 +990,7 @@ func (x *TableLayout) String() string {
 func (*TableLayout) ProtoMessage() {}
 
 func (x *TableLayout) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[15]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -887,7 +1003,7 @@ func (x *TableLayout) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TableLayout.ProtoReflect.Descriptor instead.
 func (*TableLayout) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{15}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *TableLayout) GetId() string {
@@ -936,7 +1052,7 @@ type GetTableLayoutsRequest struct {
 
 func (x *GetTableLayoutsRequest) Reset() {
 	*x = GetTableLayoutsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[16]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -948,7 +1064,7 @@ func (x *GetTableLayoutsRequest) String() string {
 func (*GetTableLayoutsRequest) ProtoMessage() {}
 
 func (x *GetTableLayoutsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[16]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -961,7 +1077,7 @@ func (x *GetTableLayoutsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTableLayoutsRequest.ProtoReflect.Descriptor instead.
 func (*GetTableLayoutsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{16}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetTableLayoutsRequest) GetDocumentId() uint64 {
@@ -994,7 +1110,7 @@ type GetTableLayoutsResponse struct {
 
 func (x *GetTableLayoutsResponse) Reset() {
 	*x = GetTableLayoutsResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[17]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1006,7 +1122,7 @@ func (x *GetTableLayoutsResponse) String() string {
 func (*GetTableLayoutsResponse) ProtoMessage() {}
 
 func (x *GetTableLayoutsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[17]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1019,7 +1135,7 @@ func (x *GetTableLayoutsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTableLayoutsResponse.ProtoReflect.Descriptor instead.
 func (*GetTableLayoutsResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{17}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetTableLayoutsResponse) GetTables() []*TableLayout {
@@ -1041,7 +1157,7 @@ type UpdateTableLayoutRequest struct {
 
 func (x *UpdateTableLayoutRequest) Reset() {
 	*x = UpdateTableLayoutRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[18]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1053,7 +1169,7 @@ func (x *UpdateTableLayoutRequest) String() string {
 func (*UpdateTableLayoutRequest) ProtoMessage() {}
 
 func (x *UpdateTableLayoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[18]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1066,7 +1182,7 @@ func (x *UpdateTableLayoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTableLayoutRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTableLayoutRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{18}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UpdateTableLayoutRequest) GetDocumentId() uint64 {
@@ -1107,7 +1223,7 @@ type DocumentRevisionSummary struct {
 
 func (x *DocumentRevisionSummary) Reset() {
 	*x = DocumentRevisionSummary{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[19]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1119,7 +1235,7 @@ func (x *DocumentRevisionSummary) String() string {
 func (*DocumentRevisionSummary) ProtoMessage() {}
 
 func (x *DocumentRevisionSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[19]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1132,7 +1248,7 @@ func (x *DocumentRevisionSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRevisionSummary.ProtoReflect.Descriptor instead.
 func (*DocumentRevisionSummary) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{19}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DocumentRevisionSummary) GetId() uint64 {
@@ -1161,7 +1277,7 @@ type DocumentRevision struct {
 
 func (x *DocumentRevision) Reset() {
 	*x = DocumentRevision{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[20]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1173,7 +1289,7 @@ func (x *DocumentRevision) String() string {
 func (*DocumentRevision) ProtoMessage() {}
 
 func (x *DocumentRevision) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[20]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1186,7 +1302,7 @@ func (x *DocumentRevision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRevision.ProtoReflect.Descriptor instead.
 func (*DocumentRevision) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{20}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DocumentRevision) GetId() uint64 {
@@ -1226,7 +1342,7 @@ type ListDocumentRevisionsRequest struct {
 
 func (x *ListDocumentRevisionsRequest) Reset() {
 	*x = ListDocumentRevisionsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[21]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1238,7 +1354,7 @@ func (x *ListDocumentRevisionsRequest) String() string {
 func (*ListDocumentRevisionsRequest) ProtoMessage() {}
 
 func (x *ListDocumentRevisionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[21]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1251,7 +1367,7 @@ func (x *ListDocumentRevisionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDocumentRevisionsRequest.ProtoReflect.Descriptor instead.
 func (*ListDocumentRevisionsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{21}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListDocumentRevisionsRequest) GetDocumentId() uint64 {
@@ -1270,7 +1386,7 @@ type ListDocumentRevisionsResponse struct {
 
 func (x *ListDocumentRevisionsResponse) Reset() {
 	*x = ListDocumentRevisionsResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[22]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1282,7 +1398,7 @@ func (x *ListDocumentRevisionsResponse) String() string {
 func (*ListDocumentRevisionsResponse) ProtoMessage() {}
 
 func (x *ListDocumentRevisionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[22]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1295,7 +1411,7 @@ func (x *ListDocumentRevisionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDocumentRevisionsResponse.ProtoReflect.Descriptor instead.
 func (*ListDocumentRevisionsResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{22}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListDocumentRevisionsResponse) GetRevisions() []*DocumentRevisionSummary {
@@ -1315,7 +1431,7 @@ type GetDocumentRevisionRequest struct {
 
 func (x *GetDocumentRevisionRequest) Reset() {
 	*x = GetDocumentRevisionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[23]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1327,7 +1443,7 @@ func (x *GetDocumentRevisionRequest) String() string {
 func (*GetDocumentRevisionRequest) ProtoMessage() {}
 
 func (x *GetDocumentRevisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[23]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1340,7 +1456,7 @@ func (x *GetDocumentRevisionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDocumentRevisionRequest.ProtoReflect.Descriptor instead.
 func (*GetDocumentRevisionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{23}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetDocumentRevisionRequest) GetDocumentId() uint64 {
@@ -1368,7 +1484,7 @@ type RestoreDocumentRevisionRequest struct {
 
 func (x *RestoreDocumentRevisionRequest) Reset() {
 	*x = RestoreDocumentRevisionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[24]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1380,7 +1496,7 @@ func (x *RestoreDocumentRevisionRequest) String() string {
 func (*RestoreDocumentRevisionRequest) ProtoMessage() {}
 
 func (x *RestoreDocumentRevisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[24]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1393,7 +1509,7 @@ func (x *RestoreDocumentRevisionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreDocumentRevisionRequest.ProtoReflect.Descriptor instead.
 func (*RestoreDocumentRevisionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{24}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *RestoreDocumentRevisionRequest) GetDocumentId() uint64 {
@@ -1425,7 +1541,7 @@ type RestoreDocumentRevisionResponse struct {
 
 func (x *RestoreDocumentRevisionResponse) Reset() {
 	*x = RestoreDocumentRevisionResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[25]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1437,7 +1553,7 @@ func (x *RestoreDocumentRevisionResponse) String() string {
 func (*RestoreDocumentRevisionResponse) ProtoMessage() {}
 
 func (x *RestoreDocumentRevisionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[25]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1450,7 +1566,7 @@ func (x *RestoreDocumentRevisionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreDocumentRevisionResponse.ProtoReflect.Descriptor instead.
 func (*RestoreDocumentRevisionResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{25}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{26}
 }
 
 type GetDocumentResponse struct {
@@ -1464,13 +1580,14 @@ type GetDocumentResponse struct {
 	GithubHeadSha    *string                `protobuf:"bytes,6,opt,name=github_head_sha,json=githubHeadSha,proto3,oneof" json:"github_head_sha,omitempty"`
 	PreviousMarkdown *string                `protobuf:"bytes,8,opt,name=previous_markdown,json=previousMarkdown,proto3,oneof" json:"previous_markdown,omitempty"`
 	CanRestore       bool                   `protobuf:"varint,9,opt,name=can_restore,json=canRestore,proto3" json:"can_restore,omitempty"`
+	RevisionId       *uint64                `protobuf:"varint,10,opt,name=revision_id,json=revisionId,proto3,oneof" json:"revision_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetDocumentResponse) Reset() {
 	*x = GetDocumentResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[26]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1482,7 +1599,7 @@ func (x *GetDocumentResponse) String() string {
 func (*GetDocumentResponse) ProtoMessage() {}
 
 func (x *GetDocumentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[26]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1495,7 +1612,7 @@ func (x *GetDocumentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDocumentResponse.ProtoReflect.Descriptor instead.
 func (*GetDocumentResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{26}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetDocumentResponse) GetFileUrl() string {
@@ -1561,6 +1678,13 @@ func (x *GetDocumentResponse) GetCanRestore() bool {
 	return false
 }
 
+func (x *GetDocumentResponse) GetRevisionId() uint64 {
+	if x != nil && x.RevisionId != nil {
+		return *x.RevisionId
+	}
+	return 0
+}
+
 type GetDirectoryStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1569,7 +1693,7 @@ type GetDirectoryStatusRequest struct {
 
 func (x *GetDirectoryStatusRequest) Reset() {
 	*x = GetDirectoryStatusRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[27]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1581,7 +1705,7 @@ func (x *GetDirectoryStatusRequest) String() string {
 func (*GetDirectoryStatusRequest) ProtoMessage() {}
 
 func (x *GetDirectoryStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[27]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1594,7 +1718,7 @@ func (x *GetDirectoryStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDirectoryStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetDirectoryStatusRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{27}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{28}
 }
 
 type GetDirectoryStatusResponse struct {
@@ -1602,14 +1726,14 @@ type GetDirectoryStatusResponse struct {
 	State         string                 `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
 	Detected      uint64                 `protobuf:"varint,2,opt,name=detected,proto3" json:"detected,omitempty"`
 	Registered    uint64                 `protobuf:"varint,3,opt,name=registered,proto3" json:"registered,omitempty"`
-	Error         *DirectoryError        `protobuf:"bytes,4,opt,name=error,proto3,oneof" json:"error,omitempty"`
+	Error         *DirectoryError        `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetDirectoryStatusResponse) Reset() {
 	*x = GetDirectoryStatusResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[28]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1621,7 +1745,7 @@ func (x *GetDirectoryStatusResponse) String() string {
 func (*GetDirectoryStatusResponse) ProtoMessage() {}
 
 func (x *GetDirectoryStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[28]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1634,7 +1758,7 @@ func (x *GetDirectoryStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDirectoryStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetDirectoryStatusResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{28}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetDirectoryStatusResponse) GetState() string {
@@ -1675,7 +1799,7 @@ type DirectoryError struct {
 
 func (x *DirectoryError) Reset() {
 	*x = DirectoryError{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[29]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1687,7 +1811,7 @@ func (x *DirectoryError) String() string {
 func (*DirectoryError) ProtoMessage() {}
 
 func (x *DirectoryError) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[29]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1700,7 +1824,7 @@ func (x *DirectoryError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectoryError.ProtoReflect.Descriptor instead.
 func (*DirectoryError) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{29}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *DirectoryError) GetName() string {
@@ -1725,7 +1849,7 @@ type GetSettingsRequest struct {
 
 func (x *GetSettingsRequest) Reset() {
 	*x = GetSettingsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[30]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1737,7 +1861,7 @@ func (x *GetSettingsRequest) String() string {
 func (*GetSettingsRequest) ProtoMessage() {}
 
 func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[30]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1750,7 +1874,7 @@ func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{30}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{31}
 }
 
 type Settings struct {
@@ -1763,14 +1887,17 @@ type Settings struct {
 	MaxFiles                uint32                 `protobuf:"varint,6,opt,name=max_files,json=maxFiles,proto3" json:"max_files,omitempty"`
 	MarkdownExtensions      []string               `protobuf:"bytes,7,rep,name=markdown_extensions,json=markdownExtensions,proto3" json:"markdown_extensions,omitempty"`
 	ShowHtmlComments        *bool                  `protobuf:"varint,8,opt,name=show_html_comments,json=showHtmlComments,proto3,oneof" json:"show_html_comments,omitempty"`
-	ShowHighlightBoundaries *bool                  `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3,oneof" json:"show_highlight_boundaries,omitempty"`
+	ShowHighlightBoundaries bool                   `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3" json:"show_highlight_boundaries,omitempty"`
+	WideLayout              *bool                  `protobuf:"varint,10,opt,name=wide_layout,json=wideLayout,proto3,oneof" json:"wide_layout,omitempty"`
+	WideTables              *bool                  `protobuf:"varint,11,opt,name=wide_tables,json=wideTables,proto3,oneof" json:"wide_tables,omitempty"`
+	InlineComments          *bool                  `protobuf:"varint,12,opt,name=inline_comments,json=inlineComments,proto3,oneof" json:"inline_comments,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
 
 func (x *Settings) Reset() {
 	*x = Settings{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[31]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1782,7 +1909,7 @@ func (x *Settings) String() string {
 func (*Settings) ProtoMessage() {}
 
 func (x *Settings) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[31]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1795,7 +1922,7 @@ func (x *Settings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Settings.ProtoReflect.Descriptor instead.
 func (*Settings) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{31}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *Settings) GetTheme() string {
@@ -1855,8 +1982,29 @@ func (x *Settings) GetShowHtmlComments() bool {
 }
 
 func (x *Settings) GetShowHighlightBoundaries() bool {
-	if x != nil && x.ShowHighlightBoundaries != nil {
-		return *x.ShowHighlightBoundaries
+	if x != nil {
+		return x.ShowHighlightBoundaries
+	}
+	return false
+}
+
+func (x *Settings) GetWideLayout() bool {
+	if x != nil && x.WideLayout != nil {
+		return *x.WideLayout
+	}
+	return false
+}
+
+func (x *Settings) GetWideTables() bool {
+	if x != nil && x.WideTables != nil {
+		return *x.WideTables
+	}
+	return false
+}
+
+func (x *Settings) GetInlineComments() bool {
+	if x != nil && x.InlineComments != nil {
+		return *x.InlineComments
 	}
 	return false
 }
@@ -1870,15 +2018,18 @@ type UpdateSettingsRequest struct {
 	MaxDepth                uint32                 `protobuf:"varint,5,opt,name=max_depth,json=maxDepth,proto3" json:"max_depth,omitempty"`
 	MaxFiles                uint32                 `protobuf:"varint,6,opt,name=max_files,json=maxFiles,proto3" json:"max_files,omitempty"`
 	MarkdownExtensions      []string               `protobuf:"bytes,7,rep,name=markdown_extensions,json=markdownExtensions,proto3" json:"markdown_extensions,omitempty"`
-	ShowHtmlComments        *bool                  `protobuf:"varint,8,opt,name=show_html_comments,json=showHtmlComments,proto3,oneof" json:"show_html_comments,omitempty"`
-	ShowHighlightBoundaries *bool                  `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3,oneof" json:"show_highlight_boundaries,omitempty"`
+	ShowHtmlComments        bool                   `protobuf:"varint,8,opt,name=show_html_comments,json=showHtmlComments,proto3" json:"show_html_comments,omitempty"`
+	ShowHighlightBoundaries bool                   `protobuf:"varint,9,opt,name=show_highlight_boundaries,json=showHighlightBoundaries,proto3" json:"show_highlight_boundaries,omitempty"`
+	WideLayout              *bool                  `protobuf:"varint,10,opt,name=wide_layout,json=wideLayout,proto3,oneof" json:"wide_layout,omitempty"`
+	WideTables              *bool                  `protobuf:"varint,11,opt,name=wide_tables,json=wideTables,proto3,oneof" json:"wide_tables,omitempty"`
+	InlineComments          *bool                  `protobuf:"varint,12,opt,name=inline_comments,json=inlineComments,proto3,oneof" json:"inline_comments,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
 
 func (x *UpdateSettingsRequest) Reset() {
 	*x = UpdateSettingsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[32]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1890,7 +2041,7 @@ func (x *UpdateSettingsRequest) String() string {
 func (*UpdateSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[32]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1903,7 +2054,7 @@ func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{32}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *UpdateSettingsRequest) GetTheme() string {
@@ -1956,15 +2107,36 @@ func (x *UpdateSettingsRequest) GetMarkdownExtensions() []string {
 }
 
 func (x *UpdateSettingsRequest) GetShowHtmlComments() bool {
-	if x != nil && x.ShowHtmlComments != nil {
-		return *x.ShowHtmlComments
+	if x != nil {
+		return x.ShowHtmlComments
 	}
 	return false
 }
 
 func (x *UpdateSettingsRequest) GetShowHighlightBoundaries() bool {
-	if x != nil && x.ShowHighlightBoundaries != nil {
-		return *x.ShowHighlightBoundaries
+	if x != nil {
+		return x.ShowHighlightBoundaries
+	}
+	return false
+}
+
+func (x *UpdateSettingsRequest) GetWideLayout() bool {
+	if x != nil && x.WideLayout != nil {
+		return *x.WideLayout
+	}
+	return false
+}
+
+func (x *UpdateSettingsRequest) GetWideTables() bool {
+	if x != nil && x.WideTables != nil {
+		return *x.WideTables
+	}
+	return false
+}
+
+func (x *UpdateSettingsRequest) GetInlineComments() bool {
+	if x != nil && x.InlineComments != nil {
+		return *x.InlineComments
 	}
 	return false
 }
@@ -1977,7 +2149,7 @@ type GetGitHubAccountRequest struct {
 
 func (x *GetGitHubAccountRequest) Reset() {
 	*x = GetGitHubAccountRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[33]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1989,7 +2161,7 @@ func (x *GetGitHubAccountRequest) String() string {
 func (*GetGitHubAccountRequest) ProtoMessage() {}
 
 func (x *GetGitHubAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[33]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2002,13 +2174,13 @@ func (x *GetGitHubAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGitHubAccountRequest.ProtoReflect.Descriptor instead.
 func (*GetGitHubAccountRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{33}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{34}
 }
 
 type GetGitHubAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
-	Account       *GitHubAccount         `protobuf:"bytes,2,opt,name=account,proto3,oneof" json:"account,omitempty"`
+	Account       *GitHubAccount         `protobuf:"bytes,2,opt,name=account,proto3" json:"account,omitempty"`
 	Message       *string                `protobuf:"bytes,3,opt,name=message,proto3,oneof" json:"message,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2016,7 +2188,7 @@ type GetGitHubAccountResponse struct {
 
 func (x *GetGitHubAccountResponse) Reset() {
 	*x = GetGitHubAccountResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[34]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2028,7 +2200,7 @@ func (x *GetGitHubAccountResponse) String() string {
 func (*GetGitHubAccountResponse) ProtoMessage() {}
 
 func (x *GetGitHubAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[34]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2041,7 +2213,7 @@ func (x *GetGitHubAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGitHubAccountResponse.ProtoReflect.Descriptor instead.
 func (*GetGitHubAccountResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{34}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetGitHubAccountResponse) GetOk() bool {
@@ -2076,7 +2248,7 @@ type GitHubAccount struct {
 
 func (x *GitHubAccount) Reset() {
 	*x = GitHubAccount{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[35]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2088,7 +2260,7 @@ func (x *GitHubAccount) String() string {
 func (*GitHubAccount) ProtoMessage() {}
 
 func (x *GitHubAccount) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[35]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2101,7 +2273,7 @@ func (x *GitHubAccount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubAccount.ProtoReflect.Descriptor instead.
 func (*GitHubAccount) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{35}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GitHubAccount) GetLogin() string {
@@ -2133,7 +2305,7 @@ type ListTagsRequest struct {
 
 func (x *ListTagsRequest) Reset() {
 	*x = ListTagsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[36]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2145,7 +2317,7 @@ func (x *ListTagsRequest) String() string {
 func (*ListTagsRequest) ProtoMessage() {}
 
 func (x *ListTagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[36]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2158,7 +2330,7 @@ func (x *ListTagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTagsRequest.ProtoReflect.Descriptor instead.
 func (*ListTagsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{36}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{37}
 }
 
 type ListTagsResponse struct {
@@ -2170,7 +2342,7 @@ type ListTagsResponse struct {
 
 func (x *ListTagsResponse) Reset() {
 	*x = ListTagsResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[37]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2182,7 +2354,7 @@ func (x *ListTagsResponse) String() string {
 func (*ListTagsResponse) ProtoMessage() {}
 
 func (x *ListTagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[37]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2195,7 +2367,7 @@ func (x *ListTagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTagsResponse.ProtoReflect.Descriptor instead.
 func (*ListTagsResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{37}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListTagsResponse) GetTags() []*TagSummary {
@@ -2214,7 +2386,7 @@ type DeleteTagRequest struct {
 
 func (x *DeleteTagRequest) Reset() {
 	*x = DeleteTagRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[38]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2226,7 +2398,7 @@ func (x *DeleteTagRequest) String() string {
 func (*DeleteTagRequest) ProtoMessage() {}
 
 func (x *DeleteTagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[38]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2239,7 +2411,7 @@ func (x *DeleteTagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTagRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTagRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{38}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *DeleteTagRequest) GetId() uint64 {
@@ -2257,7 +2429,7 @@ type DeleteTagResponse struct {
 
 func (x *DeleteTagResponse) Reset() {
 	*x = DeleteTagResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[39]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2269,7 +2441,7 @@ func (x *DeleteTagResponse) String() string {
 func (*DeleteTagResponse) ProtoMessage() {}
 
 func (x *DeleteTagResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[39]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2282,7 +2454,7 @@ func (x *DeleteTagResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTagResponse.ProtoReflect.Descriptor instead.
 func (*DeleteTagResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{39}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{40}
 }
 
 type UpdateTagRequest struct {
@@ -2296,7 +2468,7 @@ type UpdateTagRequest struct {
 
 func (x *UpdateTagRequest) Reset() {
 	*x = UpdateTagRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[40]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2308,7 +2480,7 @@ func (x *UpdateTagRequest) String() string {
 func (*UpdateTagRequest) ProtoMessage() {}
 
 func (x *UpdateTagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[40]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2321,7 +2493,7 @@ func (x *UpdateTagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTagRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTagRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{40}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *UpdateTagRequest) GetId() uint64 {
@@ -2358,7 +2530,7 @@ type TagReference struct {
 
 func (x *TagReference) Reset() {
 	*x = TagReference{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[41]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2370,7 +2542,7 @@ func (x *TagReference) String() string {
 func (*TagReference) ProtoMessage() {}
 
 func (x *TagReference) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[41]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2383,7 +2555,7 @@ func (x *TagReference) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TagReference.ProtoReflect.Descriptor instead.
 func (*TagReference) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{41}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *TagReference) GetReference() isTagReference_Reference {
@@ -2437,7 +2609,7 @@ type ReplaceDocumentTagsRequest struct {
 
 func (x *ReplaceDocumentTagsRequest) Reset() {
 	*x = ReplaceDocumentTagsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[42]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2449,7 +2621,7 @@ func (x *ReplaceDocumentTagsRequest) String() string {
 func (*ReplaceDocumentTagsRequest) ProtoMessage() {}
 
 func (x *ReplaceDocumentTagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[42]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2462,7 +2634,7 @@ func (x *ReplaceDocumentTagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceDocumentTagsRequest.ProtoReflect.Descriptor instead.
 func (*ReplaceDocumentTagsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{42}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ReplaceDocumentTagsRequest) GetDocumentId() uint64 {
@@ -2488,7 +2660,7 @@ type ReplaceDocumentTagsResponse struct {
 
 func (x *ReplaceDocumentTagsResponse) Reset() {
 	*x = ReplaceDocumentTagsResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[43]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2500,7 +2672,7 @@ func (x *ReplaceDocumentTagsResponse) String() string {
 func (*ReplaceDocumentTagsResponse) ProtoMessage() {}
 
 func (x *ReplaceDocumentTagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[43]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2513,7 +2685,7 @@ func (x *ReplaceDocumentTagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceDocumentTagsResponse.ProtoReflect.Descriptor instead.
 func (*ReplaceDocumentTagsResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{43}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ReplaceDocumentTagsResponse) GetTags() []*Tag {
@@ -2535,7 +2707,7 @@ type Instruction struct {
 
 func (x *Instruction) Reset() {
 	*x = Instruction{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[44]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2547,7 +2719,7 @@ func (x *Instruction) String() string {
 func (*Instruction) ProtoMessage() {}
 
 func (x *Instruction) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[44]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2560,7 +2732,7 @@ func (x *Instruction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Instruction.ProtoReflect.Descriptor instead.
 func (*Instruction) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{44}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *Instruction) GetId() uint64 {
@@ -2599,7 +2771,7 @@ type ListGlobalInstructionsRequest struct {
 
 func (x *ListGlobalInstructionsRequest) Reset() {
 	*x = ListGlobalInstructionsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[45]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2611,7 +2783,7 @@ func (x *ListGlobalInstructionsRequest) String() string {
 func (*ListGlobalInstructionsRequest) ProtoMessage() {}
 
 func (x *ListGlobalInstructionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[45]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2624,7 +2796,7 @@ func (x *ListGlobalInstructionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGlobalInstructionsRequest.ProtoReflect.Descriptor instead.
 func (*ListGlobalInstructionsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{45}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{46}
 }
 
 type ListGlobalInstructionsResponse struct {
@@ -2636,7 +2808,7 @@ type ListGlobalInstructionsResponse struct {
 
 func (x *ListGlobalInstructionsResponse) Reset() {
 	*x = ListGlobalInstructionsResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[46]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2648,7 +2820,7 @@ func (x *ListGlobalInstructionsResponse) String() string {
 func (*ListGlobalInstructionsResponse) ProtoMessage() {}
 
 func (x *ListGlobalInstructionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[46]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2661,7 +2833,7 @@ func (x *ListGlobalInstructionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGlobalInstructionsResponse.ProtoReflect.Descriptor instead.
 func (*ListGlobalInstructionsResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{46}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ListGlobalInstructionsResponse) GetInstructions() []*Instruction {
@@ -2680,7 +2852,7 @@ type CreateGlobalInstructionRequest struct {
 
 func (x *CreateGlobalInstructionRequest) Reset() {
 	*x = CreateGlobalInstructionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[47]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2692,7 +2864,7 @@ func (x *CreateGlobalInstructionRequest) String() string {
 func (*CreateGlobalInstructionRequest) ProtoMessage() {}
 
 func (x *CreateGlobalInstructionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[47]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2705,7 +2877,7 @@ func (x *CreateGlobalInstructionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateGlobalInstructionRequest.ProtoReflect.Descriptor instead.
 func (*CreateGlobalInstructionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{47}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *CreateGlobalInstructionRequest) GetContent() string {
@@ -2725,7 +2897,7 @@ type UpdateGlobalInstructionRequest struct {
 
 func (x *UpdateGlobalInstructionRequest) Reset() {
 	*x = UpdateGlobalInstructionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[48]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2737,7 +2909,7 @@ func (x *UpdateGlobalInstructionRequest) String() string {
 func (*UpdateGlobalInstructionRequest) ProtoMessage() {}
 
 func (x *UpdateGlobalInstructionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[48]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2750,7 +2922,7 @@ func (x *UpdateGlobalInstructionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateGlobalInstructionRequest.ProtoReflect.Descriptor instead.
 func (*UpdateGlobalInstructionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{48}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *UpdateGlobalInstructionRequest) GetInstructionId() uint64 {
@@ -2776,7 +2948,7 @@ type DeleteGlobalInstructionRequest struct {
 
 func (x *DeleteGlobalInstructionRequest) Reset() {
 	*x = DeleteGlobalInstructionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[49]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2788,7 +2960,7 @@ func (x *DeleteGlobalInstructionRequest) String() string {
 func (*DeleteGlobalInstructionRequest) ProtoMessage() {}
 
 func (x *DeleteGlobalInstructionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[49]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2801,7 +2973,7 @@ func (x *DeleteGlobalInstructionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteGlobalInstructionRequest.ProtoReflect.Descriptor instead.
 func (*DeleteGlobalInstructionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{49}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *DeleteGlobalInstructionRequest) GetInstructionId() uint64 {
@@ -2819,7 +2991,7 @@ type DeleteGlobalInstructionResponse struct {
 
 func (x *DeleteGlobalInstructionResponse) Reset() {
 	*x = DeleteGlobalInstructionResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[50]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2831,7 +3003,7 @@ func (x *DeleteGlobalInstructionResponse) String() string {
 func (*DeleteGlobalInstructionResponse) ProtoMessage() {}
 
 func (x *DeleteGlobalInstructionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[50]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2844,7 +3016,7 @@ func (x *DeleteGlobalInstructionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteGlobalInstructionResponse.ProtoReflect.Descriptor instead.
 func (*DeleteGlobalInstructionResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{50}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{51}
 }
 
 type ListInstructionsRequest struct {
@@ -2856,7 +3028,7 @@ type ListInstructionsRequest struct {
 
 func (x *ListInstructionsRequest) Reset() {
 	*x = ListInstructionsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[51]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2868,7 +3040,7 @@ func (x *ListInstructionsRequest) String() string {
 func (*ListInstructionsRequest) ProtoMessage() {}
 
 func (x *ListInstructionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[51]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2881,7 +3053,7 @@ func (x *ListInstructionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInstructionsRequest.ProtoReflect.Descriptor instead.
 func (*ListInstructionsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{51}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ListInstructionsRequest) GetDocumentId() uint64 {
@@ -2900,7 +3072,7 @@ type ListInstructionsResponse struct {
 
 func (x *ListInstructionsResponse) Reset() {
 	*x = ListInstructionsResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[52]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2912,7 +3084,7 @@ func (x *ListInstructionsResponse) String() string {
 func (*ListInstructionsResponse) ProtoMessage() {}
 
 func (x *ListInstructionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[52]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2925,7 +3097,7 @@ func (x *ListInstructionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInstructionsResponse.ProtoReflect.Descriptor instead.
 func (*ListInstructionsResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{52}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ListInstructionsResponse) GetInstructions() []*Instruction {
@@ -2945,7 +3117,7 @@ type CreateInstructionRequest struct {
 
 func (x *CreateInstructionRequest) Reset() {
 	*x = CreateInstructionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[53]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2957,7 +3129,7 @@ func (x *CreateInstructionRequest) String() string {
 func (*CreateInstructionRequest) ProtoMessage() {}
 
 func (x *CreateInstructionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[53]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2970,7 +3142,7 @@ func (x *CreateInstructionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateInstructionRequest.ProtoReflect.Descriptor instead.
 func (*CreateInstructionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{53}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *CreateInstructionRequest) GetDocumentId() uint64 {
@@ -2998,7 +3170,7 @@ type UpdateInstructionRequest struct {
 
 func (x *UpdateInstructionRequest) Reset() {
 	*x = UpdateInstructionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[54]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3010,7 +3182,7 @@ func (x *UpdateInstructionRequest) String() string {
 func (*UpdateInstructionRequest) ProtoMessage() {}
 
 func (x *UpdateInstructionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[54]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3023,7 +3195,7 @@ func (x *UpdateInstructionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateInstructionRequest.ProtoReflect.Descriptor instead.
 func (*UpdateInstructionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{54}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *UpdateInstructionRequest) GetDocumentId() uint64 {
@@ -3057,7 +3229,7 @@ type DeleteInstructionRequest struct {
 
 func (x *DeleteInstructionRequest) Reset() {
 	*x = DeleteInstructionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[55]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3069,7 +3241,7 @@ func (x *DeleteInstructionRequest) String() string {
 func (*DeleteInstructionRequest) ProtoMessage() {}
 
 func (x *DeleteInstructionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[55]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3082,7 +3254,7 @@ func (x *DeleteInstructionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteInstructionRequest.ProtoReflect.Descriptor instead.
 func (*DeleteInstructionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{55}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *DeleteInstructionRequest) GetDocumentId() uint64 {
@@ -3107,7 +3279,7 @@ type DeleteInstructionResponse struct {
 
 func (x *DeleteInstructionResponse) Reset() {
 	*x = DeleteInstructionResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[56]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3119,7 +3291,7 @@ func (x *DeleteInstructionResponse) String() string {
 func (*DeleteInstructionResponse) ProtoMessage() {}
 
 func (x *DeleteInstructionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[56]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3132,7 +3304,7 @@ func (x *DeleteInstructionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteInstructionResponse.ProtoReflect.Descriptor instead.
 func (*DeleteInstructionResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{56}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{57}
 }
 
 type Memory struct {
@@ -3148,7 +3320,7 @@ type Memory struct {
 
 func (x *Memory) Reset() {
 	*x = Memory{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[57]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3160,7 +3332,7 @@ func (x *Memory) String() string {
 func (*Memory) ProtoMessage() {}
 
 func (x *Memory) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[57]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3173,7 +3345,7 @@ func (x *Memory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Memory.ProtoReflect.Descriptor instead.
 func (*Memory) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{57}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *Memory) GetId() uint64 {
@@ -3220,7 +3392,7 @@ type ListMemoriesRequest struct {
 
 func (x *ListMemoriesRequest) Reset() {
 	*x = ListMemoriesRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[58]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3232,7 +3404,7 @@ func (x *ListMemoriesRequest) String() string {
 func (*ListMemoriesRequest) ProtoMessage() {}
 
 func (x *ListMemoriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[58]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3245,7 +3417,7 @@ func (x *ListMemoriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMemoriesRequest.ProtoReflect.Descriptor instead.
 func (*ListMemoriesRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{58}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ListMemoriesRequest) GetDocumentId() uint64 {
@@ -3264,7 +3436,7 @@ type ListMemoriesResponse struct {
 
 func (x *ListMemoriesResponse) Reset() {
 	*x = ListMemoriesResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[59]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3276,7 +3448,7 @@ func (x *ListMemoriesResponse) String() string {
 func (*ListMemoriesResponse) ProtoMessage() {}
 
 func (x *ListMemoriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[59]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3289,7 +3461,7 @@ func (x *ListMemoriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMemoriesResponse.ProtoReflect.Descriptor instead.
 func (*ListMemoriesResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{59}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ListMemoriesResponse) GetMemories() []*Memory {
@@ -3309,7 +3481,7 @@ type DeleteMemoryRequest struct {
 
 func (x *DeleteMemoryRequest) Reset() {
 	*x = DeleteMemoryRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[60]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3321,7 +3493,7 @@ func (x *DeleteMemoryRequest) String() string {
 func (*DeleteMemoryRequest) ProtoMessage() {}
 
 func (x *DeleteMemoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[60]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3334,7 +3506,7 @@ func (x *DeleteMemoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMemoryRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMemoryRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{60}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *DeleteMemoryRequest) GetDocumentId() uint64 {
@@ -3359,7 +3531,7 @@ type DeleteMemoryResponse struct {
 
 func (x *DeleteMemoryResponse) Reset() {
 	*x = DeleteMemoryResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[61]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3371,7 +3543,7 @@ func (x *DeleteMemoryResponse) String() string {
 func (*DeleteMemoryResponse) ProtoMessage() {}
 
 func (x *DeleteMemoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[61]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3384,7 +3556,7 @@ func (x *DeleteMemoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMemoryResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMemoryResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{61}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{62}
 }
 
 type CommentAuthor struct {
@@ -3396,7 +3568,7 @@ type CommentAuthor struct {
 
 func (x *CommentAuthor) Reset() {
 	*x = CommentAuthor{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[62]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3408,7 +3580,7 @@ func (x *CommentAuthor) String() string {
 func (*CommentAuthor) ProtoMessage() {}
 
 func (x *CommentAuthor) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[62]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3421,7 +3593,7 @@ func (x *CommentAuthor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentAuthor.ProtoReflect.Descriptor instead.
 func (*CommentAuthor) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{62}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *CommentAuthor) GetType() string {
@@ -3438,14 +3610,14 @@ type CommentReply struct {
 	Body            string                 `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
 	CreatedAt       string                 `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt       string                 `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	ReviewRequested *bool                  `protobuf:"varint,6,opt,name=review_requested,json=reviewRequested,proto3,oneof" json:"review_requested,omitempty"`
+	ReviewRequested bool                   `protobuf:"varint,6,opt,name=review_requested,json=reviewRequested,proto3" json:"review_requested,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *CommentReply) Reset() {
 	*x = CommentReply{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[63]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3457,7 +3629,7 @@ func (x *CommentReply) String() string {
 func (*CommentReply) ProtoMessage() {}
 
 func (x *CommentReply) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[63]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3470,7 +3642,7 @@ func (x *CommentReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentReply.ProtoReflect.Descriptor instead.
 func (*CommentReply) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{63}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *CommentReply) GetId() uint64 {
@@ -3509,8 +3681,8 @@ func (x *CommentReply) GetUpdatedAt() string {
 }
 
 func (x *CommentReply) GetReviewRequested() bool {
-	if x != nil && x.ReviewRequested != nil {
-		return *x.ReviewRequested
+	if x != nil {
+		return x.ReviewRequested
 	}
 	return false
 }
@@ -3529,20 +3701,20 @@ type Comment struct {
 	Resolved          bool                   `protobuf:"varint,10,opt,name=resolved,proto3" json:"resolved,omitempty"`
 	Stale             bool                   `protobuf:"varint,11,opt,name=stale,proto3" json:"stale,omitempty"`
 	ResolvedAt        *string                `protobuf:"bytes,12,opt,name=resolved_at,json=resolvedAt,proto3,oneof" json:"resolved_at,omitempty"`
-	ResolvedBy        *CommentAuthor         `protobuf:"bytes,13,opt,name=resolved_by,json=resolvedBy,proto3,oneof" json:"resolved_by,omitempty"`
+	ResolvedBy        *CommentAuthor         `protobuf:"bytes,13,opt,name=resolved_by,json=resolvedBy,proto3" json:"resolved_by,omitempty"`
 	SourceHash        *string                `protobuf:"bytes,14,opt,name=source_hash,json=sourceHash,proto3,oneof" json:"source_hash,omitempty"`
 	SourceText        *string                `protobuf:"bytes,15,opt,name=source_text,json=sourceText,proto3,oneof" json:"source_text,omitempty"`
 	Replies           []*CommentReply        `protobuf:"bytes,16,rep,name=replies,proto3" json:"replies,omitempty"`
 	DisplayLine       *uint32                `protobuf:"varint,17,opt,name=display_line,json=displayLine,proto3,oneof" json:"display_line,omitempty"`
 	CurrentSourceText *string                `protobuf:"bytes,18,opt,name=current_source_text,json=currentSourceText,proto3,oneof" json:"current_source_text,omitempty"`
-	SourceDeleted     *bool                  `protobuf:"varint,19,opt,name=source_deleted,json=sourceDeleted,proto3,oneof" json:"source_deleted,omitempty"`
+	SourceDeleted     bool                   `protobuf:"varint,19,opt,name=source_deleted,json=sourceDeleted,proto3" json:"source_deleted,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Comment) Reset() {
 	*x = Comment{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[64]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3554,7 +3726,7 @@ func (x *Comment) String() string {
 func (*Comment) ProtoMessage() {}
 
 func (x *Comment) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[64]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3567,7 +3739,7 @@ func (x *Comment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Comment.ProtoReflect.Descriptor instead.
 func (*Comment) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{64}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *Comment) GetId() uint64 {
@@ -3697,8 +3869,8 @@ func (x *Comment) GetCurrentSourceText() string {
 }
 
 func (x *Comment) GetSourceDeleted() bool {
-	if x != nil && x.SourceDeleted != nil {
-		return *x.SourceDeleted
+	if x != nil {
+		return x.SourceDeleted
 	}
 	return false
 }
@@ -3712,7 +3884,7 @@ type ListCommentsRequest struct {
 
 func (x *ListCommentsRequest) Reset() {
 	*x = ListCommentsRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[65]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3724,7 +3896,7 @@ func (x *ListCommentsRequest) String() string {
 func (*ListCommentsRequest) ProtoMessage() {}
 
 func (x *ListCommentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[65]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3737,7 +3909,7 @@ func (x *ListCommentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommentsRequest.ProtoReflect.Descriptor instead.
 func (*ListCommentsRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{65}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *ListCommentsRequest) GetDocumentId() uint64 {
@@ -3758,7 +3930,7 @@ type CommentsDocument struct {
 
 func (x *CommentsDocument) Reset() {
 	*x = CommentsDocument{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[66]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3770,7 +3942,7 @@ func (x *CommentsDocument) String() string {
 func (*CommentsDocument) ProtoMessage() {}
 
 func (x *CommentsDocument) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[66]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3783,7 +3955,7 @@ func (x *CommentsDocument) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentsDocument.ProtoReflect.Descriptor instead.
 func (*CommentsDocument) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{66}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *CommentsDocument) GetFilePath() string {
@@ -3808,18 +3980,19 @@ func (x *CommentsDocument) GetGithubHeadSha() string {
 }
 
 type CreateCommentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
-	StartLine     uint32                 `protobuf:"varint,2,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
-	EndLine       uint32                 `protobuf:"varint,3,opt,name=end_line,json=endLine,proto3" json:"end_line,omitempty"`
-	Body          string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	DocumentId         uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	StartLine          uint32                 `protobuf:"varint,2,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
+	EndLine            uint32                 `protobuf:"varint,3,opt,name=end_line,json=endLine,proto3" json:"end_line,omitempty"`
+	Body               string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
+	ExpectedRevisionId *uint64                `protobuf:"varint,6,opt,name=expected_revision_id,json=expectedRevisionId,proto3,oneof" json:"expected_revision_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *CreateCommentRequest) Reset() {
 	*x = CreateCommentRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[67]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3831,7 +4004,7 @@ func (x *CreateCommentRequest) String() string {
 func (*CreateCommentRequest) ProtoMessage() {}
 
 func (x *CreateCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[67]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3844,7 +4017,7 @@ func (x *CreateCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCommentRequest.ProtoReflect.Descriptor instead.
 func (*CreateCommentRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{67}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *CreateCommentRequest) GetDocumentId() uint64 {
@@ -3875,6 +4048,13 @@ func (x *CreateCommentRequest) GetBody() string {
 	return ""
 }
 
+func (x *CreateCommentRequest) GetExpectedRevisionId() uint64 {
+	if x != nil && x.ExpectedRevisionId != nil {
+		return *x.ExpectedRevisionId
+	}
+	return 0
+}
+
 type UpdateCommentRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
@@ -3886,7 +4066,7 @@ type UpdateCommentRequest struct {
 
 func (x *UpdateCommentRequest) Reset() {
 	*x = UpdateCommentRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[68]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3898,7 +4078,7 @@ func (x *UpdateCommentRequest) String() string {
 func (*UpdateCommentRequest) ProtoMessage() {}
 
 func (x *UpdateCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[68]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3911,7 +4091,7 @@ func (x *UpdateCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCommentRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCommentRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{68}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *UpdateCommentRequest) GetDocumentId() uint64 {
@@ -3945,7 +4125,7 @@ type DeleteCommentRequest struct {
 
 func (x *DeleteCommentRequest) Reset() {
 	*x = DeleteCommentRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[69]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3957,7 +4137,7 @@ func (x *DeleteCommentRequest) String() string {
 func (*DeleteCommentRequest) ProtoMessage() {}
 
 func (x *DeleteCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[69]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3970,7 +4150,7 @@ func (x *DeleteCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCommentRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCommentRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{69}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *DeleteCommentRequest) GetDocumentId() uint64 {
@@ -3995,7 +4175,7 @@ type DeleteCommentResponse struct {
 
 func (x *DeleteCommentResponse) Reset() {
 	*x = DeleteCommentResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[70]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4007,7 +4187,7 @@ func (x *DeleteCommentResponse) String() string {
 func (*DeleteCommentResponse) ProtoMessage() {}
 
 func (x *DeleteCommentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[70]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4020,7 +4200,7 @@ func (x *DeleteCommentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCommentResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCommentResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{70}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{71}
 }
 
 type SetCommentResolutionRequest struct {
@@ -4034,7 +4214,7 @@ type SetCommentResolutionRequest struct {
 
 func (x *SetCommentResolutionRequest) Reset() {
 	*x = SetCommentResolutionRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[71]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4046,7 +4226,7 @@ func (x *SetCommentResolutionRequest) String() string {
 func (*SetCommentResolutionRequest) ProtoMessage() {}
 
 func (x *SetCommentResolutionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[71]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4059,7 +4239,7 @@ func (x *SetCommentResolutionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetCommentResolutionRequest.ProtoReflect.Descriptor instead.
 func (*SetCommentResolutionRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{71}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *SetCommentResolutionRequest) GetDocumentId() uint64 {
@@ -4094,7 +4274,7 @@ type CreateReplyRequest struct {
 
 func (x *CreateReplyRequest) Reset() {
 	*x = CreateReplyRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[72]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4106,7 +4286,7 @@ func (x *CreateReplyRequest) String() string {
 func (*CreateReplyRequest) ProtoMessage() {}
 
 func (x *CreateReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[72]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4119,7 +4299,7 @@ func (x *CreateReplyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateReplyRequest.ProtoReflect.Descriptor instead.
 func (*CreateReplyRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{72}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *CreateReplyRequest) GetDocumentId() uint64 {
@@ -4155,7 +4335,7 @@ type UpdateReplyRequest struct {
 
 func (x *UpdateReplyRequest) Reset() {
 	*x = UpdateReplyRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[73]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4167,7 +4347,7 @@ func (x *UpdateReplyRequest) String() string {
 func (*UpdateReplyRequest) ProtoMessage() {}
 
 func (x *UpdateReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[73]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4180,7 +4360,7 @@ func (x *UpdateReplyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateReplyRequest.ProtoReflect.Descriptor instead.
 func (*UpdateReplyRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{73}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *UpdateReplyRequest) GetDocumentId() uint64 {
@@ -4222,7 +4402,7 @@ type DeleteReplyRequest struct {
 
 func (x *DeleteReplyRequest) Reset() {
 	*x = DeleteReplyRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[74]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4234,7 +4414,7 @@ func (x *DeleteReplyRequest) String() string {
 func (*DeleteReplyRequest) ProtoMessage() {}
 
 func (x *DeleteReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[74]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4247,7 +4427,7 @@ func (x *DeleteReplyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteReplyRequest.ProtoReflect.Descriptor instead.
 func (*DeleteReplyRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{74}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *DeleteReplyRequest) GetDocumentId() uint64 {
@@ -4279,7 +4459,7 @@ type DeleteReplyResponse struct {
 
 func (x *DeleteReplyResponse) Reset() {
 	*x = DeleteReplyResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[75]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4291,7 +4471,7 @@ func (x *DeleteReplyResponse) String() string {
 func (*DeleteReplyResponse) ProtoMessage() {}
 
 func (x *DeleteReplyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[75]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4304,7 +4484,7 @@ func (x *DeleteReplyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteReplyResponse.ProtoReflect.Descriptor instead.
 func (*DeleteReplyResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{75}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{76}
 }
 
 type ExportCommentToGitHubRequest struct {
@@ -4323,7 +4503,7 @@ type ExportCommentToGitHubRequest struct {
 
 func (x *ExportCommentToGitHubRequest) Reset() {
 	*x = ExportCommentToGitHubRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[76]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4335,7 +4515,7 @@ func (x *ExportCommentToGitHubRequest) String() string {
 func (*ExportCommentToGitHubRequest) ProtoMessage() {}
 
 func (x *ExportCommentToGitHubRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[76]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4348,7 +4528,7 @@ func (x *ExportCommentToGitHubRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportCommentToGitHubRequest.ProtoReflect.Descriptor instead.
 func (*ExportCommentToGitHubRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{76}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ExportCommentToGitHubRequest) GetDocumentId() uint64 {
@@ -4417,7 +4597,7 @@ type ExportCommentToGitHubResponse struct {
 
 func (x *ExportCommentToGitHubResponse) Reset() {
 	*x = ExportCommentToGitHubResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[77]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4429,7 +4609,7 @@ func (x *ExportCommentToGitHubResponse) String() string {
 func (*ExportCommentToGitHubResponse) ProtoMessage() {}
 
 func (x *ExportCommentToGitHubResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[77]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4442,7 +4622,7 @@ func (x *ExportCommentToGitHubResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportCommentToGitHubResponse.ProtoReflect.Descriptor instead.
 func (*ExportCommentToGitHubResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{77}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ExportCommentToGitHubResponse) GetUrl() string {
@@ -4459,26 +4639,263 @@ func (x *ExportCommentToGitHubResponse) GetState() string {
 	return ""
 }
 
+type ApplySuggestionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	CommentId     uint64                 `protobuf:"varint,2,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	Replacement   *string                `protobuf:"bytes,3,opt,name=replacement,proto3,oneof" json:"replacement,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplySuggestionRequest) Reset() {
+	*x = ApplySuggestionRequest{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[79]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplySuggestionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplySuggestionRequest) ProtoMessage() {}
+
+func (x *ApplySuggestionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[79]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplySuggestionRequest.ProtoReflect.Descriptor instead.
+func (*ApplySuggestionRequest) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{79}
+}
+
+func (x *ApplySuggestionRequest) GetDocumentId() uint64 {
+	if x != nil {
+		return x.DocumentId
+	}
+	return 0
+}
+
+func (x *ApplySuggestionRequest) GetCommentId() uint64 {
+	if x != nil {
+		return x.CommentId
+	}
+	return 0
+}
+
+func (x *ApplySuggestionRequest) GetReplacement() string {
+	if x != nil && x.Replacement != nil {
+		return *x.Replacement
+	}
+	return ""
+}
+
+type ApplySuggestionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RelativePath  string                 `protobuf:"bytes,1,opt,name=relative_path,json=relativePath,proto3" json:"relative_path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplySuggestionResponse) Reset() {
+	*x = ApplySuggestionResponse{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[80]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplySuggestionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplySuggestionResponse) ProtoMessage() {}
+
+func (x *ApplySuggestionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[80]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplySuggestionResponse.ProtoReflect.Descriptor instead.
+func (*ApplySuggestionResponse) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{80}
+}
+
+func (x *ApplySuggestionResponse) GetRelativePath() string {
+	if x != nil {
+		return x.RelativePath
+	}
+	return ""
+}
+
+type CommentProgress struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Total         uint64                 `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
+	Resolved      uint64                 `protobuf:"varint,2,opt,name=resolved,proto3" json:"resolved,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommentProgress) Reset() {
+	*x = CommentProgress{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[81]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommentProgress) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommentProgress) ProtoMessage() {}
+
+func (x *CommentProgress) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[81]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommentProgress.ProtoReflect.Descriptor instead.
+func (*CommentProgress) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{81}
+}
+
+func (x *CommentProgress) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *CommentProgress) GetResolved() uint64 {
+	if x != nil {
+		return x.Resolved
+	}
+	return 0
+}
+
+type ReloadDocumentsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReloadDocumentsRequest) Reset() {
+	*x = ReloadDocumentsRequest{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[82]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReloadDocumentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReloadDocumentsRequest) ProtoMessage() {}
+
+func (x *ReloadDocumentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[82]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReloadDocumentsRequest.ProtoReflect.Descriptor instead.
+func (*ReloadDocumentsRequest) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{82}
+}
+
+type ReloadDocumentsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReloadDocumentsResponse) Reset() {
+	*x = ReloadDocumentsResponse{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReloadDocumentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReloadDocumentsResponse) ProtoMessage() {}
+
+func (x *ReloadDocumentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReloadDocumentsResponse.ProtoReflect.Descriptor instead.
+func (*ReloadDocumentsResponse) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{83}
+}
+
 var File_sadoku_preview_v1_preview_proto protoreflect.FileDescriptor
 
 const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\n" +
 	"\x1fsadoku/preview/v1/preview.proto\x12\x11sadoku.preview.v1\"\x13\n" +
-	"\x11GetSessionRequest\"\x9f\x01\n" +
-	"\x12GetSessionResponse\x12F\n" +
-	"\fpull_request\x18\x01 \x01(\v2\x1e.sadoku.preview.v1.PullRequestH\x00R\vpullRequest\x88\x01\x01\x120\n" +
-	"\x14can_create_documents\x18\x02 \x01(\bR\x12canCreateDocumentsB\x0f\n" +
-	"\r_pull_request\"o\n" +
+	"\x11GetSessionRequest\"\x89\x01\n" +
+	"\x12GetSessionResponse\x12A\n" +
+	"\fpull_request\x18\x01 \x01(\v2\x1e.sadoku.preview.v1.PullRequestR\vpullRequest\x120\n" +
+	"\x14can_create_documents\x18\x02 \x01(\bR\x12canCreateDocuments\"o\n" +
 	"\vPullRequest\x12 \n" +
 	"\vdescription\x18\x01 \x01(\tR\vdescription\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\rR\x06number\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12\x10\n" +
-	"\x03url\x18\x04 \x01(\tR\x03url\"\x16\n" +
-	"\x14GetStatisticsRequest\"\xa9\x01\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\"?\n" +
+	"\x14GetStatisticsRequest\x12'\n" +
+	"\x0finclude_details\x18\x01 \x01(\bR\x0eincludeDetails\"\x88\x02\n" +
 	"\x15GetStatisticsResponse\x12D\n" +
-	"\rcomment_count\x18\x01 \x01(\v2\x1f.sadoku.preview.v1.CommentCountR\fcommentCount\x12#\n" +
-	"\rdatabase_size\x18\x02 \x01(\x04R\fdatabaseSize\x12%\n" +
-	"\x0edocument_count\x18\x03 \x01(\x04R\rdocumentCount\"6\n" +
+	"\rcomment_count\x18\x01 \x01(\v2\x1f.sadoku.preview.v1.CommentCountR\fcommentCount\x12(\n" +
+	"\rdatabase_size\x18\x02 \x01(\x04H\x00R\fdatabaseSize\x88\x01\x01\x12%\n" +
+	"\x0edocument_count\x18\x03 \x01(\x04R\rdocumentCount\x12F\n" +
+	"\adetails\x18\x04 \x01(\v2,.sadoku.preview.v1.DatabaseStatisticsDetailsR\adetailsB\x10\n" +
+	"\x0e_database_size\"\xdd\x02\n" +
+	"\x19DatabaseStatisticsDetails\x122\n" +
+	"\x15resolved_thread_count\x18\x01 \x01(\x04R\x13resolvedThreadCount\x12@\n" +
+	"\vreply_count\x18\x03 \x01(\v2\x1f.sadoku.preview.v1.CommentCountR\n" +
+	"replyCount\x12%\n" +
+	"\x0erevision_count\x18\x04 \x01(\x04R\rrevisionCount\x12A\n" +
+	"\x1ddocuments_with_comments_count\x18\x11 \x01(\x04R\x1adocumentsWithCommentsCount\x12T\n" +
+	"'documents_with_unresolved_threads_count\x18\x12 \x01(\x04R#documentsWithUnresolvedThreadsCountJ\x04\b\x02\x10\x03J\x04\b\x05\x10\x11\"6\n" +
 	"\fCommentCount\x12\x10\n" +
 	"\x03bot\x18\x01 \x01(\x04R\x03bot\x12\x14\n" +
 	"\x05human\x18\x02 \x01(\x04R\x05human\"T\n" +
@@ -4495,29 +4912,32 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\tR\tupdatedAt\"\x16\n" +
-	"\x14ListDocumentsRequest\"Y\n" +
+	"updated_at\x18\x06 \x01(\tR\tupdatedAt\"P\n" +
+	"\x14ListDocumentsRequest\x128\n" +
+	"\x18include_comment_progress\x18\x01 \x01(\bR\x16includeCommentProgress\"Y\n" +
 	"\x15ListDocumentsResponse\x12@\n" +
 	"\tdocuments\x18\x01 \x03(\v2\".sadoku.preview.v1.DocumentSummaryR\tdocuments\"g\n" +
 	"\x15CreateDocumentRequest\x12\x1c\n" +
 	"\tdirectory\x18\x01 \x01(\tR\tdirectory\x12\x1a\n" +
 	"\bfilename\x18\x02 \x01(\tR\bfilename\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title\"\xde\x01\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\"\xad\x02\n" +
 	"\x0fDocumentSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12#\n" +
 	"\rrelative_path\x18\x02 \x01(\tR\frelativePath\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12\x18\n" +
 	"\adeleted\x18\x04 \x01(\bR\adeleted\x12*\n" +
 	"\x04tags\x18\x05 \x03(\v2\x16.sadoku.preview.v1.TagR\x04tags\x12(\n" +
-	"\rdisplay_title\x18\a \x01(\tH\x00R\fdisplayTitle\x88\x01\x01B\x10\n" +
+	"\rdisplay_title\x18\a \x01(\tH\x00R\fdisplayTitle\x88\x01\x01\x12M\n" +
+	"\x10comment_progress\x18\b \x01(\v2\".sadoku.preview.v1.CommentProgressR\x0fcommentProgressB\x10\n" +
 	"\x0e_display_title\"S\n" +
 	"\x1aUpdateDocumentTitleRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\"5\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\"e\n" +
 	"\x12GetDocumentRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
-	"documentId\"l\n" +
+	"documentId\x12.\n" +
+	"\x13include_revision_id\x18\x02 \x01(\bR\x11includeRevisionId\"l\n" +
 	"\rTablePosition\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x01 \x01(\rR\tstartLine\x12\x19\n" +
@@ -4571,7 +4991,7 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"revisionId\x120\n" +
 	"\x11expected_markdown\x18\x03 \x01(\tH\x00R\x10expectedMarkdown\x88\x01\x01B\x14\n" +
 	"\x12_expected_markdown\"!\n" +
-	"\x1fRestoreDocumentRevisionResponse\"\x8e\x03\n" +
+	"\x1fRestoreDocumentRevisionResponse\"\xc4\x03\n" +
 	"\x13GetDocumentResponse\x12\x19\n" +
 	"\bfile_url\x18\x01 \x01(\tR\afileUrl\x12\x1a\n" +
 	"\bmarkdown\x18\x02 \x01(\tR\bmarkdown\x12\x14\n" +
@@ -4582,23 +5002,26 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\x0fgithub_head_sha\x18\x06 \x01(\tH\x01R\rgithubHeadSha\x88\x01\x01\x120\n" +
 	"\x11previous_markdown\x18\b \x01(\tH\x02R\x10previousMarkdown\x88\x01\x01\x12\x1f\n" +
 	"\vcan_restore\x18\t \x01(\bR\n" +
-	"canRestoreB\x10\n" +
+	"canRestore\x12$\n" +
+	"\vrevision_id\x18\n" +
+	" \x01(\x04H\x03R\n" +
+	"revisionId\x88\x01\x01B\x10\n" +
 	"\x0e_display_titleB\x12\n" +
 	"\x10_github_head_shaB\x14\n" +
-	"\x12_previous_markdown\"\x1b\n" +
-	"\x19GetDirectoryStatusRequest\"\xb6\x01\n" +
+	"\x12_previous_markdownB\x0e\n" +
+	"\f_revision_id\"\x1b\n" +
+	"\x19GetDirectoryStatusRequest\"\xa7\x01\n" +
 	"\x1aGetDirectoryStatusResponse\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x12\x1a\n" +
 	"\bdetected\x18\x02 \x01(\x04R\bdetected\x12\x1e\n" +
 	"\n" +
 	"registered\x18\x03 \x01(\x04R\n" +
-	"registered\x12<\n" +
-	"\x05error\x18\x04 \x01(\v2!.sadoku.preview.v1.DirectoryErrorH\x00R\x05error\x88\x01\x01B\b\n" +
-	"\x06_error\">\n" +
+	"registered\x127\n" +
+	"\x05error\x18\x04 \x01(\v2!.sadoku.preview.v1.DirectoryErrorR\x05error\">\n" +
 	"\x0eDirectoryError\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"\x14\n" +
-	"\x12GetSettingsRequest\"\xc5\x03\n" +
+	"\x12GetSettingsRequest\"\xd0\x04\n" +
 	"\bSettings\x12\x19\n" +
 	"\x05theme\x18\x01 \x01(\tH\x00R\x05theme\x88\x01\x01\x12 \n" +
 	"\tcode_wrap\x18\x02 \x01(\tH\x01R\bcodeWrap\x88\x01\x01\x12\x1d\n" +
@@ -4608,13 +5031,21 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\tmax_depth\x18\x05 \x01(\rR\bmaxDepth\x12\x1b\n" +
 	"\tmax_files\x18\x06 \x01(\rR\bmaxFiles\x12/\n" +
 	"\x13markdown_extensions\x18\a \x03(\tR\x12markdownExtensions\x121\n" +
-	"\x12show_html_comments\x18\b \x01(\bH\x02R\x10showHtmlComments\x88\x01\x01\x12?\n" +
-	"\x19show_highlight_boundaries\x18\t \x01(\bH\x03R\x17showHighlightBoundaries\x88\x01\x01B\b\n" +
+	"\x12show_html_comments\x18\b \x01(\bH\x02R\x10showHtmlComments\x88\x01\x01\x12:\n" +
+	"\x19show_highlight_boundaries\x18\t \x01(\bR\x17showHighlightBoundaries\x12$\n" +
+	"\vwide_layout\x18\n" +
+	" \x01(\bH\x03R\n" +
+	"wideLayout\x88\x01\x01\x12$\n" +
+	"\vwide_tables\x18\v \x01(\bH\x04R\n" +
+	"wideTables\x88\x01\x01\x12,\n" +
+	"\x0finline_comments\x18\f \x01(\bH\x05R\x0einlineComments\x88\x01\x01B\b\n" +
 	"\x06_themeB\f\n" +
 	"\n" +
 	"_code_wrapB\x15\n" +
-	"\x13_show_html_commentsB\x1c\n" +
-	"\x1a_show_highlight_boundaries\"\xb0\x03\n" +
+	"\x13_show_html_commentsB\x0e\n" +
+	"\f_wide_layoutB\x0e\n" +
+	"\f_wide_tablesB\x12\n" +
+	"\x10_inline_comments\"\x9f\x04\n" +
 	"\x15UpdateSettingsRequest\x12\x14\n" +
 	"\x05theme\x18\x01 \x01(\tR\x05theme\x12\x1b\n" +
 	"\tcode_wrap\x18\x02 \x01(\tR\bcodeWrap\x12\x1d\n" +
@@ -4623,18 +5054,23 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\x14excluded_directories\x18\x04 \x03(\tR\x13excludedDirectories\x12\x1b\n" +
 	"\tmax_depth\x18\x05 \x01(\rR\bmaxDepth\x12\x1b\n" +
 	"\tmax_files\x18\x06 \x01(\rR\bmaxFiles\x12/\n" +
-	"\x13markdown_extensions\x18\a \x03(\tR\x12markdownExtensions\x121\n" +
-	"\x12show_html_comments\x18\b \x01(\bH\x00R\x10showHtmlComments\x88\x01\x01\x12?\n" +
-	"\x19show_highlight_boundaries\x18\t \x01(\bH\x01R\x17showHighlightBoundaries\x88\x01\x01B\x15\n" +
-	"\x13_show_html_commentsB\x1c\n" +
-	"\x1a_show_highlight_boundaries\"\x19\n" +
-	"\x17GetGitHubAccountRequest\"\xa2\x01\n" +
+	"\x13markdown_extensions\x18\a \x03(\tR\x12markdownExtensions\x12,\n" +
+	"\x12show_html_comments\x18\b \x01(\bR\x10showHtmlComments\x12:\n" +
+	"\x19show_highlight_boundaries\x18\t \x01(\bR\x17showHighlightBoundaries\x12$\n" +
+	"\vwide_layout\x18\n" +
+	" \x01(\bH\x00R\n" +
+	"wideLayout\x88\x01\x01\x12$\n" +
+	"\vwide_tables\x18\v \x01(\bH\x01R\n" +
+	"wideTables\x88\x01\x01\x12,\n" +
+	"\x0finline_comments\x18\f \x01(\bH\x02R\x0einlineComments\x88\x01\x01B\x0e\n" +
+	"\f_wide_layoutB\x0e\n" +
+	"\f_wide_tablesB\x12\n" +
+	"\x10_inline_comments\"\x19\n" +
+	"\x17GetGitHubAccountRequest\"\x91\x01\n" +
 	"\x18GetGitHubAccountResponse\x12\x0e\n" +
-	"\x02ok\x18\x01 \x01(\bR\x02ok\x12?\n" +
-	"\aaccount\x18\x02 \x01(\v2 .sadoku.preview.v1.GitHubAccountH\x00R\aaccount\x88\x01\x01\x12\x1d\n" +
-	"\amessage\x18\x03 \x01(\tH\x01R\amessage\x88\x01\x01B\n" +
-	"\n" +
-	"\b_accountB\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12:\n" +
+	"\aaccount\x18\x02 \x01(\v2 .sadoku.preview.v1.GitHubAccountR\aaccount\x12\x1d\n" +
+	"\amessage\x18\x03 \x01(\tH\x00R\amessage\x88\x01\x01B\n" +
 	"\n" +
 	"\b_message\"z\n" +
 	"\rGitHubAccount\x12\x14\n" +
@@ -4721,7 +5157,7 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\tmemory_id\x18\x02 \x01(\x04R\bmemoryId\"\x16\n" +
 	"\x14DeleteMemoryResponse\"#\n" +
 	"\rCommentAuthor\x12\x12\n" +
-	"\x04type\x18\x01 \x01(\tR\x04type\"\xef\x01\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\"\xd5\x01\n" +
 	"\fCommentReply\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x128\n" +
 	"\x06author\x18\x02 \x01(\v2 .sadoku.preview.v1.CommentAuthorR\x06author\x12\x12\n" +
@@ -4729,9 +5165,8 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x04 \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\x05 \x01(\tR\tupdatedAt\x12.\n" +
-	"\x10review_requested\x18\x06 \x01(\bH\x00R\x0freviewRequested\x88\x01\x01B\x13\n" +
-	"\x11_review_requested\"\xe7\x06\n" +
+	"updated_at\x18\x05 \x01(\tR\tupdatedAt\x12)\n" +
+	"\x10review_requested\x18\x06 \x01(\bR\x0freviewRequested\"\xba\x06\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x128\n" +
 	"\x06author\x18\x02 \x01(\v2 .sadoku.preview.v1.CommentAuthorR\x06author\x12\x12\n" +
@@ -4749,24 +5184,22 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	" \x01(\bR\bresolved\x12\x14\n" +
 	"\x05stale\x18\v \x01(\bR\x05stale\x12$\n" +
 	"\vresolved_at\x18\f \x01(\tH\x00R\n" +
-	"resolvedAt\x88\x01\x01\x12F\n" +
-	"\vresolved_by\x18\r \x01(\v2 .sadoku.preview.v1.CommentAuthorH\x01R\n" +
-	"resolvedBy\x88\x01\x01\x12$\n" +
-	"\vsource_hash\x18\x0e \x01(\tH\x02R\n" +
+	"resolvedAt\x88\x01\x01\x12A\n" +
+	"\vresolved_by\x18\r \x01(\v2 .sadoku.preview.v1.CommentAuthorR\n" +
+	"resolvedBy\x12$\n" +
+	"\vsource_hash\x18\x0e \x01(\tH\x01R\n" +
 	"sourceHash\x88\x01\x01\x12$\n" +
-	"\vsource_text\x18\x0f \x01(\tH\x03R\n" +
+	"\vsource_text\x18\x0f \x01(\tH\x02R\n" +
 	"sourceText\x88\x01\x01\x129\n" +
 	"\areplies\x18\x10 \x03(\v2\x1f.sadoku.preview.v1.CommentReplyR\areplies\x12&\n" +
-	"\fdisplay_line\x18\x11 \x01(\rH\x04R\vdisplayLine\x88\x01\x01\x123\n" +
-	"\x13current_source_text\x18\x12 \x01(\tH\x05R\x11currentSourceText\x88\x01\x01\x12*\n" +
-	"\x0esource_deleted\x18\x13 \x01(\bH\x06R\rsourceDeleted\x88\x01\x01B\x0e\n" +
+	"\fdisplay_line\x18\x11 \x01(\rH\x03R\vdisplayLine\x88\x01\x01\x123\n" +
+	"\x13current_source_text\x18\x12 \x01(\tH\x04R\x11currentSourceText\x88\x01\x01\x12%\n" +
+	"\x0esource_deleted\x18\x13 \x01(\bR\rsourceDeletedB\x0e\n" +
 	"\f_resolved_atB\x0e\n" +
-	"\f_resolved_byB\x0e\n" +
 	"\f_source_hashB\x0e\n" +
 	"\f_source_textB\x0f\n" +
 	"\r_display_lineB\x16\n" +
-	"\x14_current_source_textB\x11\n" +
-	"\x0f_source_deleted\"6\n" +
+	"\x14_current_source_text\"6\n" +
 	"\x13ListCommentsRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\"\xa8\x01\n" +
@@ -4774,14 +5207,16 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\tfile_path\x18\x01 \x01(\tR\bfilePath\x126\n" +
 	"\bcomments\x18\x02 \x03(\v2\x1a.sadoku.preview.v1.CommentR\bcomments\x12+\n" +
 	"\x0fgithub_head_sha\x18\x03 \x01(\tH\x00R\rgithubHeadSha\x88\x01\x01B\x12\n" +
-	"\x10_github_head_sha\"\x85\x01\n" +
+	"\x10_github_head_sha\"\xee\x01\n" +
 	"\x14CreateCommentRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x02 \x01(\rR\tstartLine\x12\x19\n" +
 	"\bend_line\x18\x03 \x01(\rR\aendLine\x12\x12\n" +
-	"\x04body\x18\x04 \x01(\tR\x04body\"j\n" +
+	"\x04body\x18\x04 \x01(\tR\x04body\x125\n" +
+	"\x14expected_revision_id\x18\x06 \x01(\x04H\x00R\x12expectedRevisionId\x88\x01\x01B\x17\n" +
+	"\x15_expected_revision_idJ\x04\b\x05\x10\x06R\x11expected_markdown\"j\n" +
 	"\x14UpdateCommentRequest\x12\x1f\n" +
 	"\vdocument_id\x18\x01 \x01(\x04R\n" +
 	"documentId\x12\x1d\n" +
@@ -4835,7 +5270,21 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\bend_line\x18\b \x01(\rR\aendLine\"G\n" +
 	"\x1dExportCommentToGitHubResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
-	"\x05state\x18\x02 \x01(\tR\x05state2\x9a\x1e\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\"\x8f\x01\n" +
+	"\x16ApplySuggestionRequest\x12\x1f\n" +
+	"\vdocument_id\x18\x01 \x01(\x04R\n" +
+	"documentId\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\x02 \x01(\x04R\tcommentId\x12%\n" +
+	"\vreplacement\x18\x03 \x01(\tH\x00R\vreplacement\x88\x01\x01B\x0e\n" +
+	"\f_replacement\">\n" +
+	"\x17ApplySuggestionResponse\x12#\n" +
+	"\rrelative_path\x18\x01 \x01(\tR\frelativePath\"C\n" +
+	"\x0fCommentProgress\x12\x14\n" +
+	"\x05total\x18\x01 \x01(\x04R\x05total\x12\x1a\n" +
+	"\bresolved\x18\x02 \x01(\x04R\bresolved\"\x18\n" +
+	"\x16ReloadDocumentsRequest\"\x19\n" +
+	"\x17ReloadDocumentsResponse2\xee\x1f\n" +
 	"\x0ePreviewService\x12Y\n" +
 	"\n" +
 	"GetSession\x12$.sadoku.preview.v1.GetSessionRequest\x1a%.sadoku.preview.v1.GetSessionResponse\x12b\n" +
@@ -4875,7 +5324,9 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\vCreateReply\x12%.sadoku.preview.v1.CreateReplyRequest\x1a\x1a.sadoku.preview.v1.Comment\x12P\n" +
 	"\vUpdateReply\x12%.sadoku.preview.v1.UpdateReplyRequest\x1a\x1a.sadoku.preview.v1.Comment\x12\\\n" +
 	"\vDeleteReply\x12%.sadoku.preview.v1.DeleteReplyRequest\x1a&.sadoku.preview.v1.DeleteReplyResponse\x12z\n" +
-	"\x15ExportCommentToGitHub\x12/.sadoku.preview.v1.ExportCommentToGitHubRequest\x1a0.sadoku.preview.v1.ExportCommentToGitHubResponseb\x06proto3"
+	"\x15ExportCommentToGitHub\x12/.sadoku.preview.v1.ExportCommentToGitHubRequest\x1a0.sadoku.preview.v1.ExportCommentToGitHubResponse\x12h\n" +
+	"\x0fApplySuggestion\x12).sadoku.preview.v1.ApplySuggestionRequest\x1a*.sadoku.preview.v1.ApplySuggestionResponse\x12h\n" +
+	"\x0fReloadDocuments\x12).sadoku.preview.v1.ReloadDocumentsRequest\x1a*.sadoku.preview.v1.ReloadDocumentsResponseb\x06proto3"
 
 var (
 	file_sadoku_preview_v1_preview_proto_rawDescOnce sync.Once
@@ -4889,190 +5340,203 @@ func file_sadoku_preview_v1_preview_proto_rawDescGZIP() []byte {
 	return file_sadoku_preview_v1_preview_proto_rawDescData
 }
 
-var file_sadoku_preview_v1_preview_proto_msgTypes = make([]protoimpl.MessageInfo, 78)
+var file_sadoku_preview_v1_preview_proto_msgTypes = make([]protoimpl.MessageInfo, 84)
 var file_sadoku_preview_v1_preview_proto_goTypes = []any{
 	(*GetSessionRequest)(nil),               // 0: sadoku.preview.v1.GetSessionRequest
 	(*GetSessionResponse)(nil),              // 1: sadoku.preview.v1.GetSessionResponse
 	(*PullRequest)(nil),                     // 2: sadoku.preview.v1.PullRequest
 	(*GetStatisticsRequest)(nil),            // 3: sadoku.preview.v1.GetStatisticsRequest
 	(*GetStatisticsResponse)(nil),           // 4: sadoku.preview.v1.GetStatisticsResponse
-	(*CommentCount)(nil),                    // 5: sadoku.preview.v1.CommentCount
-	(*Tag)(nil),                             // 6: sadoku.preview.v1.Tag
-	(*TagSummary)(nil),                      // 7: sadoku.preview.v1.TagSummary
-	(*ListDocumentsRequest)(nil),            // 8: sadoku.preview.v1.ListDocumentsRequest
-	(*ListDocumentsResponse)(nil),           // 9: sadoku.preview.v1.ListDocumentsResponse
-	(*CreateDocumentRequest)(nil),           // 10: sadoku.preview.v1.CreateDocumentRequest
-	(*DocumentSummary)(nil),                 // 11: sadoku.preview.v1.DocumentSummary
-	(*UpdateDocumentTitleRequest)(nil),      // 12: sadoku.preview.v1.UpdateDocumentTitleRequest
-	(*GetDocumentRequest)(nil),              // 13: sadoku.preview.v1.GetDocumentRequest
-	(*TablePosition)(nil),                   // 14: sadoku.preview.v1.TablePosition
-	(*TableLayout)(nil),                     // 15: sadoku.preview.v1.TableLayout
-	(*GetTableLayoutsRequest)(nil),          // 16: sadoku.preview.v1.GetTableLayoutsRequest
-	(*GetTableLayoutsResponse)(nil),         // 17: sadoku.preview.v1.GetTableLayoutsResponse
-	(*UpdateTableLayoutRequest)(nil),        // 18: sadoku.preview.v1.UpdateTableLayoutRequest
-	(*DocumentRevisionSummary)(nil),         // 19: sadoku.preview.v1.DocumentRevisionSummary
-	(*DocumentRevision)(nil),                // 20: sadoku.preview.v1.DocumentRevision
-	(*ListDocumentRevisionsRequest)(nil),    // 21: sadoku.preview.v1.ListDocumentRevisionsRequest
-	(*ListDocumentRevisionsResponse)(nil),   // 22: sadoku.preview.v1.ListDocumentRevisionsResponse
-	(*GetDocumentRevisionRequest)(nil),      // 23: sadoku.preview.v1.GetDocumentRevisionRequest
-	(*RestoreDocumentRevisionRequest)(nil),  // 24: sadoku.preview.v1.RestoreDocumentRevisionRequest
-	(*RestoreDocumentRevisionResponse)(nil), // 25: sadoku.preview.v1.RestoreDocumentRevisionResponse
-	(*GetDocumentResponse)(nil),             // 26: sadoku.preview.v1.GetDocumentResponse
-	(*GetDirectoryStatusRequest)(nil),       // 27: sadoku.preview.v1.GetDirectoryStatusRequest
-	(*GetDirectoryStatusResponse)(nil),      // 28: sadoku.preview.v1.GetDirectoryStatusResponse
-	(*DirectoryError)(nil),                  // 29: sadoku.preview.v1.DirectoryError
-	(*GetSettingsRequest)(nil),              // 30: sadoku.preview.v1.GetSettingsRequest
-	(*Settings)(nil),                        // 31: sadoku.preview.v1.Settings
-	(*UpdateSettingsRequest)(nil),           // 32: sadoku.preview.v1.UpdateSettingsRequest
-	(*GetGitHubAccountRequest)(nil),         // 33: sadoku.preview.v1.GetGitHubAccountRequest
-	(*GetGitHubAccountResponse)(nil),        // 34: sadoku.preview.v1.GetGitHubAccountResponse
-	(*GitHubAccount)(nil),                   // 35: sadoku.preview.v1.GitHubAccount
-	(*ListTagsRequest)(nil),                 // 36: sadoku.preview.v1.ListTagsRequest
-	(*ListTagsResponse)(nil),                // 37: sadoku.preview.v1.ListTagsResponse
-	(*DeleteTagRequest)(nil),                // 38: sadoku.preview.v1.DeleteTagRequest
-	(*DeleteTagResponse)(nil),               // 39: sadoku.preview.v1.DeleteTagResponse
-	(*UpdateTagRequest)(nil),                // 40: sadoku.preview.v1.UpdateTagRequest
-	(*TagReference)(nil),                    // 41: sadoku.preview.v1.TagReference
-	(*ReplaceDocumentTagsRequest)(nil),      // 42: sadoku.preview.v1.ReplaceDocumentTagsRequest
-	(*ReplaceDocumentTagsResponse)(nil),     // 43: sadoku.preview.v1.ReplaceDocumentTagsResponse
-	(*Instruction)(nil),                     // 44: sadoku.preview.v1.Instruction
-	(*ListGlobalInstructionsRequest)(nil),   // 45: sadoku.preview.v1.ListGlobalInstructionsRequest
-	(*ListGlobalInstructionsResponse)(nil),  // 46: sadoku.preview.v1.ListGlobalInstructionsResponse
-	(*CreateGlobalInstructionRequest)(nil),  // 47: sadoku.preview.v1.CreateGlobalInstructionRequest
-	(*UpdateGlobalInstructionRequest)(nil),  // 48: sadoku.preview.v1.UpdateGlobalInstructionRequest
-	(*DeleteGlobalInstructionRequest)(nil),  // 49: sadoku.preview.v1.DeleteGlobalInstructionRequest
-	(*DeleteGlobalInstructionResponse)(nil), // 50: sadoku.preview.v1.DeleteGlobalInstructionResponse
-	(*ListInstructionsRequest)(nil),         // 51: sadoku.preview.v1.ListInstructionsRequest
-	(*ListInstructionsResponse)(nil),        // 52: sadoku.preview.v1.ListInstructionsResponse
-	(*CreateInstructionRequest)(nil),        // 53: sadoku.preview.v1.CreateInstructionRequest
-	(*UpdateInstructionRequest)(nil),        // 54: sadoku.preview.v1.UpdateInstructionRequest
-	(*DeleteInstructionRequest)(nil),        // 55: sadoku.preview.v1.DeleteInstructionRequest
-	(*DeleteInstructionResponse)(nil),       // 56: sadoku.preview.v1.DeleteInstructionResponse
-	(*Memory)(nil),                          // 57: sadoku.preview.v1.Memory
-	(*ListMemoriesRequest)(nil),             // 58: sadoku.preview.v1.ListMemoriesRequest
-	(*ListMemoriesResponse)(nil),            // 59: sadoku.preview.v1.ListMemoriesResponse
-	(*DeleteMemoryRequest)(nil),             // 60: sadoku.preview.v1.DeleteMemoryRequest
-	(*DeleteMemoryResponse)(nil),            // 61: sadoku.preview.v1.DeleteMemoryResponse
-	(*CommentAuthor)(nil),                   // 62: sadoku.preview.v1.CommentAuthor
-	(*CommentReply)(nil),                    // 63: sadoku.preview.v1.CommentReply
-	(*Comment)(nil),                         // 64: sadoku.preview.v1.Comment
-	(*ListCommentsRequest)(nil),             // 65: sadoku.preview.v1.ListCommentsRequest
-	(*CommentsDocument)(nil),                // 66: sadoku.preview.v1.CommentsDocument
-	(*CreateCommentRequest)(nil),            // 67: sadoku.preview.v1.CreateCommentRequest
-	(*UpdateCommentRequest)(nil),            // 68: sadoku.preview.v1.UpdateCommentRequest
-	(*DeleteCommentRequest)(nil),            // 69: sadoku.preview.v1.DeleteCommentRequest
-	(*DeleteCommentResponse)(nil),           // 70: sadoku.preview.v1.DeleteCommentResponse
-	(*SetCommentResolutionRequest)(nil),     // 71: sadoku.preview.v1.SetCommentResolutionRequest
-	(*CreateReplyRequest)(nil),              // 72: sadoku.preview.v1.CreateReplyRequest
-	(*UpdateReplyRequest)(nil),              // 73: sadoku.preview.v1.UpdateReplyRequest
-	(*DeleteReplyRequest)(nil),              // 74: sadoku.preview.v1.DeleteReplyRequest
-	(*DeleteReplyResponse)(nil),             // 75: sadoku.preview.v1.DeleteReplyResponse
-	(*ExportCommentToGitHubRequest)(nil),    // 76: sadoku.preview.v1.ExportCommentToGitHubRequest
-	(*ExportCommentToGitHubResponse)(nil),   // 77: sadoku.preview.v1.ExportCommentToGitHubResponse
+	(*DatabaseStatisticsDetails)(nil),       // 5: sadoku.preview.v1.DatabaseStatisticsDetails
+	(*CommentCount)(nil),                    // 6: sadoku.preview.v1.CommentCount
+	(*Tag)(nil),                             // 7: sadoku.preview.v1.Tag
+	(*TagSummary)(nil),                      // 8: sadoku.preview.v1.TagSummary
+	(*ListDocumentsRequest)(nil),            // 9: sadoku.preview.v1.ListDocumentsRequest
+	(*ListDocumentsResponse)(nil),           // 10: sadoku.preview.v1.ListDocumentsResponse
+	(*CreateDocumentRequest)(nil),           // 11: sadoku.preview.v1.CreateDocumentRequest
+	(*DocumentSummary)(nil),                 // 12: sadoku.preview.v1.DocumentSummary
+	(*UpdateDocumentTitleRequest)(nil),      // 13: sadoku.preview.v1.UpdateDocumentTitleRequest
+	(*GetDocumentRequest)(nil),              // 14: sadoku.preview.v1.GetDocumentRequest
+	(*TablePosition)(nil),                   // 15: sadoku.preview.v1.TablePosition
+	(*TableLayout)(nil),                     // 16: sadoku.preview.v1.TableLayout
+	(*GetTableLayoutsRequest)(nil),          // 17: sadoku.preview.v1.GetTableLayoutsRequest
+	(*GetTableLayoutsResponse)(nil),         // 18: sadoku.preview.v1.GetTableLayoutsResponse
+	(*UpdateTableLayoutRequest)(nil),        // 19: sadoku.preview.v1.UpdateTableLayoutRequest
+	(*DocumentRevisionSummary)(nil),         // 20: sadoku.preview.v1.DocumentRevisionSummary
+	(*DocumentRevision)(nil),                // 21: sadoku.preview.v1.DocumentRevision
+	(*ListDocumentRevisionsRequest)(nil),    // 22: sadoku.preview.v1.ListDocumentRevisionsRequest
+	(*ListDocumentRevisionsResponse)(nil),   // 23: sadoku.preview.v1.ListDocumentRevisionsResponse
+	(*GetDocumentRevisionRequest)(nil),      // 24: sadoku.preview.v1.GetDocumentRevisionRequest
+	(*RestoreDocumentRevisionRequest)(nil),  // 25: sadoku.preview.v1.RestoreDocumentRevisionRequest
+	(*RestoreDocumentRevisionResponse)(nil), // 26: sadoku.preview.v1.RestoreDocumentRevisionResponse
+	(*GetDocumentResponse)(nil),             // 27: sadoku.preview.v1.GetDocumentResponse
+	(*GetDirectoryStatusRequest)(nil),       // 28: sadoku.preview.v1.GetDirectoryStatusRequest
+	(*GetDirectoryStatusResponse)(nil),      // 29: sadoku.preview.v1.GetDirectoryStatusResponse
+	(*DirectoryError)(nil),                  // 30: sadoku.preview.v1.DirectoryError
+	(*GetSettingsRequest)(nil),              // 31: sadoku.preview.v1.GetSettingsRequest
+	(*Settings)(nil),                        // 32: sadoku.preview.v1.Settings
+	(*UpdateSettingsRequest)(nil),           // 33: sadoku.preview.v1.UpdateSettingsRequest
+	(*GetGitHubAccountRequest)(nil),         // 34: sadoku.preview.v1.GetGitHubAccountRequest
+	(*GetGitHubAccountResponse)(nil),        // 35: sadoku.preview.v1.GetGitHubAccountResponse
+	(*GitHubAccount)(nil),                   // 36: sadoku.preview.v1.GitHubAccount
+	(*ListTagsRequest)(nil),                 // 37: sadoku.preview.v1.ListTagsRequest
+	(*ListTagsResponse)(nil),                // 38: sadoku.preview.v1.ListTagsResponse
+	(*DeleteTagRequest)(nil),                // 39: sadoku.preview.v1.DeleteTagRequest
+	(*DeleteTagResponse)(nil),               // 40: sadoku.preview.v1.DeleteTagResponse
+	(*UpdateTagRequest)(nil),                // 41: sadoku.preview.v1.UpdateTagRequest
+	(*TagReference)(nil),                    // 42: sadoku.preview.v1.TagReference
+	(*ReplaceDocumentTagsRequest)(nil),      // 43: sadoku.preview.v1.ReplaceDocumentTagsRequest
+	(*ReplaceDocumentTagsResponse)(nil),     // 44: sadoku.preview.v1.ReplaceDocumentTagsResponse
+	(*Instruction)(nil),                     // 45: sadoku.preview.v1.Instruction
+	(*ListGlobalInstructionsRequest)(nil),   // 46: sadoku.preview.v1.ListGlobalInstructionsRequest
+	(*ListGlobalInstructionsResponse)(nil),  // 47: sadoku.preview.v1.ListGlobalInstructionsResponse
+	(*CreateGlobalInstructionRequest)(nil),  // 48: sadoku.preview.v1.CreateGlobalInstructionRequest
+	(*UpdateGlobalInstructionRequest)(nil),  // 49: sadoku.preview.v1.UpdateGlobalInstructionRequest
+	(*DeleteGlobalInstructionRequest)(nil),  // 50: sadoku.preview.v1.DeleteGlobalInstructionRequest
+	(*DeleteGlobalInstructionResponse)(nil), // 51: sadoku.preview.v1.DeleteGlobalInstructionResponse
+	(*ListInstructionsRequest)(nil),         // 52: sadoku.preview.v1.ListInstructionsRequest
+	(*ListInstructionsResponse)(nil),        // 53: sadoku.preview.v1.ListInstructionsResponse
+	(*CreateInstructionRequest)(nil),        // 54: sadoku.preview.v1.CreateInstructionRequest
+	(*UpdateInstructionRequest)(nil),        // 55: sadoku.preview.v1.UpdateInstructionRequest
+	(*DeleteInstructionRequest)(nil),        // 56: sadoku.preview.v1.DeleteInstructionRequest
+	(*DeleteInstructionResponse)(nil),       // 57: sadoku.preview.v1.DeleteInstructionResponse
+	(*Memory)(nil),                          // 58: sadoku.preview.v1.Memory
+	(*ListMemoriesRequest)(nil),             // 59: sadoku.preview.v1.ListMemoriesRequest
+	(*ListMemoriesResponse)(nil),            // 60: sadoku.preview.v1.ListMemoriesResponse
+	(*DeleteMemoryRequest)(nil),             // 61: sadoku.preview.v1.DeleteMemoryRequest
+	(*DeleteMemoryResponse)(nil),            // 62: sadoku.preview.v1.DeleteMemoryResponse
+	(*CommentAuthor)(nil),                   // 63: sadoku.preview.v1.CommentAuthor
+	(*CommentReply)(nil),                    // 64: sadoku.preview.v1.CommentReply
+	(*Comment)(nil),                         // 65: sadoku.preview.v1.Comment
+	(*ListCommentsRequest)(nil),             // 66: sadoku.preview.v1.ListCommentsRequest
+	(*CommentsDocument)(nil),                // 67: sadoku.preview.v1.CommentsDocument
+	(*CreateCommentRequest)(nil),            // 68: sadoku.preview.v1.CreateCommentRequest
+	(*UpdateCommentRequest)(nil),            // 69: sadoku.preview.v1.UpdateCommentRequest
+	(*DeleteCommentRequest)(nil),            // 70: sadoku.preview.v1.DeleteCommentRequest
+	(*DeleteCommentResponse)(nil),           // 71: sadoku.preview.v1.DeleteCommentResponse
+	(*SetCommentResolutionRequest)(nil),     // 72: sadoku.preview.v1.SetCommentResolutionRequest
+	(*CreateReplyRequest)(nil),              // 73: sadoku.preview.v1.CreateReplyRequest
+	(*UpdateReplyRequest)(nil),              // 74: sadoku.preview.v1.UpdateReplyRequest
+	(*DeleteReplyRequest)(nil),              // 75: sadoku.preview.v1.DeleteReplyRequest
+	(*DeleteReplyResponse)(nil),             // 76: sadoku.preview.v1.DeleteReplyResponse
+	(*ExportCommentToGitHubRequest)(nil),    // 77: sadoku.preview.v1.ExportCommentToGitHubRequest
+	(*ExportCommentToGitHubResponse)(nil),   // 78: sadoku.preview.v1.ExportCommentToGitHubResponse
+	(*ApplySuggestionRequest)(nil),          // 79: sadoku.preview.v1.ApplySuggestionRequest
+	(*ApplySuggestionResponse)(nil),         // 80: sadoku.preview.v1.ApplySuggestionResponse
+	(*CommentProgress)(nil),                 // 81: sadoku.preview.v1.CommentProgress
+	(*ReloadDocumentsRequest)(nil),          // 82: sadoku.preview.v1.ReloadDocumentsRequest
+	(*ReloadDocumentsResponse)(nil),         // 83: sadoku.preview.v1.ReloadDocumentsResponse
 }
 var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	2,  // 0: sadoku.preview.v1.GetSessionResponse.pull_request:type_name -> sadoku.preview.v1.PullRequest
-	5,  // 1: sadoku.preview.v1.GetStatisticsResponse.comment_count:type_name -> sadoku.preview.v1.CommentCount
-	11, // 2: sadoku.preview.v1.ListDocumentsResponse.documents:type_name -> sadoku.preview.v1.DocumentSummary
-	6,  // 3: sadoku.preview.v1.DocumentSummary.tags:type_name -> sadoku.preview.v1.Tag
-	14, // 4: sadoku.preview.v1.GetTableLayoutsRequest.tables:type_name -> sadoku.preview.v1.TablePosition
-	15, // 5: sadoku.preview.v1.GetTableLayoutsResponse.tables:type_name -> sadoku.preview.v1.TableLayout
-	19, // 6: sadoku.preview.v1.ListDocumentRevisionsResponse.revisions:type_name -> sadoku.preview.v1.DocumentRevisionSummary
-	6,  // 7: sadoku.preview.v1.GetDocumentResponse.tags:type_name -> sadoku.preview.v1.Tag
-	29, // 8: sadoku.preview.v1.GetDirectoryStatusResponse.error:type_name -> sadoku.preview.v1.DirectoryError
-	35, // 9: sadoku.preview.v1.GetGitHubAccountResponse.account:type_name -> sadoku.preview.v1.GitHubAccount
-	7,  // 10: sadoku.preview.v1.ListTagsResponse.tags:type_name -> sadoku.preview.v1.TagSummary
-	41, // 11: sadoku.preview.v1.ReplaceDocumentTagsRequest.tags:type_name -> sadoku.preview.v1.TagReference
-	6,  // 12: sadoku.preview.v1.ReplaceDocumentTagsResponse.tags:type_name -> sadoku.preview.v1.Tag
-	44, // 13: sadoku.preview.v1.ListGlobalInstructionsResponse.instructions:type_name -> sadoku.preview.v1.Instruction
-	44, // 14: sadoku.preview.v1.ListInstructionsResponse.instructions:type_name -> sadoku.preview.v1.Instruction
-	57, // 15: sadoku.preview.v1.ListMemoriesResponse.memories:type_name -> sadoku.preview.v1.Memory
-	62, // 16: sadoku.preview.v1.CommentReply.author:type_name -> sadoku.preview.v1.CommentAuthor
-	62, // 17: sadoku.preview.v1.Comment.author:type_name -> sadoku.preview.v1.CommentAuthor
-	62, // 18: sadoku.preview.v1.Comment.resolved_by:type_name -> sadoku.preview.v1.CommentAuthor
-	63, // 19: sadoku.preview.v1.Comment.replies:type_name -> sadoku.preview.v1.CommentReply
-	64, // 20: sadoku.preview.v1.CommentsDocument.comments:type_name -> sadoku.preview.v1.Comment
-	0,  // 21: sadoku.preview.v1.PreviewService.GetSession:input_type -> sadoku.preview.v1.GetSessionRequest
-	3,  // 22: sadoku.preview.v1.PreviewService.GetStatistics:input_type -> sadoku.preview.v1.GetStatisticsRequest
-	8,  // 23: sadoku.preview.v1.PreviewService.ListDocuments:input_type -> sadoku.preview.v1.ListDocumentsRequest
-	10, // 24: sadoku.preview.v1.PreviewService.CreateDocument:input_type -> sadoku.preview.v1.CreateDocumentRequest
-	12, // 25: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:input_type -> sadoku.preview.v1.UpdateDocumentTitleRequest
-	13, // 26: sadoku.preview.v1.PreviewService.GetDocument:input_type -> sadoku.preview.v1.GetDocumentRequest
-	16, // 27: sadoku.preview.v1.PreviewService.GetTableLayouts:input_type -> sadoku.preview.v1.GetTableLayoutsRequest
-	18, // 28: sadoku.preview.v1.PreviewService.UpdateTableLayout:input_type -> sadoku.preview.v1.UpdateTableLayoutRequest
-	21, // 29: sadoku.preview.v1.PreviewService.ListDocumentRevisions:input_type -> sadoku.preview.v1.ListDocumentRevisionsRequest
-	23, // 30: sadoku.preview.v1.PreviewService.GetDocumentRevision:input_type -> sadoku.preview.v1.GetDocumentRevisionRequest
-	24, // 31: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:input_type -> sadoku.preview.v1.RestoreDocumentRevisionRequest
-	27, // 32: sadoku.preview.v1.PreviewService.GetDirectoryStatus:input_type -> sadoku.preview.v1.GetDirectoryStatusRequest
-	30, // 33: sadoku.preview.v1.PreviewService.GetSettings:input_type -> sadoku.preview.v1.GetSettingsRequest
-	32, // 34: sadoku.preview.v1.PreviewService.UpdateSettings:input_type -> sadoku.preview.v1.UpdateSettingsRequest
-	33, // 35: sadoku.preview.v1.PreviewService.GetGitHubAccount:input_type -> sadoku.preview.v1.GetGitHubAccountRequest
-	36, // 36: sadoku.preview.v1.PreviewService.ListTags:input_type -> sadoku.preview.v1.ListTagsRequest
-	40, // 37: sadoku.preview.v1.PreviewService.UpdateTag:input_type -> sadoku.preview.v1.UpdateTagRequest
-	38, // 38: sadoku.preview.v1.PreviewService.DeleteTag:input_type -> sadoku.preview.v1.DeleteTagRequest
-	42, // 39: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:input_type -> sadoku.preview.v1.ReplaceDocumentTagsRequest
-	45, // 40: sadoku.preview.v1.PreviewService.ListGlobalInstructions:input_type -> sadoku.preview.v1.ListGlobalInstructionsRequest
-	47, // 41: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:input_type -> sadoku.preview.v1.CreateGlobalInstructionRequest
-	48, // 42: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:input_type -> sadoku.preview.v1.UpdateGlobalInstructionRequest
-	49, // 43: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:input_type -> sadoku.preview.v1.DeleteGlobalInstructionRequest
-	51, // 44: sadoku.preview.v1.PreviewService.ListInstructions:input_type -> sadoku.preview.v1.ListInstructionsRequest
-	53, // 45: sadoku.preview.v1.PreviewService.CreateInstruction:input_type -> sadoku.preview.v1.CreateInstructionRequest
-	54, // 46: sadoku.preview.v1.PreviewService.UpdateInstruction:input_type -> sadoku.preview.v1.UpdateInstructionRequest
-	55, // 47: sadoku.preview.v1.PreviewService.DeleteInstruction:input_type -> sadoku.preview.v1.DeleteInstructionRequest
-	58, // 48: sadoku.preview.v1.PreviewService.ListMemories:input_type -> sadoku.preview.v1.ListMemoriesRequest
-	60, // 49: sadoku.preview.v1.PreviewService.DeleteMemory:input_type -> sadoku.preview.v1.DeleteMemoryRequest
-	65, // 50: sadoku.preview.v1.PreviewService.ListComments:input_type -> sadoku.preview.v1.ListCommentsRequest
-	67, // 51: sadoku.preview.v1.PreviewService.CreateComment:input_type -> sadoku.preview.v1.CreateCommentRequest
-	68, // 52: sadoku.preview.v1.PreviewService.UpdateComment:input_type -> sadoku.preview.v1.UpdateCommentRequest
-	69, // 53: sadoku.preview.v1.PreviewService.DeleteComment:input_type -> sadoku.preview.v1.DeleteCommentRequest
-	71, // 54: sadoku.preview.v1.PreviewService.SetCommentResolution:input_type -> sadoku.preview.v1.SetCommentResolutionRequest
-	72, // 55: sadoku.preview.v1.PreviewService.CreateReply:input_type -> sadoku.preview.v1.CreateReplyRequest
-	73, // 56: sadoku.preview.v1.PreviewService.UpdateReply:input_type -> sadoku.preview.v1.UpdateReplyRequest
-	74, // 57: sadoku.preview.v1.PreviewService.DeleteReply:input_type -> sadoku.preview.v1.DeleteReplyRequest
-	76, // 58: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:input_type -> sadoku.preview.v1.ExportCommentToGitHubRequest
-	1,  // 59: sadoku.preview.v1.PreviewService.GetSession:output_type -> sadoku.preview.v1.GetSessionResponse
-	4,  // 60: sadoku.preview.v1.PreviewService.GetStatistics:output_type -> sadoku.preview.v1.GetStatisticsResponse
-	9,  // 61: sadoku.preview.v1.PreviewService.ListDocuments:output_type -> sadoku.preview.v1.ListDocumentsResponse
-	11, // 62: sadoku.preview.v1.PreviewService.CreateDocument:output_type -> sadoku.preview.v1.DocumentSummary
-	11, // 63: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:output_type -> sadoku.preview.v1.DocumentSummary
-	26, // 64: sadoku.preview.v1.PreviewService.GetDocument:output_type -> sadoku.preview.v1.GetDocumentResponse
-	17, // 65: sadoku.preview.v1.PreviewService.GetTableLayouts:output_type -> sadoku.preview.v1.GetTableLayoutsResponse
-	15, // 66: sadoku.preview.v1.PreviewService.UpdateTableLayout:output_type -> sadoku.preview.v1.TableLayout
-	22, // 67: sadoku.preview.v1.PreviewService.ListDocumentRevisions:output_type -> sadoku.preview.v1.ListDocumentRevisionsResponse
-	20, // 68: sadoku.preview.v1.PreviewService.GetDocumentRevision:output_type -> sadoku.preview.v1.DocumentRevision
-	25, // 69: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:output_type -> sadoku.preview.v1.RestoreDocumentRevisionResponse
-	28, // 70: sadoku.preview.v1.PreviewService.GetDirectoryStatus:output_type -> sadoku.preview.v1.GetDirectoryStatusResponse
-	31, // 71: sadoku.preview.v1.PreviewService.GetSettings:output_type -> sadoku.preview.v1.Settings
-	31, // 72: sadoku.preview.v1.PreviewService.UpdateSettings:output_type -> sadoku.preview.v1.Settings
-	34, // 73: sadoku.preview.v1.PreviewService.GetGitHubAccount:output_type -> sadoku.preview.v1.GetGitHubAccountResponse
-	37, // 74: sadoku.preview.v1.PreviewService.ListTags:output_type -> sadoku.preview.v1.ListTagsResponse
-	6,  // 75: sadoku.preview.v1.PreviewService.UpdateTag:output_type -> sadoku.preview.v1.Tag
-	39, // 76: sadoku.preview.v1.PreviewService.DeleteTag:output_type -> sadoku.preview.v1.DeleteTagResponse
-	43, // 77: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:output_type -> sadoku.preview.v1.ReplaceDocumentTagsResponse
-	46, // 78: sadoku.preview.v1.PreviewService.ListGlobalInstructions:output_type -> sadoku.preview.v1.ListGlobalInstructionsResponse
-	44, // 79: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
-	44, // 80: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
-	50, // 81: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:output_type -> sadoku.preview.v1.DeleteGlobalInstructionResponse
-	52, // 82: sadoku.preview.v1.PreviewService.ListInstructions:output_type -> sadoku.preview.v1.ListInstructionsResponse
-	44, // 83: sadoku.preview.v1.PreviewService.CreateInstruction:output_type -> sadoku.preview.v1.Instruction
-	44, // 84: sadoku.preview.v1.PreviewService.UpdateInstruction:output_type -> sadoku.preview.v1.Instruction
-	56, // 85: sadoku.preview.v1.PreviewService.DeleteInstruction:output_type -> sadoku.preview.v1.DeleteInstructionResponse
-	59, // 86: sadoku.preview.v1.PreviewService.ListMemories:output_type -> sadoku.preview.v1.ListMemoriesResponse
-	61, // 87: sadoku.preview.v1.PreviewService.DeleteMemory:output_type -> sadoku.preview.v1.DeleteMemoryResponse
-	66, // 88: sadoku.preview.v1.PreviewService.ListComments:output_type -> sadoku.preview.v1.CommentsDocument
-	64, // 89: sadoku.preview.v1.PreviewService.CreateComment:output_type -> sadoku.preview.v1.Comment
-	64, // 90: sadoku.preview.v1.PreviewService.UpdateComment:output_type -> sadoku.preview.v1.Comment
-	70, // 91: sadoku.preview.v1.PreviewService.DeleteComment:output_type -> sadoku.preview.v1.DeleteCommentResponse
-	64, // 92: sadoku.preview.v1.PreviewService.SetCommentResolution:output_type -> sadoku.preview.v1.Comment
-	64, // 93: sadoku.preview.v1.PreviewService.CreateReply:output_type -> sadoku.preview.v1.Comment
-	64, // 94: sadoku.preview.v1.PreviewService.UpdateReply:output_type -> sadoku.preview.v1.Comment
-	75, // 95: sadoku.preview.v1.PreviewService.DeleteReply:output_type -> sadoku.preview.v1.DeleteReplyResponse
-	77, // 96: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:output_type -> sadoku.preview.v1.ExportCommentToGitHubResponse
-	59, // [59:97] is the sub-list for method output_type
-	21, // [21:59] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	6,  // 1: sadoku.preview.v1.GetStatisticsResponse.comment_count:type_name -> sadoku.preview.v1.CommentCount
+	5,  // 2: sadoku.preview.v1.GetStatisticsResponse.details:type_name -> sadoku.preview.v1.DatabaseStatisticsDetails
+	6,  // 3: sadoku.preview.v1.DatabaseStatisticsDetails.reply_count:type_name -> sadoku.preview.v1.CommentCount
+	12, // 4: sadoku.preview.v1.ListDocumentsResponse.documents:type_name -> sadoku.preview.v1.DocumentSummary
+	7,  // 5: sadoku.preview.v1.DocumentSummary.tags:type_name -> sadoku.preview.v1.Tag
+	81, // 6: sadoku.preview.v1.DocumentSummary.comment_progress:type_name -> sadoku.preview.v1.CommentProgress
+	15, // 7: sadoku.preview.v1.GetTableLayoutsRequest.tables:type_name -> sadoku.preview.v1.TablePosition
+	16, // 8: sadoku.preview.v1.GetTableLayoutsResponse.tables:type_name -> sadoku.preview.v1.TableLayout
+	20, // 9: sadoku.preview.v1.ListDocumentRevisionsResponse.revisions:type_name -> sadoku.preview.v1.DocumentRevisionSummary
+	7,  // 10: sadoku.preview.v1.GetDocumentResponse.tags:type_name -> sadoku.preview.v1.Tag
+	30, // 11: sadoku.preview.v1.GetDirectoryStatusResponse.error:type_name -> sadoku.preview.v1.DirectoryError
+	36, // 12: sadoku.preview.v1.GetGitHubAccountResponse.account:type_name -> sadoku.preview.v1.GitHubAccount
+	8,  // 13: sadoku.preview.v1.ListTagsResponse.tags:type_name -> sadoku.preview.v1.TagSummary
+	42, // 14: sadoku.preview.v1.ReplaceDocumentTagsRequest.tags:type_name -> sadoku.preview.v1.TagReference
+	7,  // 15: sadoku.preview.v1.ReplaceDocumentTagsResponse.tags:type_name -> sadoku.preview.v1.Tag
+	45, // 16: sadoku.preview.v1.ListGlobalInstructionsResponse.instructions:type_name -> sadoku.preview.v1.Instruction
+	45, // 17: sadoku.preview.v1.ListInstructionsResponse.instructions:type_name -> sadoku.preview.v1.Instruction
+	58, // 18: sadoku.preview.v1.ListMemoriesResponse.memories:type_name -> sadoku.preview.v1.Memory
+	63, // 19: sadoku.preview.v1.CommentReply.author:type_name -> sadoku.preview.v1.CommentAuthor
+	63, // 20: sadoku.preview.v1.Comment.author:type_name -> sadoku.preview.v1.CommentAuthor
+	63, // 21: sadoku.preview.v1.Comment.resolved_by:type_name -> sadoku.preview.v1.CommentAuthor
+	64, // 22: sadoku.preview.v1.Comment.replies:type_name -> sadoku.preview.v1.CommentReply
+	65, // 23: sadoku.preview.v1.CommentsDocument.comments:type_name -> sadoku.preview.v1.Comment
+	0,  // 24: sadoku.preview.v1.PreviewService.GetSession:input_type -> sadoku.preview.v1.GetSessionRequest
+	3,  // 25: sadoku.preview.v1.PreviewService.GetStatistics:input_type -> sadoku.preview.v1.GetStatisticsRequest
+	9,  // 26: sadoku.preview.v1.PreviewService.ListDocuments:input_type -> sadoku.preview.v1.ListDocumentsRequest
+	11, // 27: sadoku.preview.v1.PreviewService.CreateDocument:input_type -> sadoku.preview.v1.CreateDocumentRequest
+	13, // 28: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:input_type -> sadoku.preview.v1.UpdateDocumentTitleRequest
+	14, // 29: sadoku.preview.v1.PreviewService.GetDocument:input_type -> sadoku.preview.v1.GetDocumentRequest
+	17, // 30: sadoku.preview.v1.PreviewService.GetTableLayouts:input_type -> sadoku.preview.v1.GetTableLayoutsRequest
+	19, // 31: sadoku.preview.v1.PreviewService.UpdateTableLayout:input_type -> sadoku.preview.v1.UpdateTableLayoutRequest
+	22, // 32: sadoku.preview.v1.PreviewService.ListDocumentRevisions:input_type -> sadoku.preview.v1.ListDocumentRevisionsRequest
+	24, // 33: sadoku.preview.v1.PreviewService.GetDocumentRevision:input_type -> sadoku.preview.v1.GetDocumentRevisionRequest
+	25, // 34: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:input_type -> sadoku.preview.v1.RestoreDocumentRevisionRequest
+	28, // 35: sadoku.preview.v1.PreviewService.GetDirectoryStatus:input_type -> sadoku.preview.v1.GetDirectoryStatusRequest
+	31, // 36: sadoku.preview.v1.PreviewService.GetSettings:input_type -> sadoku.preview.v1.GetSettingsRequest
+	33, // 37: sadoku.preview.v1.PreviewService.UpdateSettings:input_type -> sadoku.preview.v1.UpdateSettingsRequest
+	34, // 38: sadoku.preview.v1.PreviewService.GetGitHubAccount:input_type -> sadoku.preview.v1.GetGitHubAccountRequest
+	37, // 39: sadoku.preview.v1.PreviewService.ListTags:input_type -> sadoku.preview.v1.ListTagsRequest
+	41, // 40: sadoku.preview.v1.PreviewService.UpdateTag:input_type -> sadoku.preview.v1.UpdateTagRequest
+	39, // 41: sadoku.preview.v1.PreviewService.DeleteTag:input_type -> sadoku.preview.v1.DeleteTagRequest
+	43, // 42: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:input_type -> sadoku.preview.v1.ReplaceDocumentTagsRequest
+	46, // 43: sadoku.preview.v1.PreviewService.ListGlobalInstructions:input_type -> sadoku.preview.v1.ListGlobalInstructionsRequest
+	48, // 44: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:input_type -> sadoku.preview.v1.CreateGlobalInstructionRequest
+	49, // 45: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:input_type -> sadoku.preview.v1.UpdateGlobalInstructionRequest
+	50, // 46: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:input_type -> sadoku.preview.v1.DeleteGlobalInstructionRequest
+	52, // 47: sadoku.preview.v1.PreviewService.ListInstructions:input_type -> sadoku.preview.v1.ListInstructionsRequest
+	54, // 48: sadoku.preview.v1.PreviewService.CreateInstruction:input_type -> sadoku.preview.v1.CreateInstructionRequest
+	55, // 49: sadoku.preview.v1.PreviewService.UpdateInstruction:input_type -> sadoku.preview.v1.UpdateInstructionRequest
+	56, // 50: sadoku.preview.v1.PreviewService.DeleteInstruction:input_type -> sadoku.preview.v1.DeleteInstructionRequest
+	59, // 51: sadoku.preview.v1.PreviewService.ListMemories:input_type -> sadoku.preview.v1.ListMemoriesRequest
+	61, // 52: sadoku.preview.v1.PreviewService.DeleteMemory:input_type -> sadoku.preview.v1.DeleteMemoryRequest
+	66, // 53: sadoku.preview.v1.PreviewService.ListComments:input_type -> sadoku.preview.v1.ListCommentsRequest
+	68, // 54: sadoku.preview.v1.PreviewService.CreateComment:input_type -> sadoku.preview.v1.CreateCommentRequest
+	69, // 55: sadoku.preview.v1.PreviewService.UpdateComment:input_type -> sadoku.preview.v1.UpdateCommentRequest
+	70, // 56: sadoku.preview.v1.PreviewService.DeleteComment:input_type -> sadoku.preview.v1.DeleteCommentRequest
+	72, // 57: sadoku.preview.v1.PreviewService.SetCommentResolution:input_type -> sadoku.preview.v1.SetCommentResolutionRequest
+	73, // 58: sadoku.preview.v1.PreviewService.CreateReply:input_type -> sadoku.preview.v1.CreateReplyRequest
+	74, // 59: sadoku.preview.v1.PreviewService.UpdateReply:input_type -> sadoku.preview.v1.UpdateReplyRequest
+	75, // 60: sadoku.preview.v1.PreviewService.DeleteReply:input_type -> sadoku.preview.v1.DeleteReplyRequest
+	77, // 61: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:input_type -> sadoku.preview.v1.ExportCommentToGitHubRequest
+	79, // 62: sadoku.preview.v1.PreviewService.ApplySuggestion:input_type -> sadoku.preview.v1.ApplySuggestionRequest
+	82, // 63: sadoku.preview.v1.PreviewService.ReloadDocuments:input_type -> sadoku.preview.v1.ReloadDocumentsRequest
+	1,  // 64: sadoku.preview.v1.PreviewService.GetSession:output_type -> sadoku.preview.v1.GetSessionResponse
+	4,  // 65: sadoku.preview.v1.PreviewService.GetStatistics:output_type -> sadoku.preview.v1.GetStatisticsResponse
+	10, // 66: sadoku.preview.v1.PreviewService.ListDocuments:output_type -> sadoku.preview.v1.ListDocumentsResponse
+	12, // 67: sadoku.preview.v1.PreviewService.CreateDocument:output_type -> sadoku.preview.v1.DocumentSummary
+	12, // 68: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:output_type -> sadoku.preview.v1.DocumentSummary
+	27, // 69: sadoku.preview.v1.PreviewService.GetDocument:output_type -> sadoku.preview.v1.GetDocumentResponse
+	18, // 70: sadoku.preview.v1.PreviewService.GetTableLayouts:output_type -> sadoku.preview.v1.GetTableLayoutsResponse
+	16, // 71: sadoku.preview.v1.PreviewService.UpdateTableLayout:output_type -> sadoku.preview.v1.TableLayout
+	23, // 72: sadoku.preview.v1.PreviewService.ListDocumentRevisions:output_type -> sadoku.preview.v1.ListDocumentRevisionsResponse
+	21, // 73: sadoku.preview.v1.PreviewService.GetDocumentRevision:output_type -> sadoku.preview.v1.DocumentRevision
+	26, // 74: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:output_type -> sadoku.preview.v1.RestoreDocumentRevisionResponse
+	29, // 75: sadoku.preview.v1.PreviewService.GetDirectoryStatus:output_type -> sadoku.preview.v1.GetDirectoryStatusResponse
+	32, // 76: sadoku.preview.v1.PreviewService.GetSettings:output_type -> sadoku.preview.v1.Settings
+	32, // 77: sadoku.preview.v1.PreviewService.UpdateSettings:output_type -> sadoku.preview.v1.Settings
+	35, // 78: sadoku.preview.v1.PreviewService.GetGitHubAccount:output_type -> sadoku.preview.v1.GetGitHubAccountResponse
+	38, // 79: sadoku.preview.v1.PreviewService.ListTags:output_type -> sadoku.preview.v1.ListTagsResponse
+	7,  // 80: sadoku.preview.v1.PreviewService.UpdateTag:output_type -> sadoku.preview.v1.Tag
+	40, // 81: sadoku.preview.v1.PreviewService.DeleteTag:output_type -> sadoku.preview.v1.DeleteTagResponse
+	44, // 82: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:output_type -> sadoku.preview.v1.ReplaceDocumentTagsResponse
+	47, // 83: sadoku.preview.v1.PreviewService.ListGlobalInstructions:output_type -> sadoku.preview.v1.ListGlobalInstructionsResponse
+	45, // 84: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
+	45, // 85: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
+	51, // 86: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:output_type -> sadoku.preview.v1.DeleteGlobalInstructionResponse
+	53, // 87: sadoku.preview.v1.PreviewService.ListInstructions:output_type -> sadoku.preview.v1.ListInstructionsResponse
+	45, // 88: sadoku.preview.v1.PreviewService.CreateInstruction:output_type -> sadoku.preview.v1.Instruction
+	45, // 89: sadoku.preview.v1.PreviewService.UpdateInstruction:output_type -> sadoku.preview.v1.Instruction
+	57, // 90: sadoku.preview.v1.PreviewService.DeleteInstruction:output_type -> sadoku.preview.v1.DeleteInstructionResponse
+	60, // 91: sadoku.preview.v1.PreviewService.ListMemories:output_type -> sadoku.preview.v1.ListMemoriesResponse
+	62, // 92: sadoku.preview.v1.PreviewService.DeleteMemory:output_type -> sadoku.preview.v1.DeleteMemoryResponse
+	67, // 93: sadoku.preview.v1.PreviewService.ListComments:output_type -> sadoku.preview.v1.CommentsDocument
+	65, // 94: sadoku.preview.v1.PreviewService.CreateComment:output_type -> sadoku.preview.v1.Comment
+	65, // 95: sadoku.preview.v1.PreviewService.UpdateComment:output_type -> sadoku.preview.v1.Comment
+	71, // 96: sadoku.preview.v1.PreviewService.DeleteComment:output_type -> sadoku.preview.v1.DeleteCommentResponse
+	65, // 97: sadoku.preview.v1.PreviewService.SetCommentResolution:output_type -> sadoku.preview.v1.Comment
+	65, // 98: sadoku.preview.v1.PreviewService.CreateReply:output_type -> sadoku.preview.v1.Comment
+	65, // 99: sadoku.preview.v1.PreviewService.UpdateReply:output_type -> sadoku.preview.v1.Comment
+	76, // 100: sadoku.preview.v1.PreviewService.DeleteReply:output_type -> sadoku.preview.v1.DeleteReplyResponse
+	78, // 101: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:output_type -> sadoku.preview.v1.ExportCommentToGitHubResponse
+	80, // 102: sadoku.preview.v1.PreviewService.ApplySuggestion:output_type -> sadoku.preview.v1.ApplySuggestionResponse
+	83, // 103: sadoku.preview.v1.PreviewService.ReloadDocuments:output_type -> sadoku.preview.v1.ReloadDocumentsResponse
+	64, // [64:104] is the sub-list for method output_type
+	24, // [24:64] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_sadoku_preview_v1_preview_proto_init() }
@@ -5080,30 +5544,30 @@ func file_sadoku_preview_v1_preview_proto_init() {
 	if File_sadoku_preview_v1_preview_proto != nil {
 		return
 	}
-	file_sadoku_preview_v1_preview_proto_msgTypes[1].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[11].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[20].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[24].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[26].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[28].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[31].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[4].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[12].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[21].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[25].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[27].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[32].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[34].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[33].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[35].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[41].OneofWrappers = []any{
+	file_sadoku_preview_v1_preview_proto_msgTypes[36].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[42].OneofWrappers = []any{
 		(*TagReference_Id)(nil),
 		(*TagReference_Name)(nil),
 	}
-	file_sadoku_preview_v1_preview_proto_msgTypes[63].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[64].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[66].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[65].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[67].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[68].OneofWrappers = []any{}
+	file_sadoku_preview_v1_preview_proto_msgTypes[79].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sadoku_preview_v1_preview_proto_rawDesc), len(file_sadoku_preview_v1_preview_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   78,
+			NumMessages:   84,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

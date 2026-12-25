@@ -17,9 +17,6 @@ export const renderMarkdownHtmlComment = (
       borderColor="border.muted"
       borderRadius="sm"
       borderStyle="dashed"
-      borderLeftColor="warning.fg"
-      borderLeftStyle="solid"
-      borderLeftWidth="4px"
       code={typeof children === "string" ? children : ""}
       language="plaintext"
       m="0"

@@ -7,23 +7,32 @@ import { memo } from "react";
 
 type MarkdownPreviewPageProps = Pick<
   MarkdownPreviewProps,
+  | "linkedCommentId"
+  | "inlineComments"
   | "documentPath"
   | "markdown"
   | "previousMarkdown"
   | "showHtmlComments"
   | "theme"
-> & { documentId?: number };
+  | "urlTransform"
+  | "wideLayout"
+> & { documentId?: number; revisionId?: bigint };
 
 export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   documentId,
+  linkedCommentId,
+  inlineComments,
   documentPath,
   markdown,
   previousMarkdown,
+  revisionId,
   showHtmlComments,
   theme,
+  urlTransform,
+  wideLayout,
 }: MarkdownPreviewPageProps) {
   const commentsQuery = useCommentsQuery(documentId);
-  const actions = useCommentActions(documentId);
+  const actions = useCommentActions(documentId, revisionId);
   const tableLayouts = useTableLayouts(documentId, markdown, documentPath);
   if (!commentsQuery.data) return null;
 
@@ -32,6 +41,8 @@ export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   return (
     <TableLayoutContext.Provider value={tableLayouts}>
       <MarkdownPreview
+        linkedCommentId={linkedCommentId}
+        inlineComments={inlineComments}
         actions={actions}
         comments={unresolvedComments}
         documentPath={documentPath}
@@ -39,6 +50,8 @@ export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
         previousMarkdown={previousMarkdown}
         showHtmlComments={showHtmlComments}
         theme={theme}
+        urlTransform={urlTransform}
+        wideLayout={wideLayout}
       />
     </TableLayoutContext.Provider>
   );

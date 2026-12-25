@@ -3,8 +3,9 @@
 import { Blob as NodeBlob } from "node:buffer";
 import { cleanup as testingLibraryCleanup } from "@testing-library/react";
 
-// Default to desktop media queries in JSDOM; responsive tests can override this.
-globalThis.matchMedia ??= (query) => ({
+// Use a desktop default even when jsdom implements matchMedia.
+// Responsive tests can override this mock.
+globalThis.matchMedia = (query) => ({
   matches: query.startsWith("(min-width:"),
   media: query,
   onchange: null,

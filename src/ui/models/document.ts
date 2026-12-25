@@ -1,4 +1,7 @@
+import type { CommentProgress } from "./comment";
+
 export type DocumentSummary = {
+  commentProgress?: CommentProgress;
   deleted: boolean;
   id: number;
   relativePath: string;
@@ -16,6 +19,7 @@ export type PreviewDocument = {
   fileUrl: string;
   markdown: string;
   previousMarkdown?: string;
+  revisionId?: bigint;
   title: string;
   displayTitle?: string;
   tags: DocumentTag[];

@@ -1,4 +1,11 @@
-import { type RefObject, useCallback, useLayoutEffect, useState } from "react";
+import {
+  type RefObject,
+  type ReactNode,
+  useRef,
+  useCallback,
+  useLayoutEffect,
+  useState,
+} from "react";
 import type { CommentRange, RangeHighlight } from "./commentRanges";
 import { getCommentAnchorLine } from "./commentRanges";
 import {
@@ -12,25 +19,36 @@ export type RangeHighlightLayout = RangeHighlight &
 
 export const commentableBlockSelector = [
   ":scope > .commentable-block",
+  ":scope .commentable-block .commentable-block",
   ":scope > .comment-markdown-list .commentable-block",
   ":scope > .document-diff-addition > .commentable-block",
   ":scope > .document-diff-addition > .comment-markdown-list .commentable-block",
   ":scope > .document-diff-addition > dl .commentable-block",
   ":scope > dl .commentable-block",
+  ":scope > blockquote .commentable-block",
+  ":scope > .document-diff-addition > blockquote .commentable-block",
   ":scope > .commentable-table .commentable-block",
   ":scope > .document-diff-addition > .commentable-table .commentable-block",
 ].join(", ");
 
-export const getCommentableLines = (preview: Element): number[] =>
+export const getCommentableRanges = (preview: Element): CommentRange[] =>
   [...preview.querySelectorAll<HTMLElement>(commentableBlockSelector)]
-    .map((block) => Number(block.dataset.sourceLine))
-    .filter(Number.isFinite)
-    .sort((left, right) => left - right);
+    .map((block) => ({
+      startLine: Number(block.dataset.sourceLine),
+      endLine: Number(block.dataset.sourceEndLine ?? block.dataset.sourceLine),
+    }))
+    .filter(
+      ({ startLine, endLine }) =>
+        Number.isFinite(startLine) && Number.isFinite(endLine),
+    )
+    .sort((left, right) => left.startLine - right.startLine);
 
 export const measureRangeHighlightLayouts = (
   preview: HTMLElement,
   rangeHighlights: readonly RangeHighlight[],
+  claimed = new Set<HTMLElement>(),
 ): RangeHighlightLayout[] => {
+  if (rangeHighlights.length === 0) return [];
   const blocks = [
     ...preview.querySelectorAll<HTMLElement>(
       `${commentableBlockSelector}, :scope > .document-diff-deletion`,
@@ -40,7 +58,6 @@ export const measureRangeHighlightLayouts = (
   // Claim content in priority order so a block receives exactly one highlight,
   // even when different source ranges overlap the same rendered paragraph.
   const priority = { selection: 0, comment: 1, hover: 2 };
-  const claimed = new Set<HTMLElement>();
 
   return measureHighlightGroups(
     preview,
@@ -58,7 +75,7 @@ export const measureRangeHighlightLayouts = (
         // Comments on blank or non-rendered source lines still highlight their anchor.
         const anchorLine =
           range.kind === "comment" && !blocks.some(overlaps)
-            ? getCommentAnchorLine(range, getCommentableLines(preview))
+            ? getCommentAnchorLine(range, getCommentableRanges(preview))
             : undefined;
         for (const block of blocks) {
           const content =
@@ -90,40 +107,84 @@ export const measureRangeHighlightLayouts = (
         }
         return groups.map((group) => ({ range, ...group }));
       }),
+    Array.from(
+      preview.querySelectorAll(".comment-thread"),
+      (thread) => thread.closest(".commentable-table tr") ?? thread,
+    ),
   );
 };
 
-const arraysEqual = <Value>(
-  left: readonly Value[],
-  right: readonly Value[],
-  isEqual: (left: Value, right: Value) => boolean,
+const rangesEqual = (
+  left: readonly CommentRange[],
+  right: readonly CommentRange[],
 ): boolean =>
   left.length === right.length &&
-  left.every((value, index) => isEqual(value, right[index]));
+  left.every(
+    (value, index) =>
+      value.startLine === right[index].startLine &&
+      value.endLine === right[index].endLine,
+  );
 
-export const useCommentableBlockLayout = (
+export const useRangeHighlightLayouts = (
   previewRef: RefObject<HTMLElement | null>,
   rangeHighlights: readonly RangeHighlight[],
   interactionRange?: CommentRange,
+  content?: ReactNode,
 ) => {
-  const [commentableLines, setCommentableLines] = useState<number[]>([]);
-  const [deletedRanges, setDeletedRanges] = useState<CommentRange[]>([]);
+  const fixed = useRef<
+    | {
+        ranges: readonly RangeHighlight[];
+        content: ReactNode;
+        layouts: RangeHighlightLayout[];
+        claimed: Set<HTMLElement>;
+      }
+    | undefined
+  >(undefined);
   const measure = useCallback(
-    (preview: HTMLElement) => {
-      return measureRangeHighlightLayouts(preview, [
-        ...rangeHighlights,
-        ...(interactionRange
-          ? [{ ...interactionRange, kind: "hover" as const }]
-          : []),
-      ]);
+    (preview: HTMLElement, layoutChanged: boolean) => {
+      let cached = fixed.current;
+      if (
+        !cached ||
+        layoutChanged ||
+        cached.content !== content ||
+        cached.ranges !== rangeHighlights
+      ) {
+        const claimed = new Set<HTMLElement>();
+        const layouts = measureRangeHighlightLayouts(
+          preview,
+          rangeHighlights,
+          claimed,
+        );
+        cached = { ranges: rangeHighlights, content, layouts, claimed };
+        fixed.current = cached;
+      }
+      if (!interactionRange) return cached.layouts;
+      return [
+        ...cached.layouts,
+        ...measureRangeHighlightLayouts(
+          preview,
+          [{ ...interactionRange, kind: "hover" }],
+          new Set(cached.claimed),
+        ),
+      ];
     },
-    [rangeHighlights, interactionRange],
+    [rangeHighlights, interactionRange, content],
   );
-  const rangeHighlightLayouts = useHighlightLayouts(
+  return useHighlightLayouts(
     previewRef,
     measure,
-    ".commentable-table",
+    ".commentable-table, .comment-thread",
+    content,
   );
+};
+
+export const useCommentableBlockLayout = (
+  previewRef: RefObject<HTMLElement | null>,
+) => {
+  const [commentableRanges, setCommentableRanges] = useState<CommentRange[]>(
+    [],
+  );
+  const [deletedRanges, setDeletedRanges] = useState<CommentRange[]>([]);
 
   // Measure after every commit: Markdown DOM can change without changing the ref.
   // State updates below preserve identity when the measured values are unchanged.
@@ -132,11 +193,9 @@ export const useCommentableBlockLayout = (
     const preview = previewRef.current;
     if (!preview) return;
 
-    const lines = getCommentableLines(preview);
-    setCommentableLines((current) =>
-      arraysEqual(current, lines, (left, right) => left === right)
-        ? current
-        : lines,
+    const lines = getCommentableRanges(preview);
+    setCommentableRanges((current) =>
+      rangesEqual(current, lines) ? current : lines,
     );
     const ranges = [
       ...preview.querySelectorAll<HTMLElement>(
@@ -147,16 +206,9 @@ export const useCommentableBlockLayout = (
       endLine: Number(block.dataset.previousSourceEndLine),
     }));
     setDeletedRanges((current) =>
-      arraysEqual(
-        current,
-        ranges,
-        (left, right) =>
-          left.startLine === right.startLine && left.endLine === right.endLine,
-      )
-        ? current
-        : ranges,
+      rangesEqual(current, ranges) ? current : ranges,
     );
   });
 
-  return { commentableLines, deletedRanges, rangeHighlightLayouts };
+  return { commentableRanges, deletedRanges };
 };

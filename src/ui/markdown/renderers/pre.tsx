@@ -4,6 +4,7 @@ import { Children, isValidElement } from "react";
 import type React from "react";
 import { MermaidDiagram } from "../MermaidDiagram";
 import { MarkdownCodeBlock } from "../MarkdownCodeBlock";
+import { SuggestionApplyAction } from "../SuggestionApplyAction";
 import type {
   MarkdownComponentProps,
   MarkdownElementProps,
@@ -121,6 +122,7 @@ const getMermaidCodeText = (children: React.ReactNode): string | undefined => {
 export const renderMarkdownPre = (
   elementProps: Omit<MarkdownElementProps, "children">,
   children: React.ReactNode,
+  suggestionCommentId?: number,
 ) => {
   const mermaidCode = getMermaidCodeText(children);
   if (mermaidCode !== undefined) {
@@ -129,11 +131,17 @@ export const renderMarkdownPre = (
 
   const language = getCodeBlockLanguage(children);
   const label = getCodeBlockLabel(children, language);
+  const code = getCodeBlockText(children).replace(/\n$/, "");
+  const replacement = isValidElement<{
+    "data-suggestion-replacement"?: string;
+  }>(children)
+    ? children.props["data-suggestion-replacement"]
+    : undefined;
 
   return (
     <Box py="2">
       <MarkdownCodeBlock
-        code={getCodeBlockText(children).replace(/\n$/, "")}
+        code={code}
         language={language ?? "plaintext"}
         borderColor="border.muted"
         borderRadius="sm"
@@ -151,6 +159,13 @@ export const renderMarkdownPre = (
               )}
               {label}
             </ChakraCodeBlock.Title>
+            {suggestionCommentId !== undefined && replacement !== undefined && (
+              <SuggestionApplyAction
+                key={replacement}
+                commentId={suggestionCommentId}
+                replacement={replacement}
+              />
+            )}
           </ChakraCodeBlock.Header>
         )}
         <ChakraCodeBlock.Content>

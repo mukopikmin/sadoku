@@ -1,8 +1,12 @@
-import { useTextEditor } from "../../hooks/useTextEditor";
+import {
+  useTextEditor,
+  type createTextEditorDrafts,
+} from "../../hooks/useTextEditor";
 import type { RunCommentAction } from "./useCommentActionState";
 
 type Options = {
   body?: string;
+  drafts?: ReturnType<typeof createTextEditorDrafts>;
   initiallyOpen?: boolean;
   commentId: number;
   disabled: boolean;
@@ -13,6 +17,7 @@ type Options = {
 };
 export const useCommentDraft = ({
   body,
+  drafts,
   initiallyOpen,
   commentId,
   disabled,
@@ -23,6 +28,7 @@ export const useCommentDraft = ({
 }: Options) =>
   useTextEditor({
     initialValue: body,
+    drafts,
     initiallyOpen,
     scope: commentId,
     onSaved,
