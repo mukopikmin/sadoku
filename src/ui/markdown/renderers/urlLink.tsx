@@ -4,8 +4,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { fitMarkdownUrl, type MarkdownUrl } from "./urlLabel";
 
 const iconSize = "0.875em";
-const iconGap = "0.25em";
-const iconSpace = `calc(${iconSize} + ${iconGap})`;
+const iconStartGap = "0.1875em";
+const iconEndGap = "0.25em";
+const iconSpace = `calc(${iconSize} + ${iconStartGap} + ${iconEndGap})`;
 
 const findLineContainer = (link: HTMLElement): HTMLElement | null => {
   let parent = link.parentElement;
@@ -110,7 +111,8 @@ export const MarkdownExternalLinkIcon = () => (
     asChild
     display="inline-block"
     boxSize={iconSize}
-    ms={iconGap}
+    ms={iconStartGap}
+    me={iconEndGap}
     verticalAlign="-0.125em"
     aria-hidden="true"
   >
