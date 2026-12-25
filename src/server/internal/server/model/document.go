@@ -1,6 +1,9 @@
 package model
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 type Document struct {
 	ID              int64            `json:"id"`
@@ -47,4 +50,41 @@ func ValidateDocumentTagCount(count int) error {
 		return &RuleError{InvalidInput, "A document can have at most 20 tags."}
 	}
 	return nil
+}
+
+var invalidFilename = regexp.MustCompile(`[\\/\x00-\x1f<>:"|?*]`)
+var reservedFilename = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)`)
+var invalidDirectoryComponent = regexp.MustCompile(`[\\:\x00-\x1f]`)
+
+// NormalizeNewDocument validates a relative directory and returns the final filename and display title.
+func NormalizeNewDocument(directory, filename, titleInput string) (string, *string, error) {
+	name := TrimSpace(filename)
+	invalid := name == "" || invalidFilename.MatchString(name) || reservedFilename.MatchString(name) || strings.HasSuffix(name, ".")
+	if directory != "" {
+		for _, part := range strings.Split(directory, "/") {
+			if part == "" || part == "." || part == ".." || invalidDirectoryComponent.MatchString(part) {
+				invalid = true
+				break
+			}
+		}
+	}
+	// Preview creation has historically accepted surrounding line breaks.
+	title, err := NormalizeDisplayTitle(TrimSpace(titleInput))
+	if invalid || err != nil {
+		return "", nil, &RuleError{InvalidInput, "Enter a valid filename, directory, and single-line title."}
+	}
+	if !strings.Contains(name, ".") {
+		name += ".md"
+	}
+	return name, title, nil
+}
+
+func HasMarkdownExtension(filename string, extensions []string) bool {
+	name := strings.ToLower(filename)
+	for _, ext := range extensions {
+		if strings.HasSuffix(name, strings.ToLower(ext)) {
+			return true
+		}
+	}
+	return false
 }
