@@ -5,7 +5,7 @@ import { fitMarkdownUrl, type MarkdownUrl } from "./urlLabel";
 
 const iconSize = "0.875em";
 const iconGap = "0.25em";
-const iconSpace = `calc(${iconSize} + ${iconGap})`;
+const iconSpace = `calc(${iconSize} + 2 * ${iconGap})`;
 
 const findLineContainer = (link: HTMLElement): HTMLElement | null => {
   let parent = link.parentElement;
@@ -110,7 +110,7 @@ export const MarkdownExternalLinkIcon = () => (
     asChild
     display="inline-block"
     boxSize={iconSize}
-    ms={iconGap}
+    mx={iconGap}
     verticalAlign="-0.125em"
     aria-hidden="true"
   >
