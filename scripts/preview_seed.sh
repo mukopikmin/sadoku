@@ -5,6 +5,8 @@ set -eu
 script_dir="$(CDPATH= cd "$(dirname "$0")" && pwd)"
 fixture_dir="$script_dir/../src/server/test/integration/fixtures"
 documents="$1/documents"
+review="$documents/comprehensive.md"
+review_id=""
 
 mkdir -p "$documents"
 cp -R "$fixture_dir/." "$documents/"
@@ -14,6 +16,11 @@ sadoku tag add --name 'Needs review' >/dev/null
 sadoku tag add --name 'Markdown' >/dev/null
 sadoku tag add --name 'Archived' >/dev/null
 sadoku tag add --name 'Unassigned' >/dev/null
+
+seed_id() {
+  # CLI objects indent top-level fields by two spaces.
+  printf '%s\n' "$1" | sed -n 's/^  "id": \([0-9][0-9]*\),\{0,1\}$/\1/p'
+}
 
 for document in "$documents/"*.md "$documents/"*/*.md "$documents/"*/*/*.md; do
   [ -f "$document" ] || continue
@@ -25,8 +32,18 @@ for document in "$documents/"*.md "$documents/"*/*.md "$documents/"*/*/*.md; do
     japanese.md) seed_tags="2" ;;
     guides/overview.md) seed_tags="3" ;;
   esac
-  sadoku document add "$document" --title "$seed_title" --tags "$seed_tags" >/dev/null
+  registered="$(sadoku document add "$document" --title "$seed_title" --tags "$seed_tags")"
+  if [ "$document" = "$review" ]; then
+    review_id="$(seed_id "$registered")"
+  fi
 done
+
+# Use sample destinations and fingerprints for the preview's sync history.
+review_sync_url='https://example.com/#sync-history'
+draft_fingerprint="$(printf '%064d' 1)"
+review_sync="$(sadoku sync add --document "$review_id" --url "$review_sync_url" \
+  --source-hash "$draft_fingerprint" --destination-hash "$draft_fingerprint")"
+review_sync_id="$(seed_id "$review_sync")"
 
 # Locate the selected text so formatting changes do not silently move comments.
 add_comment() {
@@ -38,7 +55,6 @@ add_comment() {
     --body "$seed_body" "$@" >/dev/null
 }
 
-review="$documents/comprehensive.md"
 add_comment "$review" '# Comprehensive Document' \
   'Open comment: check how each Markdown element renders.'
 # Save enough drafts to exercise the twenty-revision list and its oldest diff.
@@ -251,6 +267,12 @@ add_comment "$documents/japanese.md" '# ' \
   'Comment on the Japanese fixture: compare text size and line wrapping.'
 add_comment "$documents/japanese.md" '0123456789' \
   'Check digit readability and compare half-width and full-width numbers.' --as-bot
+
+review_fingerprint="$(printf '%064d' 2)"
+sadoku sync update "$review_sync_id" --generation 1 \
+  --source-hash "$review_fingerprint" --destination-hash "$review_fingerprint" >/dev/null
+sadoku sync add --document "$review_id" --url 'https://example.org/#sync-history' \
+  --source-hash "$review_fingerprint" --destination-hash "$review_fingerprint" >/dev/null
 
 add_comment "$review" 'Paragraph before a diff code block.' \
   'Try Apply suggestion to clarify what the diff example shows.

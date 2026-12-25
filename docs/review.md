@@ -28,6 +28,8 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   remain for each document. The **Comments** tab shows the remaining count.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. Remote documents are read-only.
+- Open **Sync history** in the document toolbar to see saved sync times and
+  destination links.
 - Directory previews let you browse and create Markdown files. Use **Search
   documents** to filter by a title or a path relative to the preview root.
   Search works alongside tag filters. Use **Reload document list** next to
