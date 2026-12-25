@@ -52,9 +52,11 @@ for Bash and Zsh where the shell can discover it.
 Run `sadoku --help` for commands.
 
 Run `sadoku start --help` for preview options. See the [review guide](docs/review.md)
-for navigation and comment workflows. For terminal and agent workflows,
-see [CLI and coding agents](docs/cli-and-agents.md). For GitHub setup and how to
-save comments to a pending review, see [GitHub comment export](docs/github-comment-export.md).
+for navigation and comment workflows. For GitHub PR previews, install the
+[GitHub CLI](https://cli.github.com/) and run `gh auth login`. Select one or
+more comments to save them to your pending review. For terminal and agent
+workflows, see [CLI and coding agents](docs/cli-and-agents.md). For GitHub
+export details, see [GitHub comment export](docs/github-comment-export.md).
 
 ### Markdown
 

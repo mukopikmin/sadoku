@@ -16,7 +16,7 @@ type MarkdownPreviewPageProps = Pick<
   | "theme"
   | "urlTransform"
   | "wideLayout"
-> & { documentId?: number; revisionId?: bigint };
+> & { documentId: number; revisionId?: bigint };
 
 export const MarkdownPreviewPage = memo(function MarkdownPreviewPage({
   documentId,

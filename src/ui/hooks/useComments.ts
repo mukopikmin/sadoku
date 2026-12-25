@@ -35,12 +35,13 @@ export const useCommentsQuery = (documentId?: number, enabled = true) =>
   });
 
 export const useCommentActions = (
-  documentId?: number,
+  documentId: number,
   displayedRevisionId?: bigint,
 ): CommentActions => {
   const queryClient = useQueryClient();
-  const preview = usePreviewDocumentQuery(documentId, documentId !== undefined);
-  const comments = useCommentsQuery(documentId, documentId !== undefined);
+  const { data: preview } = usePreviewDocumentQuery(documentId);
+  const { data: comments } = useCommentsQuery(documentId);
+  const headSha = preview?.githubHeadSha;
   const exportMutation = useMutation({
     mutationFn: ({
       targetDocumentId,
@@ -64,7 +65,7 @@ export const useCommentActions = (
 
   const updateComments = (
     updater: (current: Comment[]) => Comment[],
-    targetDocumentId = documentId,
+    targetDocumentId: number,
   ) => {
     queryClient.setQueryData<CommentsDocument>(
       commentsQueryKey(targetDocumentId),
@@ -75,7 +76,7 @@ export const useCommentActions = (
         },
     );
   };
-  const replaceComment = (updated: Comment, targetDocumentId = documentId) => {
+  const replaceComment = (updated: Comment, targetDocumentId: number) => {
     updateComments(
       (comments) =>
         comments.map((comment) =>
@@ -88,10 +89,6 @@ export const useCommentActions = (
     void queryClient.invalidateQueries({ queryKey: documentsQueryKey });
   };
 
-  const requireDocument = () => {
-    if (documentId === undefined) throw new Error("No document selected.");
-    return documentId;
-  };
   const createCommentMutation = useMutation({
     mutationFn: ({
       body,
@@ -242,19 +239,14 @@ export const useCommentActions = (
 
   return {
     onExportComment:
-      preview.data?.githubHeadSha &&
-      preview.data.githubHeadSha === comments.data?.githubHeadSha
+      preview && headSha && headSha === comments?.githubHeadSha
         ? async (id) => {
-            const comment = comments.data?.comments.find(
-              (item) => item.id === id,
-            );
-            if (!comment || documentId === undefined) {
-              throw new Error("Comment not found.");
-            }
+            const comment = comments.comments.find((item) => item.id === id);
+            if (!comment) throw new Error("Comment not found.");
             return await exportMutation.mutateAsync({
               targetDocumentId: documentId,
-              headSha: preview.data!.githubHeadSha!,
-              displayedMarkdown: preview.data!.markdown,
+              headSha,
+              displayedMarkdown: preview.markdown,
               comment,
             });
           }
@@ -265,46 +257,46 @@ export const useCommentActions = (
         endLine,
         startLine,
         expectedRevisionId: displayedRevisionId,
-        targetDocumentId: requireDocument(),
+        targetDocumentId: documentId,
       });
     },
     onDeleteComment: async (id) => {
       await deleteCommentMutation.mutateAsync({
         id,
-        targetDocumentId: requireDocument(),
+        targetDocumentId: documentId,
       });
     },
     onDeleteReply: async (commentId, replyId) => {
       await deleteReplyMutation.mutateAsync({
         commentId,
         replyId,
-        targetDocumentId: requireDocument(),
+        targetDocumentId: documentId,
       });
     },
     onReopenComment: async (id) => {
       await reopenCommentMutation.mutateAsync({
         id,
-        targetDocumentId: requireDocument(),
+        targetDocumentId: documentId,
       });
     },
     onReplyComment: async (id, body) => {
       await replyCommentMutation.mutateAsync({
         body,
         id,
-        targetDocumentId: requireDocument(),
+        targetDocumentId: documentId,
       });
     },
     onResolveComment: async (id) => {
       await resolveCommentMutation.mutateAsync({
         id,
-        targetDocumentId: requireDocument(),
+        targetDocumentId: documentId,
       });
     },
     onUpdateComment: async (id, body) => {
       await updateCommentMutation.mutateAsync({
         body,
         id,
-        targetDocumentId: requireDocument(),
+        targetDocumentId: documentId,
       });
     },
     onUpdateReply: async (commentId, replyId, body) => {
@@ -312,7 +304,7 @@ export const useCommentActions = (
         body,
         commentId,
         replyId,
-        targetDocumentId: requireDocument(),
+        targetDocumentId: documentId,
       });
     },
   };
