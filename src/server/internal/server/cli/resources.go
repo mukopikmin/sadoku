@@ -14,7 +14,7 @@ import (
 
 func (c *commandLine) runTag(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	ctx, out, operation := cmd.Context(), cmd.OutOrStdout(), cmd.Name()
-	s := &session.Session{Repository: repo}
+	s := &session.Session{Repositories: session.Repositories{Tags: repo}}
 	in := session.Input{Name: model.TrimSpace(c.value("name"))}
 	if operation == "add" {
 		if err := model.ValidateTagName(in.Name); err != nil {
@@ -104,20 +104,8 @@ func (c *commandLine) documentSession(ctx context.Context, repo *repository.Repo
 	if c.has("source") {
 		_, fetch, _ = session.Source(source)
 	}
-	s := &session.Session{Root: filepath.Dir(selected.FilePath), Documents: []model.Document{*selected}, Sources: map[int64]string{selected.ID: fetch}, Repository: repo}
+	s := &session.Session{Root: filepath.Dir(selected.FilePath), Documents: []model.Document{*selected}, Sources: map[int64]string{selected.ID: fetch}, Repositories: session.Repositories{Comments: repo, Notes: repo}}
 	return s, nil
-}
-
-func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
-	var id int64
-	if !c.on("global") {
-		s, err := c.documentSession(cmd.Context(), repo, false)
-		if err != nil {
-			return err
-		}
-		id = s.Documents[0].ID
-	}
-	return executeInstructionValue(cmd.Context(), repo, id, cmd.Name(), c.value("content"), cmd.OutOrStdout())
 }
 
 func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, repo *repository.Repository) error {

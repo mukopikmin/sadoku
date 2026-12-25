@@ -1,50 +1,32 @@
 package cli
 
 import (
-	"context"
-	"io"
-	"strings"
-
-	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/spf13/cobra"
 )
 
-// executeInstructionValue exposes a single text value without a resource ID.
-func executeInstructionValue(ctx context.Context, repo usecase.Repository, documentID int64, operation, input string, out io.Writer) error {
-	var notes []model.Note
+func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
+	ctx := cmd.Context()
+	var documentID int64
+	if !c.on("global") {
+		s, err := c.documentSession(ctx, repo, false)
+		if err != nil {
+			return err
+		}
+		documentID = s.Documents[0].ID
+	}
+
+	instructions := usecase.NewInstructions(repo)
+	var content string
 	var err error
-	if documentID == 0 {
-		notes, err = repo.GlobalInstructions(ctx)
+	if cmd.Name() == "set" {
+		content, err = instructions.Set(ctx, documentID, c.value("content"))
 	} else {
-		notes, err = repo.Notes(ctx, "instruction", documentID)
+		content, err = instructions.Get(ctx, documentID)
 	}
 	if err != nil {
 		return commandError("instruction", err)
 	}
-	content := ""
-	if len(notes) > 0 {
-		content = notes[0].Content
-	}
-
-	if operation == "set" {
-		content = strings.TrimRight(strings.ReplaceAll(strings.ReplaceAll(input, "\r\n", "\n"), "\r", "\n"), "\n")
-		if input == "" {
-			content = ""
-			if len(notes) > 0 {
-				if documentID == 0 {
-					err = repo.DeleteGlobalInstruction(ctx, notes[0].ID)
-				} else {
-					err = repo.DeleteNote(ctx, "instruction", documentID, notes[0].ID)
-				}
-			}
-		} else if documentID == 0 {
-			_, err = repo.SaveGlobalInstruction(ctx, model.Note{Content: content})
-		} else {
-			_, err = repo.SaveNote(ctx, "instruction", model.Note{DocumentID: documentID, Content: content})
-		}
-		if err != nil {
-			return commandError("instruction", err)
-		}
-	}
-	return printJSON(out, map[string]string{"content": content})
+	return printJSON(cmd.OutOrStdout(), map[string]string{"content": content})
 }

@@ -105,7 +105,7 @@ func (s *Session) discoverDirectory(ctx context.Context, settings config.Setting
 	if report != nil {
 		report(result.status)
 	}
-	registrations, err := s.Repository.EnsureMany(ctx, paths)
+	registrations, err := s.Repositories.Documents.EnsureMany(ctx, paths)
 	if err != nil {
 		return result, err
 	}
@@ -126,7 +126,7 @@ func (s *Session) discoverDirectory(ctx context.Context, settings config.Setting
 			result.pendingSnapshots = append(result.pendingSnapshots, doc)
 		}
 	}
-	stored, err := s.Repository.Documents(ctx)
+	stored, err := s.Repositories.Documents.Documents(ctx)
 	if err != nil {
 		return result, err
 	}
@@ -206,7 +206,7 @@ func (s *Session) initializeSnapshots(ctx context.Context, documents []model.Doc
 	if len(ids) == 0 || ctx.Err() != nil {
 		return progress
 	}
-	initialized, err := s.Repository.InitializedSnapshots(ctx, ids)
+	initialized, err := s.Repositories.Revisions.InitializedSnapshots(ctx, ids)
 	if err != nil {
 		progress.Failed = len(ids)
 		return progress
@@ -224,7 +224,7 @@ func (s *Session) initializeSnapshots(ctx context.Context, documents []model.Doc
 		}
 		markdown, err := read(ctx, sources[d.ID])
 		if err == nil {
-			err = s.Repository.InitializeSnapshot(ctx, d.ID, markdown)
+			err = s.Repositories.Revisions.InitializeSnapshot(ctx, d.ID, markdown)
 		}
 		if err != nil {
 			progress.Failed++

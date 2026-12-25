@@ -69,7 +69,7 @@ func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
-	s, err := New(context.Background(), pullURL, repo, config.Defaults())
+	s, err := New(context.Background(), pullURL, NewRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}

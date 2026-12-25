@@ -43,6 +43,6 @@ func (s *Session) UpdateTag(ctx context.Context, id int64, patch model.TagPatch)
 		}
 		patch.BackgroundColor = &color
 	}
-	tag, err := s.Repository.UpdateTag(ctx, id, patch)
+	tag, err := s.Repositories.Tags.UpdateTag(ctx, id, patch)
 	return tag, tagWriteError(err)
 }

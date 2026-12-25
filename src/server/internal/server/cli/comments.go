@@ -57,7 +57,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 	if err != nil {
 		return err
 	}
-	repo := s.Repository
+	repo := s.Repositories.Comments
 	id := s.Documents[0].ID
 	comments, err := repo.ReadComments(ctx, id)
 	if err != nil {

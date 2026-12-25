@@ -82,7 +82,7 @@ func (s *Session) applySuggestion(ctx context.Context, doc model.Document, comme
 		// Finish the resolution or restore the file once the suggestion is written.
 		resolveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		err = s.Repository.SaveCommentEdits(resolveCtx, doc.ID, comments.Version, nil, []model.CommentEdit{resolution})
+		err = s.Repositories.Comments.SaveCommentEdits(resolveCtx, doc.ID, comments.Version, nil, []model.CommentEdit{resolution})
 		var notificationErr *u.CommentNotificationError
 		if err != nil && !errors.As(err, &notificationErr) {
 			if _, restoreErr := replaceSuggestionTarget(root, name, updatedInfo, []byte(updated), contents); restoreErr != nil {

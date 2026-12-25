@@ -73,7 +73,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "ListComments":
 		return s.listComments(ctx, int64(in.DocumentID))
 	case "GetStatistics":
-		return s.Repository.Statistics(ctx, in.IncludeDetails)
+		return s.Repositories.Statistics(ctx, in.IncludeDetails)
 
 	case "GetSettings":
 		settings, _, err := config.Read()
@@ -92,7 +92,6 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
-	r := s.Repository
 	id := int64(in.DocumentID)
 	switch operation {
 	case "GetSession":
@@ -103,7 +102,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 		}
 		return *s.directoryStatus, nil
 	case "ListTags":
-		tags, err := r.Tags(ctx, 0)
+		tags, err := s.Repositories.Tags.Tags(ctx, 0)
 		return map[string]any{"tags": tags}, err
 	case "UpdateTag":
 		return s.UpdateTag(ctx, int64(in.ID), model.TagPatch{Name: &in.Name, BackgroundColor: &in.BackgroundColor})
@@ -120,19 +119,19 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 		if err != nil {
 			return nil, err
 		}
-		tag, err := r.SaveTag(ctx, model.Tag{ID: int64(in.ID), Name: name, BackgroundColor: color})
+		tag, err := s.Repositories.Tags.SaveTag(ctx, model.Tag{ID: int64(in.ID), Name: name, BackgroundColor: color})
 		return tag, tagWriteError(err)
 	case "DeleteTag":
 		if err := usecase.PositiveID(int64(in.ID)); err != nil {
 			return nil, usecase.Fail("invalid_argument", "Tag id must be a positive integer.")
 		}
-		err := r.DeleteTag(ctx, int64(in.ID))
+		err := s.Repositories.Tags.DeleteTag(ctx, int64(in.ID))
 		if err != nil && err.Error() == "Tag not found." {
 			err = usecase.Fail("not_found", fmt.Sprintf("Tag %d not found.", in.ID))
 		}
 		return struct{}{}, err
 	case "ListGlobalInstructions":
-		notes, err := r.GlobalInstructions(ctx)
+		notes, err := s.Repositories.GlobalInstructions.GlobalInstructions(ctx)
 		return map[string]any{"instructions": notes}, err
 	case "CreateGlobalInstruction", "UpdateGlobalInstruction", "DeleteGlobalInstruction":
 		noteID := int64(in.InstructionID)
@@ -142,7 +141,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 			}
 		}
 		if operation == "DeleteGlobalInstruction" {
-			return struct{}{}, noteFailure("instruction", r.DeleteGlobalInstruction(ctx, noteID))
+			return struct{}{}, noteFailure("instruction", s.Repositories.GlobalInstructions.DeleteGlobalInstruction(ctx, noteID))
 		}
 		if err := model.ValidateNoteContent(in.Content); err != nil {
 			return nil, noteFailure("instruction", err)
@@ -150,7 +149,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 		if operation == "CreateGlobalInstruction" {
 			noteID = 0
 		}
-		note, err := r.SaveGlobalInstruction(ctx, model.Note{ID: noteID, Content: in.Content})
+		note, err := s.Repositories.GlobalInstructions.SaveGlobalInstruction(ctx, model.Note{ID: noteID, Content: in.Content})
 		return note, noteFailure("instruction", err)
 	}
 	doc, err := s.Find(id)
@@ -187,7 +186,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 				references = append(references, model.TagReference{ID: int64(ref.ID)})
 			}
 		}
-		tags, err := r.ReplaceTagReferences(ctx, id, references)
+		tags, err := s.Repositories.Tags.ReplaceTagReferences(ctx, id, references)
 		return map[string]any{"tags": tags}, err
 
 	case "ListInstructions", "ListMemories", "CreateInstruction", "UpdateInstruction", "DeleteInstruction", "CreateMemory", "UpdateMemory", "DeleteMemory":
@@ -196,11 +195,11 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 			kind, key, noteID = "memory", "memories", int64(in.MemoryID)
 		}
 		if strings.HasPrefix(operation, "List") {
-			notes, err := r.Notes(ctx, kind, id)
+			notes, err := s.Repositories.Notes.Notes(ctx, kind, id)
 			return map[string]any{key: notes}, err
 		}
 		if strings.HasPrefix(operation, "Delete") {
-			return struct{}{}, noteFailure(kind, r.DeleteNote(ctx, kind, id, noteID))
+			return struct{}{}, noteFailure(kind, s.Repositories.Notes.DeleteNote(ctx, kind, id, noteID))
 		}
 		if strings.HasPrefix(operation, "Update") {
 			if err := usecase.PositiveID(noteID); err != nil {
@@ -210,7 +209,7 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 		if err := model.ValidateNoteContent(in.Content); err != nil {
 			return nil, noteFailure(kind, err)
 		}
-		note, err := r.SaveNote(ctx, kind, model.Note{ID: noteID, DocumentID: id, Content: in.Content})
+		note, err := s.Repositories.Notes.SaveNote(ctx, kind, model.Note{ID: noteID, DocumentID: id, Content: in.Content})
 		return note, noteFailure(kind, err)
 	case "CreateComment", "UpdateComment", "DeleteComment", "SetCommentResolution", "CreateReply", "UpdateReply", "DeleteReply":
 		input := model.CommentInput{

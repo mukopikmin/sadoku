@@ -12,7 +12,7 @@ func (s *Session) tableLayouts(ctx context.Context, operation string, in Input) 
 	id := int64(in.DocumentID)
 	markdown, err := s.readOutsideLock(ctx, s.Sources[id])
 	if os.IsNotExist(err) {
-		snapshot, _, snapshotErr := s.Repository.Snapshot(ctx, id)
+		snapshot, _, snapshotErr := s.Repositories.Revisions.Snapshot(ctx, id)
 		if snapshotErr != nil {
 			return nil, snapshotErr
 		}
@@ -31,9 +31,9 @@ func (s *Session) tableLayouts(ctx context.Context, operation string, in Input) 
 		return nil, err
 	}
 	if operation == "UpdateTableLayout" {
-		return s.Repository.SaveTableColumnWidths(ctx, storageID, in.TableID, markdown, in.ColumnWidths)
+		return s.Repositories.TableLayouts.SaveTableColumnWidths(ctx, storageID, in.TableID, markdown, in.ColumnWidths)
 	}
-	tables, err := usecase.ListTableLayouts(ctx, s.Repository, storageID, markdown, in.Tables)
+	tables, err := usecase.ListTableLayouts(ctx, s.Repositories.TableLayouts, storageID, markdown, in.Tables)
 	if err != nil {
 		return nil, err
 	}

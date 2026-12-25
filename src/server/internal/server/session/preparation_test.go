@@ -15,7 +15,7 @@ import (
 )
 
 type snapshotRepository struct {
-	usecase.Repository
+	usecase.RevisionRepository
 	failID int64
 }
 
@@ -23,7 +23,7 @@ func (r snapshotRepository) InitializeSnapshot(ctx context.Context, id int64, ma
 	if id == r.failID {
 		return errors.New("snapshot write failed")
 	}
-	return r.Repository.InitializeSnapshot(ctx, id, markdown)
+	return r.RevisionRepository.InitializeSnapshot(ctx, id, markdown)
 }
 func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository) {
 	t.Helper()
@@ -35,7 +35,7 @@ func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository)
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	repo := &repository.Repository{DB: database, Path: path}
-	s := &Session{Repository: repo, Sources: map[int64]string{}}
+	s := &Session{Repositories: NewRepositories(repo), Sources: map[int64]string{}}
 	for i := 1; i <= count; i++ {
 		source := filepath.Join(root, fmt.Sprintf("%d.md", i))
 		doc, err := repo.Ensure(t.Context(), source)
@@ -50,7 +50,7 @@ func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository)
 func TestBackgroundSnapshotsContinueAfterFailuresAndSkipDeletedFiles(t *testing.T) {
 	s, repo := snapshotSession(t, 5)
 	s.Documents[4].Deleted = true
-	s.Repository = snapshotRepository{Repository: repo, failID: 3}
+	s.Repositories.Revisions = snapshotRepository{RevisionRepository: repo, failID: 3}
 	reads := []string{}
 	s.ReadRemote = func(ctx context.Context, source string) (string, error) {
 		name := filepath.Base(source)
@@ -140,7 +140,7 @@ func TestReloadKeepsFilesCreatedPastDiscoveryLimit(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "existing.md"), []byte("# Existing"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := New(t.Context(), root, repo, settings)
+	s, err := New(t.Context(), root, NewRepositories(repo), settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestReloadRetriesMissingSnapshot(t *testing.T) {
 	_, repo := snapshotSession(t, 0)
 	root := t.TempDir()
 	settings := config.Defaults()
-	s, err := New(t.Context(), root, repo, settings)
+	s, err := New(t.Context(), root, NewRepositories(repo), settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,14 +184,14 @@ func TestReloadRetriesMissingSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.Repository = snapshotRepository{Repository: repo, failID: doc.ID}
+	s.Repositories.Revisions = snapshotRepository{RevisionRepository: repo, failID: doc.ID}
 	if err := s.ReloadDocuments(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if snapshot, _, err := repo.Snapshot(t.Context(), doc.ID); err != nil || snapshot != nil {
 		t.Fatalf("snapshot should be missing after write failure: %v %v", snapshot, err)
 	}
-	s.Repository = repo
+	s.Repositories.Revisions = repo
 	if err := s.ReloadDocuments(t.Context()); err != nil {
 		t.Fatal(err)
 	}
