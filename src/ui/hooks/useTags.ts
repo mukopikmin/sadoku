@@ -7,7 +7,7 @@ import {
   updateTag,
 } from "../api/tags";
 import {
-  documentFiltersQueryKey,
+  documentFilterQueryKey,
   documentsQueryKey,
   previewDocumentQueryKey,
   tagsQueryKey,
@@ -23,7 +23,7 @@ export const useDeleteTag = () => {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tagsQueryKey }),
-        queryClient.invalidateQueries({ queryKey: documentFiltersQueryKey }),
+        queryClient.invalidateQueries({ queryKey: documentFilterQueryKey }),
         queryClient.invalidateQueries({ queryKey: documentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: ["preview-document"] }),
       ]);
@@ -46,7 +46,7 @@ export const useUpdateTag = () => {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tagsQueryKey }),
-        queryClient.invalidateQueries({ queryKey: documentFiltersQueryKey }),
+        queryClient.invalidateQueries({ queryKey: documentFilterQueryKey }),
         queryClient.invalidateQueries({ queryKey: documentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: ["preview-document"] }),
       ]);

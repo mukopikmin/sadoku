@@ -3,7 +3,7 @@ import { create, toJson } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "./testUtils";
 import { App } from "../App";
-import { ListDocumentFiltersResponseSchema } from "../gen/sadoku/preview/v1/preview_pb";
+import { GetDocumentFilterResponseSchema } from "../gen/sadoku/preview/v1/preview_pb";
 
 class TestEventSource extends EventTarget {
   close() {}
@@ -37,11 +37,11 @@ const installFetch = ({
       if (path.endsWith("/GetSession")) {
         return Response.json({ canCreateDocuments: enabled });
       }
-      if (path.endsWith("/ListDocumentFilters")) {
+      if (path.endsWith("/GetDocumentFilter")) {
         return Response.json(
           toJson(
-            ListDocumentFiltersResponseSchema,
-            create(ListDocumentFiltersResponseSchema),
+            GetDocumentFilterResponseSchema,
+            create(GetDocumentFilterResponseSchema),
           ),
         );
       }

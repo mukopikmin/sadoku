@@ -6,7 +6,7 @@
 
 **Settings** controls appearance, review preferences, and directory discovery.
 Sadoku stores preferences in `config.toml` and saves comments, instructions,
-memories, table widths, and saved document filters in `sadoku.sqlite3`.
+memories, table widths, and the saved document filter in `sadoku.sqlite3`.
 
 | Platform | Configuration file | Database directory |
 | --- | --- | --- |

@@ -10,11 +10,11 @@ import {
 import { Plus } from "lucide-react";
 import { useRef } from "react";
 import type { DocumentSummary } from "../models/document";
-import { useDocumentFilters } from "../hooks/useDocumentFilters";
+import { useDocumentFilter } from "../hooks/useDocumentFilter";
 import { useDocumentTree } from "../hooks/useDocumentTree";
-import { DocumentFilterPresets } from "./DocumentFilterPresets";
 import { DocumentTagFilter } from "./DocumentTagFilter";
 import { DocumentTreeView } from "./DocumentTreeView";
+import { SavedDocumentFilter } from "./SavedDocumentFilter";
 
 type DocumentTreeProps = {
   documents: DocumentSummary[];
@@ -27,8 +27,8 @@ export const DocumentTree = ({
   onSelectDocument,
   onCreateDocument,
 }: DocumentTreeProps) => {
-  const presets = useDocumentFilters();
-  const tree = useDocumentTree(documents, presets.data);
+  const savedFilter = useDocumentFilter();
+  const tree = useDocumentTree(documents, savedFilter.data);
   const searchInput = useRef<HTMLInputElement>(null);
   const {
     documentSearch,
@@ -119,13 +119,13 @@ export const DocumentTree = ({
           )}
         </VStack>
       )}
-      <DocumentFilterPresets
+      <SavedDocumentFilter
         criteria={{ query: documentSearch.trim(), tagIds: activeTagIds }}
-        filters={presets.data ?? []}
-        loadError={presets.error?.message}
+        savedFilter={savedFilter.data}
+        loadError={savedFilter.error?.message}
         onApply={tree.applySavedFilter}
-        onRetry={() => void presets.refetch()}
-        pending={presets.isPending}
+        onRetry={() => void savedFilter.refetch()}
+        loading={savedFilter.isFetching}
       />
       <VStack
         align="stretch"

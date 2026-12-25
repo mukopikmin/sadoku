@@ -4869,10 +4869,8 @@ func (*ReloadDocumentsResponse) Descriptor() ([]byte, []int) {
 
 type DocumentFilter struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Tags          []*Tag                 `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty"`
-	Query         string                 `protobuf:"bytes,4,opt,name=query,proto3" json:"query,omitempty"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	Tags          []*Tag                 `protobuf:"bytes,2,rep,name=tags,proto3" json:"tags,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4907,16 +4905,9 @@ func (*DocumentFilter) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{84}
 }
 
-func (x *DocumentFilter) GetId() uint64 {
+func (x *DocumentFilter) GetQuery() string {
 	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *DocumentFilter) GetName() string {
-	if x != nil {
-		return x.Name
+		return x.Query
 	}
 	return ""
 }
@@ -4928,33 +4919,26 @@ func (x *DocumentFilter) GetTags() []*Tag {
 	return nil
 }
 
-func (x *DocumentFilter) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
-type ListDocumentFiltersRequest struct {
+type GetDocumentFilterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListDocumentFiltersRequest) Reset() {
-	*x = ListDocumentFiltersRequest{}
+func (x *GetDocumentFilterRequest) Reset() {
+	*x = GetDocumentFilterRequest{}
 	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListDocumentFiltersRequest) String() string {
+func (x *GetDocumentFilterRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListDocumentFiltersRequest) ProtoMessage() {}
+func (*GetDocumentFilterRequest) ProtoMessage() {}
 
-func (x *ListDocumentFiltersRequest) ProtoReflect() protoreflect.Message {
+func (x *GetDocumentFilterRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -4966,32 +4950,32 @@ func (x *ListDocumentFiltersRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListDocumentFiltersRequest.ProtoReflect.Descriptor instead.
-func (*ListDocumentFiltersRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetDocumentFilterRequest.ProtoReflect.Descriptor instead.
+func (*GetDocumentFilterRequest) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{85}
 }
 
-type ListDocumentFiltersResponse struct {
+type GetDocumentFilterResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Filters       []*DocumentFilter      `protobuf:"bytes,1,rep,name=filters,proto3" json:"filters,omitempty"`
+	Filter        *DocumentFilter        `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListDocumentFiltersResponse) Reset() {
-	*x = ListDocumentFiltersResponse{}
+func (x *GetDocumentFilterResponse) Reset() {
+	*x = GetDocumentFilterResponse{}
 	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListDocumentFiltersResponse) String() string {
+func (x *GetDocumentFilterResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListDocumentFiltersResponse) ProtoMessage() {}
+func (*GetDocumentFilterResponse) ProtoMessage() {}
 
-func (x *ListDocumentFiltersResponse) ProtoReflect() protoreflect.Message {
+func (x *GetDocumentFilterResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -5003,24 +4987,22 @@ func (x *ListDocumentFiltersResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListDocumentFiltersResponse.ProtoReflect.Descriptor instead.
-func (*ListDocumentFiltersResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetDocumentFilterResponse.ProtoReflect.Descriptor instead.
+func (*GetDocumentFilterResponse) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{86}
 }
 
-func (x *ListDocumentFiltersResponse) GetFilters() []*DocumentFilter {
+func (x *GetDocumentFilterResponse) GetFilter() *DocumentFilter {
 	if x != nil {
-		return x.Filters
+		return x.Filter
 	}
 	return nil
 }
 
 type SaveDocumentFilterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            *uint64                `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	TagIds        []uint64               `protobuf:"varint,3,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
-	Query         string                 `protobuf:"bytes,4,opt,name=query,proto3" json:"query,omitempty"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	TagIds        []uint64               `protobuf:"varint,2,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5055,16 +5037,9 @@ func (*SaveDocumentFilterRequest) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{87}
 }
 
-func (x *SaveDocumentFilterRequest) GetId() uint64 {
-	if x != nil && x.Id != nil {
-		return *x.Id
-	}
-	return 0
-}
-
-func (x *SaveDocumentFilterRequest) GetName() string {
+func (x *SaveDocumentFilterRequest) GetQuery() string {
 	if x != nil {
-		return x.Name
+		return x.Query
 	}
 	return ""
 }
@@ -5076,16 +5051,8 @@ func (x *SaveDocumentFilterRequest) GetTagIds() []uint64 {
 	return nil
 }
 
-func (x *SaveDocumentFilterRequest) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
 type SaveDocumentFilterResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5120,16 +5087,8 @@ func (*SaveDocumentFilterResponse) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{88}
 }
 
-func (x *SaveDocumentFilterResponse) GetId() uint64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
 type DeleteDocumentFilterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5162,13 +5121,6 @@ func (x *DeleteDocumentFilterRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use DeleteDocumentFilterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDocumentFilterRequest) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{89}
-}
-
-func (x *DeleteDocumentFilterRequest) GetId() uint64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
 }
 
 type DeleteDocumentFilterResponse struct {
@@ -5624,26 +5576,19 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\x05total\x18\x01 \x01(\x04R\x05total\x12\x1a\n" +
 	"\bresolved\x18\x02 \x01(\x04R\bresolved\"\x18\n" +
 	"\x16ReloadDocumentsRequest\"\x19\n" +
-	"\x17ReloadDocumentsResponse\"v\n" +
-	"\x0eDocumentFilter\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12*\n" +
-	"\x04tags\x18\x03 \x03(\v2\x16.sadoku.preview.v1.TagR\x04tags\x12\x14\n" +
-	"\x05query\x18\x04 \x01(\tR\x05query\"\x1c\n" +
-	"\x1aListDocumentFiltersRequest\"Z\n" +
-	"\x1bListDocumentFiltersResponse\x12;\n" +
-	"\afilters\x18\x01 \x03(\v2!.sadoku.preview.v1.DocumentFilterR\afilters\"z\n" +
-	"\x19SaveDocumentFilterRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x04H\x00R\x02id\x88\x01\x01\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
-	"\atag_ids\x18\x03 \x03(\x04R\x06tagIds\x12\x14\n" +
-	"\x05query\x18\x04 \x01(\tR\x05queryB\x05\n" +
-	"\x03_id\",\n" +
-	"\x1aSaveDocumentFilterResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x04R\x02id\"-\n" +
-	"\x1bDeleteDocumentFilterRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x04R\x02id\"\x1e\n" +
-	"\x1cDeleteDocumentFilterResponse2\xd0\"\n" +
+	"\x17ReloadDocumentsResponse\"R\n" +
+	"\x0eDocumentFilter\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12*\n" +
+	"\x04tags\x18\x02 \x03(\v2\x16.sadoku.preview.v1.TagR\x04tags\"\x1a\n" +
+	"\x18GetDocumentFilterRequest\"V\n" +
+	"\x19GetDocumentFilterResponse\x129\n" +
+	"\x06filter\x18\x01 \x01(\v2!.sadoku.preview.v1.DocumentFilterR\x06filter\"J\n" +
+	"\x19SaveDocumentFilterRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x17\n" +
+	"\atag_ids\x18\x02 \x03(\x04R\x06tagIds\"\x1c\n" +
+	"\x1aSaveDocumentFilterResponse\"\x1d\n" +
+	"\x1bDeleteDocumentFilterRequest\"\x1e\n" +
+	"\x1cDeleteDocumentFilterResponse2\xca\"\n" +
 	"\x0ePreviewService\x12Y\n" +
 	"\n" +
 	"GetSession\x12$.sadoku.preview.v1.GetSessionRequest\x1a%.sadoku.preview.v1.GetSessionResponse\x12b\n" +
@@ -5685,8 +5630,8 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\vDeleteReply\x12%.sadoku.preview.v1.DeleteReplyRequest\x1a&.sadoku.preview.v1.DeleteReplyResponse\x12z\n" +
 	"\x15ExportCommentToGitHub\x12/.sadoku.preview.v1.ExportCommentToGitHubRequest\x1a0.sadoku.preview.v1.ExportCommentToGitHubResponse\x12h\n" +
 	"\x0fApplySuggestion\x12).sadoku.preview.v1.ApplySuggestionRequest\x1a*.sadoku.preview.v1.ApplySuggestionResponse\x12h\n" +
-	"\x0fReloadDocuments\x12).sadoku.preview.v1.ReloadDocumentsRequest\x1a*.sadoku.preview.v1.ReloadDocumentsResponse\x12t\n" +
-	"\x13ListDocumentFilters\x12-.sadoku.preview.v1.ListDocumentFiltersRequest\x1a..sadoku.preview.v1.ListDocumentFiltersResponse\x12q\n" +
+	"\x0fReloadDocuments\x12).sadoku.preview.v1.ReloadDocumentsRequest\x1a*.sadoku.preview.v1.ReloadDocumentsResponse\x12n\n" +
+	"\x11GetDocumentFilter\x12+.sadoku.preview.v1.GetDocumentFilterRequest\x1a,.sadoku.preview.v1.GetDocumentFilterResponse\x12q\n" +
 	"\x12SaveDocumentFilter\x12,.sadoku.preview.v1.SaveDocumentFilterRequest\x1a-.sadoku.preview.v1.SaveDocumentFilterResponse\x12w\n" +
 	"\x14DeleteDocumentFilter\x12..sadoku.preview.v1.DeleteDocumentFilterRequest\x1a/.sadoku.preview.v1.DeleteDocumentFilterResponseb\x06proto3"
 
@@ -5789,8 +5734,8 @@ var file_sadoku_preview_v1_preview_proto_goTypes = []any{
 	(*ReloadDocumentsRequest)(nil),          // 82: sadoku.preview.v1.ReloadDocumentsRequest
 	(*ReloadDocumentsResponse)(nil),         // 83: sadoku.preview.v1.ReloadDocumentsResponse
 	(*DocumentFilter)(nil),                  // 84: sadoku.preview.v1.DocumentFilter
-	(*ListDocumentFiltersRequest)(nil),      // 85: sadoku.preview.v1.ListDocumentFiltersRequest
-	(*ListDocumentFiltersResponse)(nil),     // 86: sadoku.preview.v1.ListDocumentFiltersResponse
+	(*GetDocumentFilterRequest)(nil),        // 85: sadoku.preview.v1.GetDocumentFilterRequest
+	(*GetDocumentFilterResponse)(nil),       // 86: sadoku.preview.v1.GetDocumentFilterResponse
 	(*SaveDocumentFilterRequest)(nil),       // 87: sadoku.preview.v1.SaveDocumentFilterRequest
 	(*SaveDocumentFilterResponse)(nil),      // 88: sadoku.preview.v1.SaveDocumentFilterResponse
 	(*DeleteDocumentFilterRequest)(nil),     // 89: sadoku.preview.v1.DeleteDocumentFilterRequest
@@ -5822,7 +5767,7 @@ var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	64, // 22: sadoku.preview.v1.Comment.replies:type_name -> sadoku.preview.v1.CommentReply
 	65, // 23: sadoku.preview.v1.CommentsDocument.comments:type_name -> sadoku.preview.v1.Comment
 	7,  // 24: sadoku.preview.v1.DocumentFilter.tags:type_name -> sadoku.preview.v1.Tag
-	84, // 25: sadoku.preview.v1.ListDocumentFiltersResponse.filters:type_name -> sadoku.preview.v1.DocumentFilter
+	84, // 25: sadoku.preview.v1.GetDocumentFilterResponse.filter:type_name -> sadoku.preview.v1.DocumentFilter
 	0,  // 26: sadoku.preview.v1.PreviewService.GetSession:input_type -> sadoku.preview.v1.GetSessionRequest
 	3,  // 27: sadoku.preview.v1.PreviewService.GetStatistics:input_type -> sadoku.preview.v1.GetStatisticsRequest
 	9,  // 28: sadoku.preview.v1.PreviewService.ListDocuments:input_type -> sadoku.preview.v1.ListDocumentsRequest
@@ -5863,7 +5808,7 @@ var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	77, // 63: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:input_type -> sadoku.preview.v1.ExportCommentToGitHubRequest
 	79, // 64: sadoku.preview.v1.PreviewService.ApplySuggestion:input_type -> sadoku.preview.v1.ApplySuggestionRequest
 	82, // 65: sadoku.preview.v1.PreviewService.ReloadDocuments:input_type -> sadoku.preview.v1.ReloadDocumentsRequest
-	85, // 66: sadoku.preview.v1.PreviewService.ListDocumentFilters:input_type -> sadoku.preview.v1.ListDocumentFiltersRequest
+	85, // 66: sadoku.preview.v1.PreviewService.GetDocumentFilter:input_type -> sadoku.preview.v1.GetDocumentFilterRequest
 	87, // 67: sadoku.preview.v1.PreviewService.SaveDocumentFilter:input_type -> sadoku.preview.v1.SaveDocumentFilterRequest
 	89, // 68: sadoku.preview.v1.PreviewService.DeleteDocumentFilter:input_type -> sadoku.preview.v1.DeleteDocumentFilterRequest
 	1,  // 69: sadoku.preview.v1.PreviewService.GetSession:output_type -> sadoku.preview.v1.GetSessionResponse
@@ -5906,7 +5851,7 @@ var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	78, // 106: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:output_type -> sadoku.preview.v1.ExportCommentToGitHubResponse
 	80, // 107: sadoku.preview.v1.PreviewService.ApplySuggestion:output_type -> sadoku.preview.v1.ApplySuggestionResponse
 	83, // 108: sadoku.preview.v1.PreviewService.ReloadDocuments:output_type -> sadoku.preview.v1.ReloadDocumentsResponse
-	86, // 109: sadoku.preview.v1.PreviewService.ListDocumentFilters:output_type -> sadoku.preview.v1.ListDocumentFiltersResponse
+	86, // 109: sadoku.preview.v1.PreviewService.GetDocumentFilter:output_type -> sadoku.preview.v1.GetDocumentFilterResponse
 	88, // 110: sadoku.preview.v1.PreviewService.SaveDocumentFilter:output_type -> sadoku.preview.v1.SaveDocumentFilterResponse
 	90, // 111: sadoku.preview.v1.PreviewService.DeleteDocumentFilter:output_type -> sadoku.preview.v1.DeleteDocumentFilterResponse
 	69, // [69:112] is the sub-list for method output_type
@@ -5938,7 +5883,6 @@ func file_sadoku_preview_v1_preview_proto_init() {
 	file_sadoku_preview_v1_preview_proto_msgTypes[67].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[68].OneofWrappers = []any{}
 	file_sadoku_preview_v1_preview_proto_msgTypes[79].OneofWrappers = []any{}
-	file_sadoku_preview_v1_preview_proto_msgTypes[87].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

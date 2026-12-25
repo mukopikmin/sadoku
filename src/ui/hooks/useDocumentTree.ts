@@ -14,25 +14,23 @@ const normalizeSearchText = (value: string) =>
 
 export const useDocumentTree = (
   documents: DocumentSummary[],
-  savedFilters?: readonly DocumentFilter[],
+  savedFilter?: DocumentFilter | null,
 ) => {
   const [documentSearch, setDocumentSearch] = useState("");
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [tagSearch, setTagSearch] = useState("");
-  const [appliedFilterId, setAppliedFilterId] = useState<number>();
+  const [usingSavedTags, setUsingSavedTags] = useState(false);
   const searchQuery = normalizeSearchText(documentSearch.trim());
-  const presetTags = savedFilters?.find(
-    ({ id }) => id === appliedFilterId,
-  )?.tags;
+  const savedTags = usingSavedTags ? savedFilter?.tags : undefined;
   const tags = useMemo(() => {
     const documentTags = collectDocumentTags(documents);
-    if (!presetTags?.length) return documentTags;
+    if (!savedTags?.length) return documentTags;
     const byId = new Map(documentTags.map((tag) => [tag.id, tag]));
-    for (const tag of presetTags) byId.set(tag.id, tag);
+    for (const tag of savedTags) byId.set(tag.id, tag);
     return [...byId.values()].sort((left, right) =>
       left.name.localeCompare(right.name),
     );
-  }, [documents, presetTags]);
+  }, [documents, savedTags]);
   const activeTagIds = useMemo(
     () => reconcileSelectedTagIds(selectedTagIds, tags),
     [selectedTagIds, tags],
@@ -46,9 +44,7 @@ export const useDocumentTree = (
     [tags, tagSearch],
   );
   const unavailableTags =
-    appliedFilterId !== undefined &&
-    selectedTagIds.length > 0 &&
-    activeTagIds.length === 0;
+    usingSavedTags && selectedTagIds.length > 0 && activeTagIds.length === 0;
   const filteredDocuments = useMemo(() => {
     if (unavailableTags && !searchQuery) return [];
     const taggedDocuments = filterDocumentsByTags(documents, activeTagIds);
@@ -91,7 +87,7 @@ export const useDocumentTree = (
     },
     setDocumentSearch,
     applySavedFilter: (filter: DocumentFilter) => {
-      setAppliedFilterId(filter.id);
+      setUsingSavedTags(filter.tags.length > 0);
       setDocumentSearch(filter.query);
       setSelectedTagIds(filter.tags.map(({ id }) => id));
       setTagSearch("");
@@ -109,7 +105,7 @@ export const useDocumentTree = (
     },
     setTagSearch,
     clear: () => {
-      setAppliedFilterId(undefined);
+      setUsingSavedTags(false);
       setDocumentSearch("");
       setSelectedTagIds([]);
       setTagSearch("");

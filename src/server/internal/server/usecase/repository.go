@@ -37,9 +37,9 @@ type Repository interface {
 	DeleteTag(context.Context, int64) error
 	ReplaceTags(context.Context, int64, []int64) error
 	ReplaceTagReferences(context.Context, int64, []model.TagReference) ([]model.Tag, error)
-	DocumentFilters(context.Context) ([]model.DocumentFilter, error)
-	SaveDocumentFilter(context.Context, int64, string, string, []int64) (int64, error)
-	DeleteDocumentFilter(context.Context, int64) error
+	DocumentFilter(context.Context) (*model.DocumentFilter, error)
+	SaveDocumentFilter(context.Context, string, []int64) error
+	DeleteDocumentFilter(context.Context) error
 	Notes(context.Context, string, int64) ([]model.Note, error)
 	SaveNote(context.Context, string, model.Note) (model.Note, error)
 	DeleteNote(context.Context, string, int64, int64) error

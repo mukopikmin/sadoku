@@ -215,7 +215,7 @@ const json = (method: string, body: unknown): RequestInit => ({
   if (!method) return globalThis.fetch(input, init);
   if (
     method === "GetSession" ||
-    method === "ListDocumentFilters" ||
+    method === "GetDocumentFilter" ||
     method === "SaveDocumentFilter" ||
     method === "DeleteDocumentFilter" ||
     method === "ReloadDocuments" ||

@@ -66,9 +66,9 @@ it("matches directory names and nested paths relative to the document root", () 
 
 it("keeps saved tags active when they match no document and handles tag deletion", () => {
   const outsideTag = { ...tag, id: 40, name: "Outside this directory" };
-  const saved = { id: 1, name: "Outside", query: "", tags: [outsideTag] };
+  const saved = { query: "", tags: [outsideTag] };
   const { result, rerender } = renderHook(
-    ({ tags }) => useDocumentTree(documents, [{ ...saved, tags }]),
+    ({ tags }) => useDocumentTree(documents, { ...saved, tags }),
     { initialProps: { tags: [outsideTag] } },
   );
   act(() => result.current.applySavedFilter(saved));

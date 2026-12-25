@@ -152,9 +152,9 @@ const (
 	// PreviewServiceReloadDocumentsProcedure is the fully-qualified name of the PreviewService's
 	// ReloadDocuments RPC.
 	PreviewServiceReloadDocumentsProcedure = "/sadoku.preview.v1.PreviewService/ReloadDocuments"
-	// PreviewServiceListDocumentFiltersProcedure is the fully-qualified name of the PreviewService's
-	// ListDocumentFilters RPC.
-	PreviewServiceListDocumentFiltersProcedure = "/sadoku.preview.v1.PreviewService/ListDocumentFilters"
+	// PreviewServiceGetDocumentFilterProcedure is the fully-qualified name of the PreviewService's
+	// GetDocumentFilter RPC.
+	PreviewServiceGetDocumentFilterProcedure = "/sadoku.preview.v1.PreviewService/GetDocumentFilter"
 	// PreviewServiceSaveDocumentFilterProcedure is the fully-qualified name of the PreviewService's
 	// SaveDocumentFilter RPC.
 	PreviewServiceSaveDocumentFilterProcedure = "/sadoku.preview.v1.PreviewService/SaveDocumentFilter"
@@ -205,7 +205,7 @@ type PreviewServiceClient interface {
 	ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error)
 	ApplySuggestion(context.Context, *connect.Request[v1.ApplySuggestionRequest]) (*connect.Response[v1.ApplySuggestionResponse], error)
 	ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error)
-	ListDocumentFilters(context.Context, *connect.Request[v1.ListDocumentFiltersRequest]) (*connect.Response[v1.ListDocumentFiltersResponse], error)
+	GetDocumentFilter(context.Context, *connect.Request[v1.GetDocumentFilterRequest]) (*connect.Response[v1.GetDocumentFilterResponse], error)
 	SaveDocumentFilter(context.Context, *connect.Request[v1.SaveDocumentFilterRequest]) (*connect.Response[v1.SaveDocumentFilterResponse], error)
 	DeleteDocumentFilter(context.Context, *connect.Request[v1.DeleteDocumentFilterRequest]) (*connect.Response[v1.DeleteDocumentFilterResponse], error)
 }
@@ -461,10 +461,10 @@ func NewPreviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(previewServiceMethods.ByName("ReloadDocuments")),
 			connect.WithClientOptions(opts...),
 		),
-		listDocumentFilters: connect.NewClient[v1.ListDocumentFiltersRequest, v1.ListDocumentFiltersResponse](
+		getDocumentFilter: connect.NewClient[v1.GetDocumentFilterRequest, v1.GetDocumentFilterResponse](
 			httpClient,
-			baseURL+PreviewServiceListDocumentFiltersProcedure,
-			connect.WithSchema(previewServiceMethods.ByName("ListDocumentFilters")),
+			baseURL+PreviewServiceGetDocumentFilterProcedure,
+			connect.WithSchema(previewServiceMethods.ByName("GetDocumentFilter")),
 			connect.WithClientOptions(opts...),
 		),
 		saveDocumentFilter: connect.NewClient[v1.SaveDocumentFilterRequest, v1.SaveDocumentFilterResponse](
@@ -524,7 +524,7 @@ type previewServiceClient struct {
 	exportCommentToGitHub   *connect.Client[v1.ExportCommentToGitHubRequest, v1.ExportCommentToGitHubResponse]
 	applySuggestion         *connect.Client[v1.ApplySuggestionRequest, v1.ApplySuggestionResponse]
 	reloadDocuments         *connect.Client[v1.ReloadDocumentsRequest, v1.ReloadDocumentsResponse]
-	listDocumentFilters     *connect.Client[v1.ListDocumentFiltersRequest, v1.ListDocumentFiltersResponse]
+	getDocumentFilter       *connect.Client[v1.GetDocumentFilterRequest, v1.GetDocumentFilterResponse]
 	saveDocumentFilter      *connect.Client[v1.SaveDocumentFilterRequest, v1.SaveDocumentFilterResponse]
 	deleteDocumentFilter    *connect.Client[v1.DeleteDocumentFilterRequest, v1.DeleteDocumentFilterResponse]
 }
@@ -729,9 +729,9 @@ func (c *previewServiceClient) ReloadDocuments(ctx context.Context, req *connect
 	return c.reloadDocuments.CallUnary(ctx, req)
 }
 
-// ListDocumentFilters calls sadoku.preview.v1.PreviewService.ListDocumentFilters.
-func (c *previewServiceClient) ListDocumentFilters(ctx context.Context, req *connect.Request[v1.ListDocumentFiltersRequest]) (*connect.Response[v1.ListDocumentFiltersResponse], error) {
-	return c.listDocumentFilters.CallUnary(ctx, req)
+// GetDocumentFilter calls sadoku.preview.v1.PreviewService.GetDocumentFilter.
+func (c *previewServiceClient) GetDocumentFilter(ctx context.Context, req *connect.Request[v1.GetDocumentFilterRequest]) (*connect.Response[v1.GetDocumentFilterResponse], error) {
+	return c.getDocumentFilter.CallUnary(ctx, req)
 }
 
 // SaveDocumentFilter calls sadoku.preview.v1.PreviewService.SaveDocumentFilter.
@@ -786,7 +786,7 @@ type PreviewServiceHandler interface {
 	ExportCommentToGitHub(context.Context, *connect.Request[v1.ExportCommentToGitHubRequest]) (*connect.Response[v1.ExportCommentToGitHubResponse], error)
 	ApplySuggestion(context.Context, *connect.Request[v1.ApplySuggestionRequest]) (*connect.Response[v1.ApplySuggestionResponse], error)
 	ReloadDocuments(context.Context, *connect.Request[v1.ReloadDocumentsRequest]) (*connect.Response[v1.ReloadDocumentsResponse], error)
-	ListDocumentFilters(context.Context, *connect.Request[v1.ListDocumentFiltersRequest]) (*connect.Response[v1.ListDocumentFiltersResponse], error)
+	GetDocumentFilter(context.Context, *connect.Request[v1.GetDocumentFilterRequest]) (*connect.Response[v1.GetDocumentFilterResponse], error)
 	SaveDocumentFilter(context.Context, *connect.Request[v1.SaveDocumentFilterRequest]) (*connect.Response[v1.SaveDocumentFilterResponse], error)
 	DeleteDocumentFilter(context.Context, *connect.Request[v1.DeleteDocumentFilterRequest]) (*connect.Response[v1.DeleteDocumentFilterResponse], error)
 }
@@ -1038,10 +1038,10 @@ func NewPreviewServiceHandler(svc PreviewServiceHandler, opts ...connect.Handler
 		connect.WithSchema(previewServiceMethods.ByName("ReloadDocuments")),
 		connect.WithHandlerOptions(opts...),
 	)
-	previewServiceListDocumentFiltersHandler := connect.NewUnaryHandler(
-		PreviewServiceListDocumentFiltersProcedure,
-		svc.ListDocumentFilters,
-		connect.WithSchema(previewServiceMethods.ByName("ListDocumentFilters")),
+	previewServiceGetDocumentFilterHandler := connect.NewUnaryHandler(
+		PreviewServiceGetDocumentFilterProcedure,
+		svc.GetDocumentFilter,
+		connect.WithSchema(previewServiceMethods.ByName("GetDocumentFilter")),
 		connect.WithHandlerOptions(opts...),
 	)
 	previewServiceSaveDocumentFilterHandler := connect.NewUnaryHandler(
@@ -1138,8 +1138,8 @@ func NewPreviewServiceHandler(svc PreviewServiceHandler, opts ...connect.Handler
 			previewServiceApplySuggestionHandler.ServeHTTP(w, r)
 		case PreviewServiceReloadDocumentsProcedure:
 			previewServiceReloadDocumentsHandler.ServeHTTP(w, r)
-		case PreviewServiceListDocumentFiltersProcedure:
-			previewServiceListDocumentFiltersHandler.ServeHTTP(w, r)
+		case PreviewServiceGetDocumentFilterProcedure:
+			previewServiceGetDocumentFilterHandler.ServeHTTP(w, r)
 		case PreviewServiceSaveDocumentFilterProcedure:
 			previewServiceSaveDocumentFilterHandler.ServeHTTP(w, r)
 		case PreviewServiceDeleteDocumentFilterProcedure:
@@ -1313,8 +1313,8 @@ func (UnimplementedPreviewServiceHandler) ReloadDocuments(context.Context, *conn
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.ReloadDocuments is not implemented"))
 }
 
-func (UnimplementedPreviewServiceHandler) ListDocumentFilters(context.Context, *connect.Request[v1.ListDocumentFiltersRequest]) (*connect.Response[v1.ListDocumentFiltersResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.ListDocumentFilters is not implemented"))
+func (UnimplementedPreviewServiceHandler) GetDocumentFilter(context.Context, *connect.Request[v1.GetDocumentFilterRequest]) (*connect.Response[v1.GetDocumentFilterResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("sadoku.preview.v1.PreviewService.GetDocumentFilter is not implemented"))
 }
 
 func (UnimplementedPreviewServiceHandler) SaveDocumentFilter(context.Context, *connect.Request[v1.SaveDocumentFilterRequest]) (*connect.Response[v1.SaveDocumentFilterResponse], error) {
