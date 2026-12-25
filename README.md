@@ -64,6 +64,11 @@ Comments and replies support Markdown with GitHub-style line breaks. Raw HTML
 is escaped. Unsupported extensions include footnotes, definition lists, and
 math/LaTeX. Sadoku bundles [Japanese fonts](src/ui/public/fonts/noto-sans-jp/README.md).
 
+Local Markdown documents can display raster images such as PNG and JPEG using
+paths relative to the document, for example `![Screenshot](./images/screen.png)`.
+Keep the images inside the folder opened in Sadoku, or inside the document's
+folder when opening a single file.
+
 ### Settings and storage
 
 Use **Settings** for appearance and review preferences. Sadoku saves review data

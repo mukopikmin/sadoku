@@ -74,12 +74,13 @@ const page = (
   markdown = "New text",
   canRestore = false,
   documentId = 1,
+  fileUrl = "file:///doc.md",
 ) => (
   <DocumentPreviewPage
     document={{
       canRestore,
       deleted: false,
-      fileUrl: "file:///doc.md",
+      fileUrl,
       markdown,
       previousMarkdown,
       title: "doc.md",
@@ -210,6 +211,43 @@ describe("applying review suggestions", () => {
 });
 
 describe("document changes option", () => {
+  it("uses the local document image route in the preview and in removed content", () => {
+    const previous = "![Old screenshot](./image/old.png)";
+    const current =
+      "![Screenshot](./image/current%20screen.png) ![Remote](https://example.com/image.png)";
+    const { rerender } = render(page(previous, "preview", current));
+
+    const image = screen.getByRole("img", { name: "Screenshot" });
+    const src = new URL(image.getAttribute("src") ?? "", window.location.href);
+    expect(src.pathname).toBe("/__sadoku/documents/1/image");
+    expect(src.searchParams.get("path")).toBe("./image/current%20screen.png");
+    expect(
+      screen.getByRole("img", { name: "Remote" }).getAttribute("src"),
+    ).toBe("https://example.com/image.png");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Changes since previous snapshot" }),
+    );
+    const old = screen.getByRole("img", { name: "Old screenshot" });
+    const oldSrc = new URL(old.getAttribute("src") ?? "", window.location.href);
+    expect(oldSrc.pathname).toBe(src.pathname);
+    expect(oldSrc.searchParams.get("path")).toBe("./image/old.png");
+
+    rerender(
+      page(
+        undefined,
+        "preview",
+        current,
+        false,
+        1,
+        "https://example.com/doc.md",
+      ),
+    );
+    expect(
+      screen.getByRole("img", { name: "Screenshot" }).getAttribute("src"),
+    ).toBe("./image/current%20screen.png");
+  });
+
   it("navigates visible deleted comments and removes navigation in the comment view", async () => {
     const { container, rerender } = render(page("Old text"));
     expect(screen.queryByText("Deleted text review")).toBeNull();
