@@ -9,6 +9,7 @@ import { toaster } from "../components/ui/toaster";
 import {
   allCommentsQueryKey,
   directoryStatusQueryKey,
+  documentFilterQueryKey,
   documentsQueryKey,
   previewDocumentQueryKey,
   previewDocumentsQueryKey,
@@ -22,8 +23,9 @@ export const useReloadDocuments = () => {
   return useMutation({
     mutationFn: reloadDocuments,
     onSuccess: async () => {
-      await Promise.all(
-        [
+      await Promise.all([
+        client.invalidateQueries({ queryKey: documentFilterQueryKey }),
+        ...[
           documentsQueryKey,
           directoryStatusQueryKey,
           previewDocumentsQueryKey,
@@ -31,7 +33,7 @@ export const useReloadDocuments = () => {
         ].map((queryKey) =>
           client.invalidateQueries({ queryKey }, { throwOnError: true }),
         ),
-      );
+      ]);
     },
     onError: (error) => {
       toaster.create({

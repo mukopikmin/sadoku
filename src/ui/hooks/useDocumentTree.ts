@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { DocumentSummary } from "../models/document";
+import type { DocumentFilter } from "../models/documentFilter";
 import {
   collectDocumentTags,
   createDocumentTree,
@@ -11,12 +12,25 @@ import {
 const normalizeSearchText = (value: string) =>
   value.normalize("NFC").toLowerCase();
 
-export const useDocumentTree = (documents: DocumentSummary[]) => {
+export const useDocumentTree = (
+  documents: DocumentSummary[],
+  savedFilter?: DocumentFilter | null,
+) => {
   const [documentSearch, setDocumentSearch] = useState("");
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [tagSearch, setTagSearch] = useState("");
+  const [usingSavedTags, setUsingSavedTags] = useState(false);
   const searchQuery = normalizeSearchText(documentSearch.trim());
-  const tags = useMemo(() => collectDocumentTags(documents), [documents]);
+  const savedTags = usingSavedTags ? savedFilter?.tags : undefined;
+  const tags = useMemo(() => {
+    const documentTags = collectDocumentTags(documents);
+    if (!savedTags?.length) return documentTags;
+    const byId = new Map(documentTags.map((tag) => [tag.id, tag]));
+    for (const tag of savedTags) byId.set(tag.id, tag);
+    return [...byId.values()].sort((left, right) =>
+      left.name.localeCompare(right.name),
+    );
+  }, [documents, savedTags]);
   const activeTagIds = useMemo(
     () => reconcileSelectedTagIds(selectedTagIds, tags),
     [selectedTagIds, tags],
@@ -29,7 +43,10 @@ export const useDocumentTree = (documents: DocumentSummary[]) => {
     () => filterTagsBySearch(tags, tagSearch),
     [tags, tagSearch],
   );
+  const unavailableTags =
+    usingSavedTags && selectedTagIds.length > 0 && activeTagIds.length === 0;
   const filteredDocuments = useMemo(() => {
+    if (unavailableTags && !searchQuery) return [];
     const taggedDocuments = filterDocumentsByTags(documents, activeTagIds);
     if (!searchQuery) return taggedDocuments;
     const fromRoot =
@@ -46,7 +63,7 @@ export const useDocumentTree = (documents: DocumentSummary[]) => {
         normalizeSearchText(displayTitle ?? title).includes(searchQuery)
       );
     });
-  }, [activeTagIds, documents, searchQuery]);
+  }, [activeTagIds, documents, searchQuery, unavailableTags]);
   const rootNode = useMemo(
     () => createDocumentTree(filteredDocuments),
     [filteredDocuments],
@@ -59,6 +76,8 @@ export const useDocumentTree = (documents: DocumentSummary[]) => {
         : ("empty" as const),
       tags,
       selectedTags,
+      activeTagIds,
+      unavailableTags,
       matchingTags,
       filteredDocuments,
       rootNode,
@@ -67,6 +86,12 @@ export const useDocumentTree = (documents: DocumentSummary[]) => {
       tagSearch,
     },
     setDocumentSearch,
+    applySavedFilter: (filter: DocumentFilter) => {
+      setUsingSavedTags(filter.tags.length > 0);
+      setDocumentSearch(filter.query);
+      setSelectedTagIds(filter.tags.map(({ id }) => id));
+      setTagSearch("");
+    },
     selectTag: (id: number) => {
       setSelectedTagIds((current) => {
         const active = reconcileSelectedTagIds(current, tags);
@@ -80,6 +105,7 @@ export const useDocumentTree = (documents: DocumentSummary[]) => {
     },
     setTagSearch,
     clear: () => {
+      setUsingSavedTags(false);
       setDocumentSearch("");
       setSelectedTagIds([]);
       setTagSearch("");

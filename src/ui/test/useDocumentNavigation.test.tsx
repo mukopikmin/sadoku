@@ -64,6 +64,23 @@ it("matches directory names and nested paths relative to the document root", () 
   expect(result.current.state.filteredDocuments).toEqual([nested]);
 });
 
+it("keeps saved tags active when they match no document and handles tag deletion", () => {
+  const outsideTag = { ...tag, id: 40, name: "Outside this directory" };
+  const saved = { query: "", tags: [outsideTag] };
+  const { result, rerender } = renderHook(
+    ({ tags }) => useDocumentTree(documents, { ...saved, tags }),
+    { initialProps: { tags: [outsideTag] } },
+  );
+  act(() => result.current.applySavedFilter(saved));
+  expect(result.current.state.selectedTags).toEqual([outsideTag]);
+  expect(result.current.state.filteredDocuments).toEqual([]);
+  rerender({ tags: [] });
+  expect(result.current.state.unavailableTags).toBe(true);
+  expect(result.current.state.filteredDocuments).toEqual([]);
+  act(() => result.current.clear());
+  expect(result.current.state.filteredDocuments).toEqual(documents);
+});
+
 it("accepts root-relative prefixes and platform path separators", () => {
   const docs = [
     ...documents,
