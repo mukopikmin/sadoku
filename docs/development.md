@@ -32,6 +32,7 @@ Archive creation supports `darwin-arm64`, `linux-x64`, and `windows-x64`.
 Stable and nightly workflows build all three archives on Ubuntu 22.04. GCC
 builds the host tools and the static Linux binary. For Windows and macOS,
 [`scripts/zig_cc.sh`](../scripts/zig_cc.sh) selects Zig 0.15.2 by target OS.
+Each archive lists Go dependencies for its target OS, architecture and build tags.
 The macOS build uses Go's internal linker. To reproduce a cross-build on
 Linux with `zig` on `PATH`, run
 `make dist TARGET=darwin-arm64 CC="$PWD/scripts/zig_cc.sh" VERSION=1.2.3`

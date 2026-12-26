@@ -16,12 +16,36 @@ jobs:
     with:
       ref: ${{ github.sha }}
       version: nightly
-      binary-version: nightly-20261226-aed11873
+      binary-version: nightly-20261226-b8a6c95b
       artifact-name: verify-nightly-${{ github.run_attempt }}
 
   stable:
+    needs: nightly
     uses: ./.github/workflows/build-artifacts.yml
     with:
       ref: ${{ github.sha }}
       version: 0.0.0-ci
       artifact-name: verify-stable-${{ github.run_attempt }}
+
+  notices:
+    needs: nightly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.nightly.outputs.artifact-id }}
+          merge-multiple: true
+          path: dist
+      - name: Verify Windows-only license against all packaged notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          unzip -p sadoku-nightly-windows-x64.zip '*/THIRD_PARTY_NOTICES.md' > windows.md
+          grep -F '## github.com/inconshreveable/mousetrap v1.1.0' windows.md
+          for target in darwin-arm64 linux-x64; do
+            root="sadoku-nightly-$target"
+            tar -xOzf "$root.tar.gz" "$root/THIRD_PARTY_NOTICES.md" > "$target.md"
+            grep -F '## github.com/mattn/go-sqlite3 ' "$target.md"
+            if grep -F 'github.com/inconshreveable/mousetrap' "$target.md"; then exit 1; fi
+          done

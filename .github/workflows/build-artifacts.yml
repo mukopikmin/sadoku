@@ -45,16 +45,19 @@ jobs:
           persist-credentials: false
 
       - name: Setup Go
+        id: go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: src/server/go.mod
-          # Release builds must not share a snapshot with Vet or generators.
-          cache-dependency-path: |
-            src/server/go.sum
-            Makefile
-            src/*/tasks.mk
-            scripts/zig_cc.sh
-            .github/workflows/build-artifacts.yml
+          cache: false
+
+      - name: Cache Go modules and builds by target
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go.outputs.GOMODCACHE }}
+            ${{ steps.go.outputs.GOCACHE }}
+          key: release-${{ matrix.target }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('src/server/go.sum', 'Makefile', 'src/*/tasks.mk', 'scripts/zig_cc.sh', '.github/workflows/build-artifacts.yml') }}
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
