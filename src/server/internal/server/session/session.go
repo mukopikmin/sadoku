@@ -36,6 +36,7 @@ type Session struct {
 	restoring       sync.Map
 	directoryStatus *DirectoryStatus
 	directoryConfig config.Settings
+	pullSettings    config.Settings
 	createdPaths    map[string]struct{}
 	ReadRemote      func(context.Context, string) (string, error)
 }
@@ -120,6 +121,7 @@ func decodeText(data []byte, remote bool) string {
 func New(ctx context.Context, input string, repo usecase.Repository, settings config.Settings) (*Session, error) {
 	s := &Session{Repository: repo, Sources: map[int64]string{}, Documents: []model.Document{}}
 	if pull := ParsePull(input); pull != nil {
+		s.pullSettings = settings
 		if err := s.preparePull(ctx, pull, settings); err != nil {
 			return nil, err
 		}

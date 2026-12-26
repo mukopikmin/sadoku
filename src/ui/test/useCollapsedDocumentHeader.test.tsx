@@ -66,7 +66,7 @@ beforeEach(() => {
     },
   );
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    function () {
+    function (this: HTMLElement) {
       return this.tagName === "HEADER"
         ? rect(headerBottom, headerBottom)
         : rect(documentBottom, 100);
@@ -87,19 +87,19 @@ describe("useCollapsedDocumentHeader", () => {
     expect(screen.getByRole("status").textContent).toBe("document");
 
     documentBottom = 65;
-    fireEvent.scroll(globalThis);
+    fireEvent.scroll(window);
     flushFrames();
     expect(screen.getByRole("status").textContent).toBe("document");
 
     documentBottom = 64;
-    fireEvent.scroll(globalThis);
-    fireEvent.scroll(globalThis);
+    fireEvent.scroll(window);
+    fireEvent.scroll(window);
     expect(frames.size).toBe(1);
     flushFrames();
     expect(screen.getByRole("status").textContent).toBe("header");
 
     documentBottom = 150;
-    fireEvent.scroll(globalThis);
+    fireEvent.scroll(window);
     flushFrames();
     expect(screen.getByRole("status").textContent).toBe("document");
   });
@@ -114,7 +114,7 @@ describe("useCollapsedDocumentHeader", () => {
     expect(screen.getByRole("status").textContent).toBe("document");
 
     documentBottom = 30;
-    fireEvent.scroll(globalThis);
+    fireEvent.scroll(window);
     flushFrames();
     expect(screen.getByRole("status").textContent).toBe("header");
     rerender(<Harness documentId={2} enabled={false} />);
@@ -127,7 +127,7 @@ describe("useCollapsedDocumentHeader", () => {
     expect(screen.getByRole("status").textContent).toBe("document");
 
     documentBottom = 30;
-    fireEvent.scroll(globalThis);
+    fireEvent.scroll(window);
     flushFrames();
     expect(screen.getByRole("status").textContent).toBe("header");
 
@@ -145,19 +145,19 @@ describe("useCollapsedDocumentHeader", () => {
     expect(screen.getByRole("status").textContent).toBe("header");
 
     headerBottom = 64;
-    fireEvent.resize(globalThis);
+    fireEvent.resize(window);
     flushFrames();
     expect(screen.getByRole("status").textContent).toBe("document");
   });
 
   it("cancels pending measurements and disconnects on unmount", () => {
     const { unmount } = render(<Harness />);
-    fireEvent.scroll(globalThis);
+    fireEvent.scroll(window);
     expect(frames.size).toBe(1);
     unmount();
     expect(frames.size).toBe(0);
     expect(disconnect).toHaveBeenCalledOnce();
-    fireEvent.scroll(globalThis);
+    fireEvent.scroll(window);
     expect(frames.size).toBe(0);
   });
 });

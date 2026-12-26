@@ -100,8 +100,12 @@ describe("CommentItem", () => {
       />,
     );
 
-    const target = container.querySelector(".comment-source-target")!;
-    const sourceMarkdown = target.querySelector(".comment-source-markdown")!;
+    const target = container.querySelector<HTMLElement>(
+      ".comment-source-target",
+    )!;
+    const sourceMarkdown = target.querySelector<HTMLElement>(
+      ".comment-source-markdown",
+    )!;
     const rootThread = container.querySelector(".comment-root-thread")!;
     expect(screen.getByRole("article")).not.toBeNull();
     expect(within(target).getByText("At comment time")).not.toBeNull();
@@ -146,12 +150,12 @@ describe("CommentItem", () => {
 
   it("expands overflowing source previews independently", async () => {
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
-      function () {
+      function (this: HTMLElement) {
         return this.classList.contains("comment-source-markdown") ? 320 : 0;
       },
     );
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
-      function () {
+      function (this: HTMLElement) {
         return this.classList.contains("comment-source-markdown") ? 160 : 0;
       },
     );

@@ -1,3 +1,4 @@
+import { deferred } from "./hookTestUtils";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -353,4 +354,43 @@ it("submits the displayed revision and refreshes the preview and comments on con
     );
     expect(commentsReloaded).toBe(true);
   });
+});
+
+it("keeps one comment when a reload finds it before the create response arrives", async () => {
+  const client = createPreviewQueryClient();
+  const key = commentsQueryKey(42);
+  const created = createComment({ id: 2 });
+  client.setQueryData(key, { filePath: "example.md", comments: [] });
+  const post = deferred<Response>();
+  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) !== "/__sadoku/documents/42/comments") {
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }
+    if (init?.method === "POST") return post.promise;
+    return Promise.resolve(
+      Response.json({ filePath: "example.md", comments: [created] }),
+    );
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const { result } = renderHook(() => useCommentActions(42), { wrapper });
+  await act(async () => {
+    const submitted = result.current.onCreateComment(3, "New comment", 3);
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/__sadoku/documents/42/comments",
+        expect.objectContaining({ method: "POST" }),
+      ),
+    );
+    await client.invalidateQueries({ queryKey: key });
+    post.resolve(Response.json(created));
+    await submitted;
+  });
+  expect(
+    client
+      .getQueryData<{ comments: Comment[] }>(key)
+      ?.comments.map((comment) => comment.id),
+  ).toEqual([2]);
 });

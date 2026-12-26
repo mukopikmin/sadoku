@@ -20,6 +20,9 @@ import { useCollapsedDocumentHeader } from "./useCollapsedDocumentHeader";
 import { usePreviewRoute } from "./usePreviewRoute";
 import { isUnresolvedComment } from "../models/comment";
 import { useSessionQuery } from "./useSession";
+import { refreshPullRequest } from "../api/session";
+import { useAsyncAction } from "./useAsyncAction";
+import { toaster } from "../components/ui/toaster";
 import { useDocumentCreator } from "./useDocumentCreator";
 
 export const usePreviewApp = () => {
@@ -44,6 +47,7 @@ export const usePreviewApp = () => {
   const refetchDocuments = documentsQuery.refetch;
   const documentsReload = useReloadDocuments();
   const sessionQuery = useSessionQuery();
+  const reload = useAsyncAction();
   const directoryStatusQuery = useDirectoryStatusQuery();
   const directoryStatus = directoryStatusQuery.data;
   const documents = documentsQuery.data;
@@ -169,21 +173,34 @@ export const usePreviewApp = () => {
   };
 
   const reloadPreview = async () => {
-    if (!isSyncEnabled()) {
-      await Promise.all([
-        documentsQuery.refetch(),
-        directoryStatusQuery.refetch(),
-        sessionQuery.refetch(),
-      ]);
-      if (selectedDocumentId === undefined) return;
-    }
-    const [documentResult, commentsResult] = await Promise.all([
-      documentQuery.refetch(),
-      commentsQuery.refetch(),
-    ]);
-    if (documentResult.isSuccess && commentsResult.isSuccess) {
-      clearReloadAvailable();
-    }
+    await reload.run(
+      async () => {
+        if (!isSyncEnabled()) {
+          if (sessionQuery.data?.pullRequest) await refreshPullRequest();
+          await Promise.all([
+            documentsQuery.refetch(),
+            directoryStatusQuery.refetch(),
+            sessionQuery.refetch(),
+          ]);
+        }
+        if (selectedDocumentId === undefined) return;
+        const [documentResult, commentsResult] = await Promise.all([
+          documentQuery.refetch(),
+          commentsQuery.refetch(),
+        ]);
+        if (documentResult.isSuccess && commentsResult.isSuccess) {
+          clearReloadAvailable();
+        }
+      },
+      (error) => {
+        toaster.create({
+          type: "error",
+          title: "Could not reload preview",
+          description: error instanceof Error ? error.message : String(error),
+          closable: true,
+        });
+      },
+    );
   };
 
   useEffect(() => {
@@ -257,8 +274,10 @@ export const usePreviewApp = () => {
     sessionQuery.isFetching;
   const listHeader = {
     ...headerActions,
-    reloadAvailable: !isDocumentList && !isSyncEnabled(),
-    reloading: fetchingList,
+    reloadAvailable:
+      !isSyncEnabled() &&
+      (!isDocumentList || Boolean(sessionQuery.data?.pullRequest)),
+    reloading: reload.state.status === "pending" || fetchingList,
     title: selectedDocument?.relativePath ?? "Documents",
   };
   if (selectedDocumentId === undefined)
@@ -341,7 +360,10 @@ export const usePreviewApp = () => {
         : undefined,
       headerRef,
       reloadAvailable: reloadAvailable || !isSyncEnabled(),
-      reloading: documentQuery.isFetching || commentsQuery.isFetching,
+      reloading:
+        reload.state.status === "pending" ||
+        documentQuery.isFetching ||
+        commentsQuery.isFetching,
       title: document.title,
     },
     page: {

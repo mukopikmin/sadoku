@@ -22,7 +22,9 @@ const (
 )
 
 type GetSessionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Refresh the GitHub head and file list for a manual reload.
+	Refresh       bool `protobuf:"varint,1,opt,name=refresh,proto3" json:"refresh,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -55,6 +57,13 @@ func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use GetSessionRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionRequest) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GetSessionRequest) GetRefresh() bool {
+	if x != nil {
+		return x.Refresh
+	}
+	return false
 }
 
 type GetSessionResponse struct {
@@ -4871,8 +4880,9 @@ var File_sadoku_preview_v1_preview_proto protoreflect.FileDescriptor
 
 const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\n" +
-	"\x1fsadoku/preview/v1/preview.proto\x12\x11sadoku.preview.v1\"\x13\n" +
-	"\x11GetSessionRequest\"\x89\x01\n" +
+	"\x1fsadoku/preview/v1/preview.proto\x12\x11sadoku.preview.v1\"-\n" +
+	"\x11GetSessionRequest\x12\x18\n" +
+	"\arefresh\x18\x01 \x01(\bR\arefresh\"\x89\x01\n" +
 	"\x12GetSessionResponse\x12A\n" +
 	"\fpull_request\x18\x01 \x01(\v2\x1e.sadoku.preview.v1.PullRequestR\vpullRequest\x120\n" +
 	"\x14can_create_documents\x18\x02 \x01(\bR\x12canCreateDocuments\"o\n" +
