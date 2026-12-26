@@ -119,9 +119,6 @@ func dist(version, binaryVersion string, selected []string) error {
 	if err := os.MkdirAll("dist", 0755); err != nil { // #nosec G301 -- This directory contains distributable binaries or test fixtures, not private application data.
 		return err
 	}
-	if err := generateNotices("THIRD_PARTY_NOTICES.md"); err != nil {
-		return err
-	}
 	var checksums []string
 	for _, t := range chosen {
 		if err := buildArchive(t, version, binaryVersion, &checksums); err != nil {
@@ -143,7 +140,10 @@ func buildArchive(t target, version, binaryVersion string, checksums *[]string) 
 		ext = ".zip"
 	}
 	binary := filepath.Join(dir, name)
-	if err = build(binaryVersion, binary, &t); err != nil {
+	if err = build(binaryVersion, binary, t); err != nil {
+		return err
+	}
+	if err = generateNotices("THIRD_PARTY_NOTICES.md", t); err != nil {
 		return err
 	}
 	output := filepath.Join("dist", archiveRoot(version, t.ID)+ext)
