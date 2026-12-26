@@ -145,7 +145,7 @@ describe("useCollapsedDocumentHeader", () => {
     expect(screen.getByRole("status").textContent).toBe("header");
 
     headerBottom = 64;
-    fireEvent.resize(globalThis);
+    fireEvent.resize(window);
     flushFrames();
     expect(screen.getByRole("status").textContent).toBe("document");
   });
