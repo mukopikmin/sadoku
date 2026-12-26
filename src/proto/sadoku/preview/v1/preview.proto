@@ -45,7 +45,10 @@ service PreviewService {
   rpc ReloadDocuments(ReloadDocumentsRequest) returns (ReloadDocumentsResponse);
 }
 
-message GetSessionRequest {}
+message GetSessionRequest {
+  // Refresh the GitHub head and file list for a manual reload.
+  bool refresh = 1;
+}
 
 message GetSessionResponse {
   PullRequest pull_request = 1;

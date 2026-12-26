@@ -63,7 +63,9 @@ describe("initializeMermaid", () => {
         importMermaid: async () => ({
           default: {
             initialize: (options) => calls.push(["initialize", options]),
-            run: async (options) => calls.push(["run", options]),
+            run: async (options) => {
+              calls.push(["run", options]);
+            },
           },
         }),
         prefersDark: () => true,

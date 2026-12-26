@@ -1,4 +1,5 @@
 import {
+  chakra,
   createListCollection,
   Flex,
   IconButton,
@@ -58,14 +59,13 @@ export const AppearanceSettings = ({
   return (
     <>
       <Flex alignItems="center" justifyContent="space-between" gap="4">
-        <Text
-          as="label"
+        <chakra.label
           htmlFor="theme-mode"
           id="theme-mode-label"
           textStyle="label"
         >
           Theme
-        </Text>
+        </chakra.label>
         <Select.Root
           collection={themes}
           ids={{ trigger: "theme-mode" }}

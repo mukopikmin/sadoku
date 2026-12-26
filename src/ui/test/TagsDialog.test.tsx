@@ -218,9 +218,7 @@ it("confirms deletion, supports cancel, and refreshes after success", async () =
   const reopened = await screen.findByRole("alertdialog", {
     name: "Delete tag?",
   });
-  fireEvent.click(
-    within(reopened).getByRole("button", { name: "Delete", exact: true }),
-  );
+  fireEvent.click(within(reopened).getByRole("button", { name: "Delete" }));
   expect(await screen.findByText("No tags yet.")).not.toBeNull();
 });
 
@@ -249,14 +247,10 @@ it("keeps a tag and displays the error when deletion fails", async () => {
   const confirmation = await screen.findByRole("alertdialog", {
     name: "Delete tag?",
   });
-  fireEvent.click(
-    within(confirmation).getByRole("button", { name: "Delete", exact: true }),
-  );
+  fireEvent.click(within(confirmation).getByRole("button", { name: "Delete" }));
   expect((await within(confirmation).findByRole("alert")).textContent).toBe(
     "Could not delete tag.",
   );
   expect(screen.getByText("API")).not.toBeNull();
-  expect(
-    screen.getByRole("button", { name: "Delete", exact: true }),
-  ).not.toBeNull();
+  expect(screen.getByRole("button", { name: "Delete" })).not.toBeNull();
 });

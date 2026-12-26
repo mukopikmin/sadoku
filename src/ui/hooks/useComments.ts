@@ -125,7 +125,13 @@ export const useCommentActions = (
       }
     },
     onSuccess: (created, { targetDocumentId }) => {
-      updateComments((comments) => [...comments, created], targetDocumentId);
+      updateComments(
+        (comments) =>
+          comments.some(({ id }) => id === created.id)
+            ? comments
+            : [...comments, created],
+        targetDocumentId,
+      );
       refreshDocumentProgress();
     },
   });

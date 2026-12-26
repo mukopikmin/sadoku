@@ -159,9 +159,7 @@ describe("file creation from the document list", () => {
       { target: { value: "New guide" } },
     );
     expect(screen.getByText("File: docs/guides/new.md")).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Create", exact: true }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(location.pathname).toBe("/documents/2"));
     expect(
       await screen.findByRole("heading", { name: "New guide" }),
@@ -176,9 +174,7 @@ describe("file creation from the document list", () => {
         title: "New guide",
       },
     ]);
-    fireEvent.click(
-      screen.getByRole("link", { name: "Documents", exact: true }),
-    );
+    fireEvent.click(screen.getByRole("link", { name: "Documents" }));
     expect(
       await screen.findByRole("treeitem", { name: "new.md" }),
     ).toBeTruthy();
@@ -192,9 +188,7 @@ describe("file creation from the document list", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Filename/ }), {
       target: { value: "new.md" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Create", exact: true }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(location.pathname).toBe("/documents/2"));
     expect(requests[0].directory ?? "").toBe("");
     expect(requests[0].title ?? "").toBe("");
@@ -211,9 +205,7 @@ describe("file creation from the document list", () => {
       screen.getByRole("textbox", { name: "Document title (optional)" }),
       { target: { value: "New guide" } },
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Create", exact: true }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "already exists",
     );
@@ -227,9 +219,7 @@ describe("file creation from the document list", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Filename/ }), {
       target: { value: "new.md" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Create", exact: true }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(location.pathname).toBe("/documents/2"));
   });
 

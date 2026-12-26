@@ -145,14 +145,14 @@ func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, 
 
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
 	var tasks sync.WaitGroup
-	tasks.Add(2)
-	go func() { defer tasks.Done(); s.Prepare(ctx, settings) }()
-	go func() {
-		defer tasks.Done()
-		s.Monitor(ctx, settings, func(err error) {
-			fmt.Fprintf(os.Stderr, "[%s] Failed to check GitHub pull request for updates: %s\n", db.Now(), err)
+	tasks.Go(func() { s.Prepare(ctx, settings) })
+	if s.GitHub != nil && !options.NoSync {
+		tasks.Go(func() {
+			s.Monitor(ctx, settings, func(err error) {
+				fmt.Fprintf(os.Stderr, "[%s] Failed to check GitHub pull request for updates: %s\n", db.Now(), err)
+			})
 		})
-	}()
+	}
 	defer func() { cancel(); tasks.Wait() }()
 
 	if options.Open {

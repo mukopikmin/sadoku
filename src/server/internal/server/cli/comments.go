@@ -184,6 +184,13 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 			op = strings.ToUpper(operation[:1]) + operation[1:] + "Comment"
 		}
 	}
+	var replySource string
+	if op == "CreateReply" {
+		replySource, err = readCLI(ctx, s, id)
+		if err != nil {
+			return err
+		}
+	}
 	updated, edit, err := model.ChangeComment(op, comments, in, markdown, db.Now())
 	if err != nil {
 		return commentError(err, in)
@@ -213,12 +220,8 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 		comment.CurrentSourceText = model.RangeText(*comments.SourceSnapshot, comment.StartLine, comment.EndLine)
 	}
 	if op == "CreateReply" {
-		current, err := readCLI(ctx, s, id)
-		if err != nil {
-			return err
-		}
 		text := comment.CurrentSourceText
-		comment = model.ResolveComments(model.Comments{Comments: []model.Comment{comment}}, current).Comments[0]
+		comment = model.ResolveComments(model.Comments{Comments: []model.Comment{comment}}, replySource).Comments[0]
 		comment.CurrentSourceText = text
 	}
 	return printJSON(out, commentOutput(comment, op))

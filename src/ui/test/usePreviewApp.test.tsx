@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { usePreviewApp } from "../hooks/usePreviewApp";
-import { act, cleanup, renderHook } from "./domTestUtils";
+import { deferred } from "./hookTestUtils";
+import { act, cleanup, renderHook, waitFor } from "./domTestUtils";
 
 const mocks = vi.hoisted(() => {
   const query = (data: unknown) => ({
@@ -31,6 +32,7 @@ const mocks = vi.hoisted(() => {
     comments: query({ comments: [], filePath: "doc.md" }),
     directory: query({ state: "ready" }),
     session: query({ canCreateDocuments: true }),
+    refreshPullRequest: vi.fn<() => Promise<void>>(),
     navigate: vi.fn(),
     saveScroll: vi.fn(),
     clearReload: vi.fn(),
@@ -79,6 +81,9 @@ vi.mock("../hooks/useScrollPosition", () => ({
 vi.mock("../hooks/useCollapsedDocumentHeader", () => ({
   useCollapsedDocumentHeader: () => ({ collapsed: false }),
 }));
+vi.mock("../api/session", () => ({
+  refreshPullRequest: mocks.refreshPullRequest,
+}));
 vi.mock("../api/hotReload", () => ({
   isSyncEnabled: () => mocks.sync,
   connectPreviewKeepAlive: mocks.keepAlive,
@@ -96,6 +101,7 @@ beforeEach(() => {
   mocks.route.rawDocumentId = "7";
   mocks.route.pathname = "/documents/7";
   mocks.sync = true;
+  mocks.session.data = { canCreateDocuments: true };
   mocks.document.refetch.mockResolvedValue({ isSuccess: true });
   mocks.comments.refetch.mockResolvedValue({ isSuccess: true });
 });
@@ -185,4 +191,28 @@ it("keeps the manual refresh in the list when a non-directory session disables s
   expect(mocks.documents.refetch).toHaveBeenCalledOnce();
   expect(mocks.session.refetch).toHaveBeenCalledOnce();
   expect(mocks.document.refetch).not.toHaveBeenCalled();
+});
+
+it("refreshes the PR before reloading documents in manual mode", async () => {
+  const refresh = deferred<void>();
+  mocks.sync = false;
+  mocks.session.data = { pullRequest: { number: 42 } };
+  mocks.refreshPullRequest.mockReturnValueOnce(refresh.promise);
+  const { result } = renderHook(usePreviewApp);
+  if (result.current.status !== "document")
+    throw new Error("Expected a document.");
+  const reload = result.current.header.onReloadPreview;
+  let pending: Promise<void> | undefined;
+  mocks.documents.refetch.mockClear();
+  act(() => {
+    pending = reload();
+  });
+  await waitFor(() => expect(mocks.refreshPullRequest).toHaveBeenCalledOnce());
+  expect(mocks.documents.refetch).not.toHaveBeenCalled();
+  await act(async () => {
+    refresh.resolve();
+    await pending;
+  });
+  expect(mocks.documents.refetch).toHaveBeenCalledOnce();
+  expect(mocks.document.refetch).toHaveBeenCalledOnce();
 });

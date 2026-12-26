@@ -93,3 +93,25 @@ func TestGitHubMonitorKeepsUnchangedHeadsAndRecoversAfterErrors(t *testing.T) {
 		t.Fatalf("expected initial head and one request per poll, got %d", headRequests)
 	}
 }
+
+func TestExplicitSessionRefreshUpdatesGitHubHead(t *testing.T) {
+	f := newGitHubFixture(t)
+	f.s.pullSettings = config.Defaults()
+	sha := strings.Repeat("b", 40)
+	original := f.responses[f.endpoint].(map[string]any)
+	original["head"] = map[string]any{"sha": sha}
+	f.responses[f.endpoint+"/files?per_page=100&page=1"] = []any{map[string]any{"filename": "added.md", "status": "added"}}
+	f.write(t)
+	if _, err := f.s.Invoke(t.Context(), "GetSession", Input{}); err != nil {
+		t.Fatal(err)
+	}
+	if f.s.GitHub.HeadSHA == sha {
+		t.Fatal("ordinary GetSession fetched a new head")
+	}
+	if err := f.s.RefreshPull(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if f.s.GitHub.HeadSHA != sha || len(f.s.Documents) != 1 || f.s.Documents[0].RelativePath != "added.md" {
+		t.Fatalf("refreshed session: %+v %+v", f.s.GitHub, f.s.Documents)
+	}
+}

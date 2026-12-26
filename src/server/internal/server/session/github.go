@@ -563,36 +563,49 @@ func (s *Session) Monitor(ctx context.Context, settings config.Settings, logErro
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-		}
-		s.Mu.Lock()
-		if s.GitHub == nil {
-			s.Mu.Unlock()
-			return
-		}
-		pull := *s.GitHub
-		s.Mu.Unlock()
-		latest, err := readPullDetails(ctx, pull.endpoint(), false)
-		if err != nil {
-			if ctx.Err() == nil {
+			active, err := s.refreshPull(ctx, settings)
+			if !active {
+				return
+			}
+			if err != nil && ctx.Err() == nil {
 				logError(err)
 			}
-			continue
 		}
-		if latest.Head.SHA == pull.HeadSHA {
-			continue
-		}
-		pull.HeadSHA = latest.Head.SHA
-		pull.Details.Head.SHA = latest.Head.SHA
-		next := &Session{Repository: s.Repository, Sources: map[int64]string{}, Documents: []model.Document{}}
-		if err := next.preparePullSnapshot(ctx, &pull, settings); err != nil {
-			if ctx.Err() == nil {
-				logError(err)
-			}
-			continue
-		}
-		s.Mu.Lock()
-		s.Documents, s.Sources, s.CommentIDs, s.PullRequest, s.GitHub = next.Documents, next.Sources, next.CommentIDs, next.PullRequest, next.GitHub
-		s.Mu.Unlock()
-		s.Invalidate()
 	}
+}
+
+func (s *Session) refreshPull(ctx context.Context, settings config.Settings) (bool, error) {
+	s.Mu.Lock()
+	current := s.GitHub
+	s.Mu.Unlock()
+	if current == nil {
+		return false, nil
+	}
+	latest, err := readPullDetails(ctx, current.endpoint(), false)
+	if err != nil || latest.Head.SHA == current.HeadSHA {
+		return true, err
+	}
+
+	pull := *current
+	pull.HeadSHA = latest.Head.SHA
+	pull.Details.Head.SHA = latest.Head.SHA
+	next := &Session{Repository: s.Repository, Sources: map[int64]string{}, Documents: []model.Document{}}
+	if err := next.preparePullSnapshot(ctx, &pull, settings); err != nil {
+		return true, err
+	}
+	s.Mu.Lock()
+	if s.GitHub != current {
+		s.Mu.Unlock()
+		return true, usecase.Fail("aborted", "The pull request was refreshed concurrently. Try again.")
+	}
+	s.Documents, s.Sources, s.CommentIDs, s.PullRequest, s.GitHub = next.Documents, next.Sources, next.CommentIDs, next.PullRequest, next.GitHub
+	s.Mu.Unlock()
+	s.Invalidate()
+	return true, nil
+}
+
+// RefreshPull refreshes the source for a manual reload.
+func (s *Session) RefreshPull(ctx context.Context) error {
+	_, err := s.refreshPull(ctx, s.pullSettings)
+	return err
 }

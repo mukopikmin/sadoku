@@ -3,10 +3,16 @@ package api
 import (
 	"connectrpc.com/connect"
 	"context"
+	"errors"
 	pb "github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1"
 )
 
 func (s *Service) GetSession(ctx context.Context, req *connect.Request[pb.GetSessionRequest]) (*connect.Response[pb.GetSessionResponse], error) {
+	if req.Msg.GetRefresh() {
+		if err := s.Session.RefreshPull(ctx); err != nil {
+			return nil, connect.NewError(connect.CodeUnavailable, errors.New("Could not refresh the GitHub pull request. Try again."))
+		}
+	}
 	out := new(pb.GetSessionResponse)
 	if err := invoke(ctx, s, "GetSession", req.Msg, out); err != nil {
 		return nil, err
