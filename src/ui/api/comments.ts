@@ -9,63 +9,37 @@ import { parseGitHubHeadSha } from "./document";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { connectHttpStatus, previewClient } from "./connect";
 
-export type CommentReplyResponse = {
-  author: CommentAuthorResponse;
-  body: string;
-  createdAt: string;
-  id: number;
-  reviewRequested?: boolean;
-  updatedAt: string;
+import type {
+  Comment as CommentMessage,
+  CommentAuthor,
+  CommentReply as ReplyMessage,
+  CommentsDocument as CommentsMessage,
+} from "../gen/sadoku/preview/v1/preview_pb";
+
+const commentId = (id: bigint): number => {
+  const value = Number(id);
+  if (!Number.isSafeInteger(value) || value < 1)
+    throw new Error("Invalid comment ID.");
+  return value;
 };
 
-export type CommentResponse = {
-  author: CommentAuthorResponse;
-  body: string;
-  createdAt: string;
-  endLine: number;
-  id: number;
-  originalEndLine: number;
-  originalStartLine: number;
-  replies?: CommentReplyResponse[];
-  resolved: boolean;
-  resolvedAt?: string;
-  resolvedBy?: CommentAuthorResponse;
-  currentSourceText?: string;
-  sourceDeleted?: boolean;
-  sourceHash?: string;
-  sourceText?: string;
-  stale: boolean;
-  startLine: number;
-  updatedAt: string;
+const commentAuthor = (author?: CommentAuthor): Comment["author"] => {
+  if (author?.type !== "human" && author?.type !== "bot") {
+    throw new Error("Invalid comment author.");
+  }
+  return { type: author.type };
 };
 
-type CommentAuthorResponse = {
-  type: Comment["author"]["type"];
-};
-
-export type CommentsDocumentResponse = {
-  githubHeadSha?: string;
-  comments: CommentResponse[];
-  filePath: string;
-};
-
-const toCommentReply = (response: CommentReplyResponse): CommentReply => ({
-  author: { type: response.author.type },
+const toCommentReply = (response: ReplyMessage): CommentReply => ({
+  author: commentAuthor(response.author),
   body: response.body,
   createdAt: response.createdAt,
-  id: Number(response.id),
+  id: commentId(response.id),
   ...(response.reviewRequested === true ? { reviewRequested: true } : {}),
   updatedAt: response.updatedAt,
 });
 
-const toCurrentSource = (response: CommentResponse): CommentSource => {
-  if (
-    (response.currentSourceText !== undefined &&
-      typeof response.currentSourceText !== "string") ||
-    (response.sourceDeleted !== undefined &&
-      typeof response.sourceDeleted !== "boolean")
-  )
-    throw new Error("Invalid comment source response.");
+const toCurrentSource = (response: CommentMessage): CommentSource => {
   if (response.sourceDeleted === true) return { state: "deleted" };
   if (response.stale || response.currentSourceText === undefined) {
     return { state: "unavailable" };
@@ -73,17 +47,17 @@ const toCurrentSource = (response: CommentResponse): CommentSource => {
   return { state: "available", text: response.currentSourceText };
 };
 
-export const toComment = (response: CommentResponse): Comment => {
+export const toComment = (response: CommentMessage): Comment => {
   const common = {
     currentSource: toCurrentSource(response),
-    author: { type: response.author.type },
+    author: commentAuthor(response.author),
     body: response.body,
     createdAt: response.createdAt,
     endLine: response.endLine,
-    id: Number(response.id),
+    id: commentId(response.id),
     originalEndLine: response.originalEndLine,
     originalStartLine: response.originalStartLine,
-    replies: (response.replies ?? []).map(toCommentReply),
+    replies: response.replies.map(toCommentReply),
     sourceHash: response.sourceHash,
     sourceText: response.sourceText,
     startLine: response.startLine,
@@ -94,7 +68,7 @@ export const toComment = (response: CommentResponse): Comment => {
     return {
       ...common,
       resolvedAt: response.resolvedAt,
-      resolvedBy: response.resolvedBy,
+      resolvedBy: response.resolvedBy && commentAuthor(response.resolvedBy),
       state: "resolved",
     };
   }
@@ -102,7 +76,7 @@ export const toComment = (response: CommentResponse): Comment => {
 };
 
 export const toCommentsDocument = (
-  response: CommentsDocumentResponse,
+  response: CommentsMessage,
 ): CommentsDocument => ({
   ...(response.githubHeadSha === undefined
     ? {}
@@ -211,10 +185,10 @@ export const loadComments = async (
   documentId: number,
 ): Promise<CommentsDocument> => {
   return toCommentsDocument(
-    (await commentRequest(
+    await commentRequest(
       previewClient.listComments({ documentId: BigInt(documentId) }),
       "load comments",
-    )) as unknown as CommentsDocumentResponse,
+    ),
   );
 };
 
@@ -226,7 +200,7 @@ export const createComment = async (
   expectedRevisionId?: bigint,
 ): Promise<Comment> => {
   return toComment(
-    (await commentRequest(
+    await commentRequest(
       previewClient.createComment({
         expectedRevisionId,
         documentId: BigInt(documentId),
@@ -235,7 +209,7 @@ export const createComment = async (
         body,
       }),
       "create comment",
-    )) as unknown as CommentResponse,
+    ),
   );
 };
 
@@ -245,14 +219,14 @@ export const createReply = async (
   documentId: number,
 ): Promise<Comment> => {
   return toComment(
-    (await commentRequest(
+    await commentRequest(
       previewClient.createReply({
         documentId: BigInt(documentId),
         commentId: BigInt(commentId),
         body,
       }),
       "create reply",
-    )) as unknown as CommentResponse,
+    ),
   );
 };
 
@@ -263,7 +237,7 @@ export const updateReply = async (
   documentId: number,
 ): Promise<Comment> => {
   return toComment(
-    (await commentRequest(
+    await commentRequest(
       previewClient.updateReply({
         documentId: BigInt(documentId),
         commentId: BigInt(commentId),
@@ -271,7 +245,7 @@ export const updateReply = async (
         body,
       }),
       "update reply",
-    )) as unknown as CommentResponse,
+    ),
   );
 };
 
@@ -296,14 +270,14 @@ export const updateComment = async (
   documentId: number,
 ): Promise<Comment> => {
   return toComment(
-    (await commentRequest(
+    await commentRequest(
       previewClient.updateComment({
         documentId: BigInt(documentId),
         commentId: BigInt(id),
         body,
       }),
       "update comment",
-    )) as unknown as CommentResponse,
+    ),
   );
 };
 
@@ -312,14 +286,14 @@ export const resolveComment = async (
   documentId: number,
 ): Promise<Comment> => {
   return toComment(
-    (await commentRequest(
+    await commentRequest(
       previewClient.setCommentResolution({
         documentId: BigInt(documentId),
         commentId: BigInt(id),
         resolved: true,
       }),
       "resolve comment",
-    )) as unknown as CommentResponse,
+    ),
   );
 };
 
@@ -328,14 +302,14 @@ export const reopenComment = async (
   documentId: number,
 ): Promise<Comment> => {
   return toComment(
-    (await commentRequest(
+    await commentRequest(
       previewClient.setCommentResolution({
         documentId: BigInt(documentId),
         commentId: BigInt(id),
         resolved: false,
       }),
       "reopen comment",
-    )) as unknown as CommentResponse,
+    ),
   );
 };
 
