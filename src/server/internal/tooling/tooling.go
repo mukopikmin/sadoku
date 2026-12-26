@@ -102,6 +102,10 @@ func build(version, output string, t *target) error {
 		return fmt.Errorf("CGO cross-compilation for %s/%s requires a target C compiler; set CC or build on the target platform", osName, arch)
 	}
 	linkFlags := "-s -w -X github.com/mukopikmin/sadoku/internal/server/cli.Version=" + version
+	// Zig's macOS cross-linker lacks the Apple framework and libresolv stubs.
+	if runtime.GOOS == "linux" && osName == "darwin" {
+		linkFlags += " -linkmode=internal"
+	}
 	if osName == "linux" {
 		linkFlags += " -extldflags=-static"
 	}
