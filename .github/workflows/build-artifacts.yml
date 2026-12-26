@@ -1,4 +1,4 @@
-name: Build native artifacts
+name: Build release artifacts
 
 on:
   workflow_call:
@@ -25,22 +25,17 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-22.04
-            target: linux-x64
-          - os: windows-latest
-            target: windows-x64
-          - os: macos-latest
-            target: darwin-arm64
+        target: [linux-x64, windows-x64, darwin-arm64]
     defaults:
       run:
         shell: bash
     env:
       CGO_ENABLED: "1"
+      TARGET: ${{ matrix.target }}
 
     steps:
       - name: Checkout tested commit
@@ -49,34 +44,20 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      - name: Install GNU Make
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: choco install make --version=4.4.1 --yes --no-progress
-
-      - name: Select C compiler
-        run: |
-          if [[ "${RUNNER_OS}" == Windows ]]; then
-            compiler="$(cygpath -m "$(command -v gcc)")"
-            echo "$(dirname "${compiler}")" >> "${GITHUB_PATH}"
-            echo "CC=${compiler}" >> "${GITHUB_ENV}"
-            "${compiler}" --version
-          elif [[ "${RUNNER_OS}" == macOS ]]; then
-            echo 'CC=clang' >> "${GITHUB_ENV}"
-          else
-            echo 'CC=gcc' >> "${GITHUB_ENV}"
-          fi
-
       - name: Setup Go
+        id: go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: src/server/go.mod
-          # Native release builds must not share a snapshot with Vet or generators.
-          cache-dependency-path: |
-            src/server/go.sum
-            Makefile
-            src/*/tasks.mk
-            .github/workflows/build-artifacts.yml
+          cache: false
+
+      - name: Cache Go modules and builds by target
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go.outputs.GOMODCACHE }}
+            ${{ steps.go.outputs.GOCACHE }}
+          key: release-${{ matrix.target }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('src/server/go.sum', 'Makefile', 'src/*/tasks.mk', 'scripts/zig_cc.sh', '.github/workflows/build-artifacts.yml') }}
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -91,37 +72,47 @@ jobs:
       - name: Install dependencies
         run: make deps
 
+      - name: Install Zig for cross-compilation
+        if: matrix.target != 'linux-x64'
+        run: |
+          cat > "$RUNNER_TEMP/zig.txt" <<'REQ'
+          ziglang==0.15.2 --hash=sha256:806316453d1ede7174ed3fefb8e5348154629089c3bb5fe812dfd0e172fac130
+          REQ
+          python3 -m pip install --target "$RUNNER_TEMP/toolchain" --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/zig.txt"
+          echo "$RUNNER_TEMP/toolchain/ziglang" >> "$GITHUB_PATH"
+          echo "CC=$GITHUB_WORKSPACE/scripts/zig_cc.sh" >> "$GITHUB_ENV"
+
       - name: Build platform archive
         env:
           VERSION: ${{ inputs.version }}
           BINARY_VERSION: ${{ inputs.binary-version || inputs.version }}
-          TARGET: ${{ matrix.target }}
-        run:
-          make dist VERSION="${VERSION}" BINARY_VERSION="${BINARY_VERSION}"
-          TARGET="${TARGET}"
+        run: make dist VERSION="$VERSION" BINARY_VERSION="$BINARY_VERSION" TARGET="$TARGET"
 
-      - name: Extract Windows archive for smoke test
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $archive = @(Get-ChildItem -Path 'dist/*.zip' -File)
-          if ($archive.Count -ne 1) {
-            throw 'Expected exactly one Windows ZIP archive in dist.'
-          }
-          $packageDir = Join-Path $env:RUNNER_TEMP 'sadoku-package'
-          Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath $packageDir
-
-      - name: Smoke test packaged SQLite
+      - name: Verify packaged binary
         run: |
           set -euo pipefail
-          package_dir="${RUNNER_TEMP}/sadoku-package"
-          if [[ "${RUNNER_OS}" == Windows ]]; then
-            binary="$(find "${package_dir}" -name sadoku.exe -type f)"
+          package_dir="$RUNNER_TEMP/sadoku-package"
+          mkdir "$package_dir"
+          if [[ "$TARGET" == windows-x64 ]]; then
+            unzip -j dist/*.zip '*/sadoku.exe' -d "$package_dir"
+            binary="$package_dir/sadoku.exe"
           else
-            mkdir "${package_dir}"
-            tar -xzf dist/*.tar.gz -C "${package_dir}"
-            binary="$(find "${package_dir}" -name sadoku -type f)"
+            tar -xzf dist/*.tar.gz --strip-components=1 -C "$package_dir"
+            binary="$package_dir/sadoku"
           fi
+          go version -m "$binary" | tee "$RUNNER_TEMP/build-info"
+          arch="${TARGET#*-}"
+          grep -F "GOOS=${TARGET%-*}" "$RUNNER_TEMP/build-info"
+          grep -F "GOARCH=${arch/x64/amd64}" "$RUNNER_TEMP/build-info"
+          grep -F 'CGO_ENABLED=1' "$RUNNER_TEMP/build-info"
+          grep -F 'github.com/mattn/go-sqlite3' "$RUNNER_TEMP/build-info"
+
+      - name: Smoke test packaged SQLite
+        if: matrix.target == 'linux-x64'
+        run: |
+          set -euo pipefail
+          package_dir="$RUNNER_TEMP/sadoku-package"
+          binary="$package_dir/sadoku"
           export SADOKU_COMMENTS_DIR="${package_dir}/comments"
           file="${package_dir}/smoke.md"
           printf '# Release smoke test\n' > "${file}"

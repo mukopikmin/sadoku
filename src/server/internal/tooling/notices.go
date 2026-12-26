@@ -75,8 +75,9 @@ func npmNotices(lockPath, modules string) ([]notice, error) {
 	}
 	return notices, nil
 }
-func goNotices() ([]notice, error) {
-	modules, err := required(execute("go", "-C", "src/server", "list", "-deps", "-f", "{{with .Module}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}", "./cmd/sadoku"), "List Go dependencies")
+func goNotices(t target) ([]notice, error) {
+	cmd := t.goCommand("list", "-deps", "-f", "{{with .Module}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}")
+	modules, err := required(capture(cmd), "List Go dependencies")
 	if err != nil {
 		return nil, err
 	}
@@ -145,8 +146,8 @@ func renderNotices(notices []notice) string {
 	}
 	return out.String()
 }
-func generateNotices(output string) error {
-	goDeps, err := goNotices()
+func generateNotices(output string, t target) error {
+	goDeps, err := goNotices(t)
 	if err != nil {
 		return err
 	}
