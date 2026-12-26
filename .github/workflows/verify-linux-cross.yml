@@ -1,4 +1,4 @@
-name: Verify Linux cross-builds
+name: Verify Linux CI and release builds
 
 on:
   push:
@@ -7,117 +7,21 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  build:
-    name: Build ${{ matrix.target }} on Linux
-    runs-on: ubuntu-22.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [linux-x64, windows-x64, darwin-arm64]
-    env:
-      TARGET: ${{ matrix.target }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: src/server/go.mod
-          cache: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: src/proto/package.json
-          check-latest: true
-      - run: make deps
-      - name: Select Zig for cross-compilation and GCC for host tools
-        if: matrix.target != 'linux-x64'
-        run: |
-          cat > "$RUNNER_TEMP/zig.txt" <<'REQ'
-          ziglang==0.15.2 --hash=sha256:806316453d1ede7174ed3fefb8e5348154629089c3bb5fe812dfd0e172fac130
-          REQ
-          python3 -m pip install --target "$RUNNER_TEMP/toolchain" --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/zig.txt"
-          echo "$RUNNER_TEMP/toolchain/ziglang" >> "$GITHUB_PATH"
-          cat > "$RUNNER_TEMP/target-cc" <<'SCRIPT'
-          #!/bin/sh
-          case "$GOOS" in
-            darwin)  exec zig cc -target aarch64-macos "$@" ;;
-            windows) exec zig cc -target x86_64-windows-gnu "$@" ;;
-            *)       exec gcc "$@" ;;
-          esac
-          SCRIPT
-          chmod +x "$RUNNER_TEMP/target-cc"
-          echo "CC=$RUNNER_TEMP/target-cc" >> "$GITHUB_ENV"
-      - name: Create and verify the archive
-        run: |
-          make dist TARGET="$TARGET" VERSION=nightly BINARY_VERSION="0.0.0-cross-${GITHUB_SHA:0:8}"
-          cd dist
-          sha256sum -c checksums.txt
-          if [[ "$TARGET" == windows-x64 ]]; then
-            unzip -p ./*.zip '*/sadoku.exe' > "$RUNNER_TEMP/binary"
-          else
-            tar -xOzf ./*.tar.gz "sadoku-nightly-$TARGET/sadoku" > "$RUNNER_TEMP/binary"
-          fi
-          file "$RUNNER_TEMP/binary"
-          go version -m "$RUNNER_TEMP/binary" | tee "$RUNNER_TEMP/build-info"
-          grep -F 'CGO_ENABLED=1' "$RUNNER_TEMP/build-info"
-          grep -F 'github.com/mattn/go-sqlite3' "$RUNNER_TEMP/build-info"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cross-${{ matrix.target }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 2
+  test:
+    uses: ./.github/workflows/test.yml
 
-  smoke:
-    name: Run ${{ matrix.target }} on ${{ matrix.os }}
-    needs: build
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: linux-x64
-            os: ubuntu-22.04
-          - target: windows-x64
-            os: windows-latest
-          - target: darwin-arm64
-            os: macos-latest
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: cross-${{ matrix.target }}
-          path: dist
-      - name: Extract Windows ZIP
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Expand-Archive -Path 'dist/*.zip' -DestinationPath package
-      - name: Check version and exercise SQLite
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            binary="package/sadoku-nightly-$TARGET/sadoku.exe"
-          else
-            mkdir package
-            tar -xzf dist/*.tar.gz -C package
-            binary="package/sadoku-nightly-$TARGET/sadoku"
-          fi
-          if [[ "$RUNNER_OS" == macOS ]]; then
-            test "$(uname -m)" = arm64
-            codesign --verify --verbose "$binary"
-          fi
-          "$binary" --version | tee version.txt
-          grep -F "0.0.0-cross-${GITHUB_SHA:0:8}" version.txt
-          export SADOKU_COMMENTS_DIR="$GITHUB_WORKSPACE/comments"
-          printf '# Cross-build test\n' > smoke.md
-          "$binary" document add "$GITHUB_WORKSPACE/smoke.md"
-          "$binary" comment add --source "$GITHUB_WORKSPACE/smoke.md" --start-line 1 --body 'Packaged SQLite works'
-          "$binary" comment list --source "$GITHUB_WORKSPACE/smoke.md" > comments.json
-          node -e 'const { comments } = require("./comments.json"); if (comments.length !== 1 || comments[0].body !== "Packaged SQLite works") process.exit(1)'
+  nightly:
+    uses: ./.github/workflows/build-artifacts.yml
+    with:
+      ref: ${{ github.sha }}
+      version: nightly
+      binary-version: nightly-20261226-aed11873
+      artifact-name: verify-nightly-${{ github.run_attempt }}
+
+  stable:
+    uses: ./.github/workflows/build-artifacts.yml
+    with:
+      ref: ${{ github.sha }}
+      version: 0.0.0-ci
+      artifact-name: verify-stable-${{ github.run_attempt }}
