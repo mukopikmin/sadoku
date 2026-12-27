@@ -9,15 +9,47 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { TriangleAlert } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
+import { useCommentActions } from "../hooks/useComments";
 import { formatCommentLineLabel, type StaleComment } from "../models/comment";
 import { CommentItem } from "./comments/CommentItem";
 import { Tooltip } from "./ui/tooltip";
 
-export const StaleCommentsDialog = ({
+const StaleCommentList = ({
   comments,
+  documentId,
+  menuContainer,
 }: {
   comments: StaleComment[];
+  documentId: number;
+  menuContainer: RefObject<HTMLDivElement | null>;
+}) => {
+  const actions = useCommentActions(documentId);
+  return (
+    <Stack as="ul" role="list" gap="3" listStyleType="none">
+      {comments.map((comment) => (
+        <Box as="li" key={comment.id} minW="0">
+          <CommentItem
+            actions={actions}
+            comment={comment}
+            lineLabel={formatCommentLineLabel(comment)}
+            menuContainer={menuContainer}
+            showSource
+            showState
+            variant="card"
+          />
+        </Box>
+      ))}
+    </Stack>
+  );
+};
+
+export const StaleCommentsDialog = ({
+  comments,
+  documentId,
+}: {
+  comments: StaleComment[];
+  documentId: number;
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
   return (
@@ -65,19 +97,11 @@ export const StaleCommentsDialog = ({
               {comments.length === 0 ? (
                 <Text color="fg.muted">No stale comments.</Text>
               ) : (
-                <Stack as="ul" role="list" gap="3" listStyleType="none">
-                  {comments.map((comment) => (
-                    <Box as="li" key={comment.id} minW="0">
-                      <CommentItem
-                        comment={comment}
-                        lineLabel={formatCommentLineLabel(comment)}
-                        showSource
-                        showState
-                        variant="card"
-                      />
-                    </Box>
-                  ))}
-                </Stack>
+                <StaleCommentList
+                  comments={comments}
+                  documentId={documentId}
+                  menuContainer={contentRef}
+                />
               )}
             </Dialog.Body>
             <Dialog.CloseTrigger asChild>

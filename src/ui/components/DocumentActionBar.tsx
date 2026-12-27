@@ -29,6 +29,7 @@ import { Tooltip } from "./ui/tooltip";
 
 type DocumentActionBarProps = {
   commentNavigation?: CommentNavigation;
+  documentId: number;
   markdown: string;
   diff?: ReturnType<typeof useDocumentDiff>;
   memoryCount: number;
@@ -40,6 +41,7 @@ type DocumentActionBarProps = {
 
 export const DocumentActionBar = ({
   commentNavigation,
+  documentId,
   markdown,
   diff,
   memoryCount,
@@ -127,7 +129,10 @@ export const DocumentActionBar = ({
                 </Tooltip>
               </Group>
             )}
-            <StaleCommentsDialog comments={staleComments} />
+            <StaleCommentsDialog
+              comments={staleComments}
+              documentId={documentId}
+            />
             {diff && (
               <Tooltip
                 content={
