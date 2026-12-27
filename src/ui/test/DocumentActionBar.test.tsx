@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen } from "./testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DocumentActionBar } from "../components/DocumentActionBar";
+import { toaster } from "../components/ui/toaster";
 
 afterEach(() => {
   cleanup();
+  toaster.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -89,6 +91,38 @@ describe("DocumentActionBar", () => {
     expect(onOpenMemories).toHaveBeenCalledOnce();
     expect(onOpenRevisions).toHaveBeenCalledOnce();
   });
+});
+
+it("copies the current Markdown body and allows a retry after clipboard rejection", async () => {
+  const writeText = vi.fn(async () => {});
+  writeText.mockRejectedValueOnce(new Error("Clipboard unavailable"));
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  const bar = (markdown: string) => (
+    <DocumentActionBar
+      markdown={markdown}
+      memoryCount={0}
+      onOpenInstructions={() => {}}
+      onOpenMemories={() => {}}
+      onOpenRevisions={() => {}}
+    />
+  );
+  const { rerender } = render(bar(""));
+
+  const emptyCopyBody = screen.getByRole("button", { name: "Copy body" });
+  expect(emptyCopyBody).toHaveProperty("disabled", true);
+  fireEvent.click(emptyCopyBody);
+  expect(writeText).not.toHaveBeenCalled();
+
+  const markdown = "# Introduction\r\n\r\n**Body**\r\n<!-- hidden -->\r\n";
+  rerender(bar(markdown));
+  const copyBody = screen.getByRole("button", { name: "Copy body" });
+  fireEvent.click(copyBody);
+  expect(await screen.findByText("Could not copy body")).toBeTruthy();
+  expect(screen.queryByText("Body copied")).toBeNull();
+
+  fireEvent.click(copyBody);
+  expect(await screen.findByText("Body copied")).toBeTruthy();
+  expect(writeText.mock.calls).toEqual([[markdown], [markdown]]);
 });
 
 it("keeps a single table of contents and its open state when the bar updates", async () => {

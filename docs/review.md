@@ -26,6 +26,8 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   any width.
 - **Documents** and **Comments** show how many threads are resolved and how many
   remain for each document. The **Comments** tab shows the remaining count.
+- Use **Copy title** beside the document title. **Copy body** in the bottom
+  toolbar copies the full Markdown source.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. Remote documents are read-only.
 - Directory previews let you browse and create Markdown files. Use **Search
