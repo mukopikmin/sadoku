@@ -44,6 +44,7 @@ it("updates view controls without rendering the title or table of contents again
         }
       />
       <DocumentActionBar
+        staleComments={[]}
         markdown={markdown}
         memoryCount={0}
         onOpenInstructions={() => {}}

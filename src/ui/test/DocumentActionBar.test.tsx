@@ -1,6 +1,17 @@
-import { act, cleanup, fireEvent, render, screen } from "./testUtils";
+import {
+  act,
+  cleanup,
+  createComment,
+  createCommentReply,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "./testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DocumentActionBar } from "../components/DocumentActionBar";
+import type { StaleComment } from "../models/comment";
 
 afterEach(() => {
   cleanup();
@@ -31,6 +42,7 @@ describe("DocumentActionBar", () => {
     );
     const { unmount } = render(
       <DocumentActionBar
+        staleComments={[]}
         markdown="# Introduction"
         memoryCount={0}
         onOpenInstructions={() => {}}
@@ -60,6 +72,7 @@ describe("DocumentActionBar", () => {
     const onOpenRevisions = vi.fn();
     render(
       <DocumentActionBar
+        staleComments={[]}
         markdown="# Introduction"
         memoryCount={12}
         onOpenInstructions={onOpenInstructions}
@@ -94,6 +107,7 @@ describe("DocumentActionBar", () => {
 it("keeps a single table of contents and its open state when the bar updates", async () => {
   const bar = (count: number) => (
     <DocumentActionBar
+      staleComments={[]}
       markdown="# Introduction"
       memoryCount={count}
       onOpenInstructions={() => {}}
@@ -115,4 +129,48 @@ it("keeps a single table of contents and its open state when the bar updates", a
     contents,
   );
   expect(screen.getByRole("treeitem", { name: "Introduction" })).not.toBeNull();
+});
+
+it("keeps the stale comments dialog open through refresh and restores focus on Escape", async () => {
+  const bar = (staleComments: StaleComment[]) => (
+    <DocumentActionBar
+      markdown="# Introduction"
+      memoryCount={0}
+      onOpenInstructions={() => {}}
+      onOpenMemories={() => {}}
+      onOpenRevisions={() => {}}
+      staleComments={staleComments}
+    />
+  );
+  const { rerender } = render(
+    bar([
+      {
+        ...createComment({
+          body: "[Review details](https://example.com/)",
+          replies: [createCommentReply({ body: "Still relevant." })],
+        }),
+        state: "stale",
+      },
+    ]),
+  );
+  const trigger = screen.getByRole("button", { name: "Stale comments (1)" });
+  fireEvent.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Stale comments" });
+  await waitFor(() => expect(document.activeElement).toBe(dialog));
+  expect(
+    within(dialog).getByRole("link", { name: "Review details" }),
+  ).not.toBeNull();
+  expect(within(dialog).getByText("Still relevant.")).not.toBeNull();
+
+  rerender(bar([]));
+  expect(within(dialog).getByText("No stale comments.")).not.toBeNull();
+  expect(within(dialog).queryByRole("list")).toBeNull();
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Stale comments" })).toBeNull(),
+  );
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+  expect(screen.getByRole("button", { name: "Stale comments (0)" })).toBe(
+    trigger,
+  );
 });

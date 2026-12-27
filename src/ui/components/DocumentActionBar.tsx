@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import type { useDocumentDiff } from "../hooks/useDocumentDiff";
 import type { CommentNavigation } from "../hooks/useCommentNavigation";
+import type { StaleComment } from "../models/comment";
+import { StaleCommentsDialog } from "./StaleCommentsDialog";
 import { Tooltip } from "./ui/tooltip";
 
 type DocumentActionBarProps = {
@@ -33,6 +35,7 @@ type DocumentActionBarProps = {
   onOpenInstructions: () => void;
   onOpenMemories: () => void;
   onOpenRevisions: () => void;
+  staleComments: StaleComment[];
 };
 
 export const DocumentActionBar = ({
@@ -43,6 +46,7 @@ export const DocumentActionBar = ({
   onOpenInstructions,
   onOpenMemories,
   onOpenRevisions,
+  staleComments,
 }: DocumentActionBarProps) => {
   const { ref, rect } = useElementRect();
   const contentRef = useCallback(
@@ -123,6 +127,7 @@ export const DocumentActionBar = ({
                 </Tooltip>
               </Group>
             )}
+            <StaleCommentsDialog comments={staleComments} />
             {diff && (
               <Tooltip
                 content={

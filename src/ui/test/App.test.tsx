@@ -1655,7 +1655,7 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Settings" })).not.toBeNull();
   });
 
-  it("opens the comments view with unresolved discussions and their source", async () => {
+  it("shows stale threads in the preview dialog and in the comments view", async () => {
     vi.stubGlobal("EventSource", TestEventSource);
     vi.stubGlobal(
       "fetch",
@@ -1717,8 +1717,8 @@ describe("App", () => {
                   createdAt: "2026-06-05T00:00:00.000Z",
                   id: 2,
                   endLine: 5,
-                  originalEndLine: 5,
-                  originalStartLine: 5,
+                  originalEndLine: 8,
+                  originalStartLine: 7,
                   startLine: 5,
                   resolved: false,
                   sourceHash: "stale",
@@ -1758,6 +1758,26 @@ describe("App", () => {
       expect(screen.getByText("Active comment.")).not.toBeNull(),
     );
     expect(screen.queryByText("Stale comment.")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stale comments (1)" }));
+    const staleDialog = await screen.findByRole("dialog", {
+      name: "Stale comments",
+    });
+    const staleThreads = within(staleDialog).getAllByRole("listitem");
+    expect(staleThreads).toHaveLength(1);
+    expect(within(staleThreads[0]).getByText("Stale comment.")).not.toBeNull();
+    expect(within(staleThreads[0]).getByText("Old body")).not.toBeNull();
+    expect(
+      within(staleThreads[0]).getByText("#2 · Originally lines 7-8"),
+    ).not.toBeNull();
+    fireEvent.click(
+      within(staleDialog).getByRole("button", { name: "Close stale comments" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Stale comments" }),
+      ).toBeNull(),
+    );
 
     const commentsButton = screen.getByRole("tab", {
       name: "Comments, 2 unresolved",
