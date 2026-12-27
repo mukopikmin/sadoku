@@ -115,6 +115,52 @@ const page = (
   />
 );
 
+describe("copying the document body", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    toaster.remove();
+  });
+
+  it("copies the current Markdown from above the preview and allows retrying", async () => {
+    const writeText = vi.fn(async () => {});
+    writeText.mockRejectedValueOnce(new Error("Clipboard unavailable"));
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const { rerender } = render(page(undefined, "preview", ""));
+
+    const emptyCopyBody = screen.getByRole("button", { name: "Copy body" });
+    expect(emptyCopyBody).toHaveProperty("disabled", true);
+    fireEvent.click(emptyCopyBody);
+    expect(writeText).not.toHaveBeenCalled();
+
+    const markdown = "# Introduction\r\n\r\n**Body**\r\n<!-- hidden -->\r\n";
+    rerender(page(undefined, "preview", markdown));
+    const copyBody = within(screen.getByRole("main")).getByRole("button", {
+      name: "Copy body",
+    });
+    expect(
+      copyBody.compareDocumentPosition(
+        screen.getByRole("heading", { name: "Introduction" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      within(
+        screen.getByRole("dialog", { name: "Document actions" }),
+      ).queryByRole("button", { name: "Copy body" }),
+    ).toBeNull();
+
+    fireEvent.click(copyBody);
+    expect(await screen.findByText("Could not copy body")).toBeTruthy();
+    expect(screen.queryByText("Body copied")).toBeNull();
+
+    fireEvent.click(copyBody);
+    expect(await screen.findByText("Body copied")).toBeTruthy();
+    expect(writeText.mock.calls).toEqual([[markdown], [markdown]]);
+
+    rerender(page(undefined, "comments", markdown));
+    expect(screen.queryByRole("button", { name: "Copy body" })).toBeNull();
+  });
+});
+
 describe("applying review suggestions", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import type { useDocumentDiff } from "../hooks/useDocumentDiff";
 import type { CommentNavigation } from "../hooks/useCommentNavigation";
-import { DocumentCopyButton } from "./DocumentCopyButton";
 import { Tooltip } from "./ui/tooltip";
 
 type DocumentActionBarProps = {
@@ -72,11 +71,6 @@ export const DocumentActionBar = ({
             translate="none"
           >
             <TableOfContents markdown={markdown} />
-            <DocumentCopyButton
-              field="body"
-              text={markdown}
-              variant="outline"
-            />
             {commentNavigation && commentNavigation.count > 0 && (
               <Group attached role="group" aria-label="Comment navigation">
                 <Tooltip content="Previous comment location">
