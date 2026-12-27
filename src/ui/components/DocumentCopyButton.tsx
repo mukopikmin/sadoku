@@ -7,11 +7,9 @@ import { Tooltip } from "./ui/tooltip";
 export const DocumentCopyButton = ({
   field,
   text,
-  variant,
 }: {
   field: "title" | "body";
   text: string;
-  variant: "ghost" | "outline";
 }) => {
   const label = `Copy ${field}`;
   const clipboard = useClipboard(text, {
@@ -37,7 +35,7 @@ export const DocumentCopyButton = ({
         onClick={() => void clipboard.copy()}
         size="sm"
         type="button"
-        variant={variant}
+        variant="ghost"
       >
         <Copy aria-hidden="true" />
       </IconButton>

@@ -44,7 +44,7 @@ export const DocumentTitle = memo(function DocumentTitle({
               <Pencil aria-hidden="true" />
             </IconButton>
           </Tooltip>
-          <DocumentCopyButton field="title" text={title} variant="ghost" />
+          <DocumentCopyButton field="title" text={title} />
         </Flex>
       ) : (
         <Button

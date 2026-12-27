@@ -164,11 +164,7 @@ export const DocumentPreviewPage = ({
                 {changes.previous.size} lines
               </Text>
             )}
-            <DocumentCopyButton
-              field="body"
-              text={document.markdown}
-              variant="outline"
-            />
+            <DocumentCopyButton field="body" text={document.markdown} />
           </Flex>
           <Box className="document-preview-content" ref={previewRef}>
             <LocalDocumentImageContext.Provider value={localDocumentId}>
