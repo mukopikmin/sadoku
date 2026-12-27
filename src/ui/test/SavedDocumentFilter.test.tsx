@@ -102,13 +102,26 @@ it("retries a save, reapplies it after remounting, and replaces the single saved
   );
   expect(search()).toHaveProperty("value", " ./api ");
   await clickReadyButton("Save filter");
-  await screen.findByRole("button", { name: "Replace saved filter" });
+  await screen.findByRole("button", { name: "Apply saved filter" });
   expect(writes).toHaveBeenLastCalledWith({ query: "./api", tagIds: [17n] });
 
   cleanup();
   render(view);
   const tree = () => within(screen.getByRole("tree", { name: "Documents" }));
   expect(tree().getByRole("treeitem", { name: "two.md" })).toBeTruthy();
+  expect(
+    screen.queryByRole("menuitem", { name: "Replace saved filter" }),
+  ).toBeNull();
+  const actionsButton = await screen.findByRole("button", {
+    name: "Saved filter actions",
+  });
+  actionsButton.focus();
+  fireEvent.keyDown(actionsButton, { key: "ArrowDown" });
+  expect(
+    await screen.findByRole("menuitem", { name: "Replace saved filter" }),
+  ).toHaveProperty("ariaDisabled", "true");
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   await clickReadyButton("Apply saved filter");
   expect(search()).toHaveProperty("value", "./api");
   expect(tree().getByRole("treeitem", { name: "one.md Review" })).toBeTruthy();
@@ -118,7 +131,10 @@ it("retries a save, reapplies it after remounting, and replaces the single saved
   ).toBeNull();
 
   fireEvent.change(search(), { target: { value: "guide" } });
-  await clickReadyButton("Replace saved filter");
+  await clickReadyButton("Saved filter actions");
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Replace saved filter" }),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
   expect(tree().getByRole("treeitem", { name: "two.md" })).toBeTruthy();
   await clickReadyButton("Apply saved filter");
@@ -128,7 +144,10 @@ it("retries a save, reapplies it after remounting, and replaces the single saved
   ).toBeTruthy();
   expect(tree().queryByRole("treeitem", { name: "one.md Review" })).toBeNull();
 
-  await clickReadyButton("Delete saved filter");
+  await clickReadyButton("Saved filter actions");
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Delete saved filter" }),
+  );
   const confirmation = await screen.findByRole("alertdialog", {
     name: "Delete saved filter",
   });

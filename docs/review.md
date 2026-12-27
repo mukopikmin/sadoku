@@ -32,10 +32,10 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   documents** to filter by a title or a path relative to the preview root.
   Search works alongside tag filters. Use **Save filter** to store the current
   search and tags. **Apply saved filter** reuses that condition in document lists
-  using the same Sadoku database. **Replace saved filter** overwrites it with the
-  current search and tags. **Reset filters** clears the active search and tags.
-  Use **Reload document list**
-  next to **Documents** to detect files added, removed, or restored on disk.
+  using the same Sadoku database. Open the menu next to **Apply saved filter**
+  to replace or delete the saved condition. **Reset filters** clears the active
+  search and tags. Use **Reload document list** next to **Documents** to detect
+  files added, removed, or restored on disk.
   Discovery limits can be changed in **Settings → Directory discovery**.
 
 ## Markdown review features

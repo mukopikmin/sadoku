@@ -1,4 +1,14 @@
-import { Button, HStack, Text } from "@chakra-ui/react";
+import {
+  Button,
+  Group,
+  HStack,
+  IconButton,
+  Menu,
+  Portal,
+  Spinner,
+  Text,
+} from "@chakra-ui/react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useDocumentFilterMutations } from "../hooks/useDocumentFilter";
 import type {
@@ -28,50 +38,85 @@ export const SavedDocumentFilter = ({
   const { save, remove } = useDocumentFilterMutations();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const hasCriteria = criteria.query !== "" || criteria.tagIds.length > 0;
-  const busy = loading || save.isPending || remove.isPending;
+  const actionsDisabled =
+    loading || save.isPending || remove.isPending || Boolean(loadError);
   const canApply =
     savedFilter && (savedFilter.query !== "" || savedFilter.tags.length > 0);
+  const saveCurrentFilter = () => {
+    if (actionsDisabled || !hasCriteria) return;
+    save.mutate(criteria, {
+      onSuccess: () =>
+        toaster.create({ title: "Filter saved", type: "success" }),
+    });
+  };
   return (
     <>
       {(hasCriteria || savedFilter || loadError) && (
         <HStack align="center" gap="2" wrap="wrap">
-          {hasCriteria && (
+          {hasCriteria && !savedFilter && (
             <Button
-              disabled={busy || Boolean(loadError)}
+              disabled={actionsDisabled}
               loading={save.isPending}
               size="sm"
               variant="outline"
-              onClick={() =>
-                save.mutate(criteria, {
-                  onSuccess: () =>
-                    toaster.create({ title: "Filter saved", type: "success" }),
-                })
-              }
+              onClick={saveCurrentFilter}
             >
-              {savedFilter ? "Replace saved filter" : "Save filter"}
+              Save filter
             </Button>
           )}
           {savedFilter && (
             <>
-              <Button
-                disabled={busy || Boolean(loadError) || !canApply}
-                size="sm"
-                variant="outline"
-                onClick={() => onApply(savedFilter)}
-              >
-                Apply saved filter
-              </Button>
-              <Button
-                disabled={busy || Boolean(loadError)}
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  save.reset();
-                  setConfirmDelete(true);
-                }}
-              >
-                Delete saved filter
-              </Button>
+              <Menu.Root positioning={{ placement: "bottom-end" }}>
+                <Group attached>
+                  <Button
+                    disabled={actionsDisabled || !canApply}
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onApply(savedFilter)}
+                  >
+                    Apply saved filter
+                  </Button>
+                  <Menu.Trigger asChild>
+                    <IconButton
+                      aria-label="Saved filter actions"
+                      aria-busy={save.isPending}
+                      disabled={Boolean(loadError)}
+                      size="sm"
+                      variant="outline"
+                    >
+                      {save.isPending ? (
+                        <Spinner aria-hidden="true" size="xs" />
+                      ) : (
+                        <ChevronDown aria-hidden="true" />
+                      )}
+                    </IconButton>
+                  </Menu.Trigger>
+                </Group>
+                <Portal>
+                  <Menu.Positioner>
+                    <Menu.Content>
+                      <Menu.Item
+                        value="replace"
+                        disabled={actionsDisabled || !hasCriteria}
+                        onClick={saveCurrentFilter}
+                      >
+                        Replace saved filter
+                      </Menu.Item>
+                      <Menu.Item
+                        value="delete"
+                        disabled={actionsDisabled}
+                        onClick={() => {
+                          if (actionsDisabled) return;
+                          save.reset();
+                          setConfirmDelete(true);
+                        }}
+                      >
+                        Delete saved filter
+                      </Menu.Item>
+                    </Menu.Content>
+                  </Menu.Positioner>
+                </Portal>
+              </Menu.Root>
               {!canApply && (
                 <Text color="fg.muted" fontSize="sm">
                   The saved filter has no remaining criteria.
