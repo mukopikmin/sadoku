@@ -17,6 +17,7 @@ import (
 
 type target struct{ ID, OS, Arch string }
 
+var hostTarget = target{OS: runtime.GOOS, Arch: runtime.GOARCH}
 var targets = []target{{"darwin-arm64", "darwin", "arm64"}, {"linux-x64", "linux", "amd64"}, {"windows-x64", "windows", "amd64"}}
 var binaryVersionPattern = regexp.MustCompile(`^[0-9A-Za-z.+-]+$`)
 
@@ -44,23 +45,23 @@ func Run(args []string) error {
 		if len(selected) > 1 {
 			return errors.New("build and install accept one target")
 		}
-		var t *target
+		t := hostTarget
 		if len(selected) == 1 {
 			v, err := findTarget(selected[0])
 			if err != nil {
 				return err
 			}
-			t = &v
+			t = v
 		}
 		if args[0] == "install" {
-			if t != nil {
+			if len(selected) != 0 {
 				return errors.New("install builds for the current host; omit --target")
 			}
 			return install(*version)
 		}
 		if *output == "" {
 			*output = "sadoku"
-			if t != nil && t.OS == "windows" || t == nil && runtime.GOOS == "windows" {
+			if t.OS == "windows" {
 				*output += ".exe"
 			}
 		}
@@ -71,7 +72,7 @@ func Run(args []string) error {
 		if *output == "" {
 			*output = "THIRD_PARTY_NOTICES.md"
 		}
-		return generateNotices(*output)
+		return generateNotices(*output, hostTarget)
 	default:
 		return fmt.Errorf("unknown command: %s", args[0])
 	}
@@ -89,30 +90,36 @@ func findTarget(id string) (target, error) {
 	}
 	return target{}, fmt.Errorf("unknown target: %s", id)
 }
-func build(version, output string, t *target) error {
+
+// Use the same build constraints to compile the binary and enumerate its licenses.
+func (t target) goCommand(subcommand string, flags ...string) *exec.Cmd {
+	args := []string{"-C", "src/server", subcommand, "-tags", "netgo,osusergo,sqlite_omit_load_extension"}
+	args = append(args, flags...)
+	cmd := exec.CommandContext(context.Background(), "go", append(args, "./cmd/sadoku")...)
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=1", "GOOS="+t.OS, "GOARCH="+t.Arch)
+	return cmd
+}
+
+func build(version, output string, t target) error {
 	if !binaryVersionPattern.MatchString(version) {
 		return fmt.Errorf("invalid binary version: %s", version)
 	}
-	// Explicitly select the host for installs, even when the caller has GOOS/GOARCH set.
-	osName, arch := runtime.GOOS, runtime.GOARCH
-	if t != nil {
-		osName, arch = t.OS, t.Arch
-	}
-	if (osName != runtime.GOOS || arch != runtime.GOARCH) && os.Getenv("CC") == "" {
-		return fmt.Errorf("CGO cross-compilation for %s/%s requires a target C compiler; set CC or build on the target platform", osName, arch)
+	if (t.OS != hostTarget.OS || t.Arch != hostTarget.Arch) && os.Getenv("CC") == "" {
+		return fmt.Errorf("CGO cross-compilation for %s/%s requires a target C compiler; set CC or build on the target platform", t.OS, t.Arch)
 	}
 	linkFlags := "-s -w -X github.com/mukopikmin/sadoku/internal/server/cli.Version=" + version
-	if osName == "linux" {
+	// Zig's macOS cross-linker lacks the Apple framework and libresolv stubs.
+	if runtime.GOOS == "linux" && t.OS == "darwin" {
+		linkFlags += " -linkmode=internal"
+	}
+	if t.OS == "linux" {
 		linkFlags += " -extldflags=-static"
 	}
-	// Keep Go's resolver/user lookup behavior and avoid dlopen dependencies in
-	// static Linux binaries. SQLite itself is bundled by the CGO driver.
 	absoluteOutput, err := filepath.Abs(output)
 	if err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(context.Background(), "go", "-C", "src/server", "build", "-trimpath", "-tags", "netgo,osusergo,sqlite_omit_load_extension", "-ldflags", linkFlags, "-o", absoluteOutput, "./cmd/sadoku")
-	cmd.Env = append(os.Environ(), "CGO_ENABLED=1", "GOOS="+osName, "GOARCH="+arch)
+	cmd := t.goCommand("build", "-trimpath", "-ldflags", linkFlags, "-o", absoluteOutput)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
@@ -126,7 +133,7 @@ func install(version string) error {
 		return err
 	}
 	dir := filepath.Join(home, ".local", "bin")
-	if err := installInto(dir, version, func(version, output string) error { return build(version, output, nil) }); err != nil {
+	if err := installInto(dir, version, func(version, output string) error { return build(version, output, hostTarget) }); err != nil {
 		return err
 	}
 	completion := execute(filepath.Join(dir, "sadoku"), "completion", "install")
@@ -189,8 +196,11 @@ type commandResult struct {
 }
 
 func execute(name string, args ...string) commandResult {
+	return capture(exec.CommandContext(context.Background(), name, args...))
+}
+
+func capture(cmd *exec.Cmd) commandResult {
 	var stdout, stderr bytes.Buffer
-	cmd := exec.CommandContext(context.Background(), name, args...)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err := cmd.Run()
