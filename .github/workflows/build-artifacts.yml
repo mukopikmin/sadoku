@@ -72,20 +72,20 @@ jobs:
       - name: Install dependencies
         run: make deps
 
-      - name: Install Zig for cross-compilation
+      - name: Setup Zig for cross-compilation
         if: matrix.target != 'linux-x64'
-        run: |
-          cat > "$RUNNER_TEMP/zig.txt" <<'REQ'
-          ziglang==0.15.2 --hash=sha256:806316453d1ede7174ed3fefb8e5348154629089c3bb5fe812dfd0e172fac130
-          REQ
-          python3 -m pip install --target "$RUNNER_TEMP/toolchain" --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/zig.txt"
-          echo "$RUNNER_TEMP/toolchain/ziglang" >> "$GITHUB_PATH"
-          echo "CC=$GITHUB_WORKSPACE/scripts/zig_cc.sh" >> "$GITHUB_ENV"
+        uses: mukopikmin/setup-zig-cross-compilation@95313bf1a32a51bc017313118e1dde25a5708981 # v0.2.0
+        with:
+          language: c
+          target: ${{ matrix.target }}
+          zig-version: '0.15.2'
+          set-env: 'false'
 
       - name: Build platform archive
         env:
           VERSION: ${{ inputs.version }}
           BINARY_VERSION: ${{ inputs.binary-version || inputs.version }}
+          CC: ${{ matrix.target == 'linux-x64' && 'gcc' || format('{0}/scripts/zig_cc.sh', github.workspace) }}
         run: make dist VERSION="$VERSION" BINARY_VERSION="$BINARY_VERSION" TARGET="$TARGET"
 
       - name: Verify packaged binary
