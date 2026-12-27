@@ -1765,11 +1765,11 @@ describe("App", () => {
     });
     const staleThreads = within(staleDialog).getAllByRole("listitem");
     expect(staleThreads).toHaveLength(1);
-    expect(within(staleThreads[0]).getByText("Stale comment.")).not.toBeNull();
-    expect(within(staleThreads[0]).getByText("Old body")).not.toBeNull();
-    expect(
-      within(staleThreads[0]).getByText("#2 · Originally lines 7-8"),
-    ).not.toBeNull();
+    const staleCard = within(within(staleThreads[0]).getByRole("article"));
+    expect(staleCard.getByText("Stale comment.")).not.toBeNull();
+    expect(staleCard.getByText("Old body")).not.toBeNull();
+    expect(staleCard.getByText("Originally lines 7-8")).not.toBeNull();
+    expect(staleCard.getByText("Stale")).not.toBeNull();
     fireEvent.click(
       within(staleDialog).getByRole("button", { name: "Close stale comments" }),
     );

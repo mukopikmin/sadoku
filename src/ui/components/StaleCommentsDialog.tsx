@@ -2,10 +2,8 @@ import {
   Badge,
   Box,
   Button,
-  Card,
   CloseButton,
   Dialog,
-  Flex,
   Portal,
   Stack,
   Text,
@@ -13,8 +11,7 @@ import {
 import { TriangleAlert } from "lucide-react";
 import { useRef } from "react";
 import { formatCommentLineLabel, type StaleComment } from "../models/comment";
-import { CommentMarkdown } from "./comments/CommentMarkdown";
-import { CommentSourcePreview } from "./comments/CommentSourcePreview";
+import { CommentItem } from "./comments/CommentItem";
 import { Tooltip } from "./ui/tooltip";
 
 export const StaleCommentsDialog = ({
@@ -70,52 +67,15 @@ export const StaleCommentsDialog = ({
               ) : (
                 <Stack as="ul" role="list" gap="3" listStyleType="none">
                   {comments.map((comment) => (
-                    <Card.Root
-                      as="li"
-                      key={comment.id}
-                      size="sm"
-                      overflowWrap="anywhere"
-                    >
-                      <Card.Body gap="3">
-                        <Flex align="center" gap="2" wrap="wrap">
-                          <Text color="fg.muted" fontSize="sm">
-                            #{comment.id} · {formatCommentLineLabel(comment)}
-                          </Text>
-                          {comment.author.type === "bot" && (
-                            <Badge colorPalette="purple" variant="subtle">
-                              Bot
-                            </Badge>
-                          )}
-                        </Flex>
-                        <CommentSourcePreview comment={comment} />
-                        <CommentMarkdown sourceText={comment.sourceText}>
-                          {comment.body}
-                        </CommentMarkdown>
-                        {comment.replies?.map((reply) => (
-                          <Stack
-                            key={reply.id}
-                            as="article"
-                            aria-label="Reply"
-                            borderStartWidth="2px"
-                            ps="3"
-                            gap="1"
-                          >
-                            {reply.author.type === "bot" && (
-                              <Badge
-                                alignSelf="start"
-                                colorPalette="purple"
-                                variant="subtle"
-                              >
-                                Bot
-                              </Badge>
-                            )}
-                            <CommentMarkdown sourceText={comment.sourceText}>
-                              {reply.body}
-                            </CommentMarkdown>
-                          </Stack>
-                        ))}
-                      </Card.Body>
-                    </Card.Root>
+                    <Box as="li" key={comment.id} minW="0">
+                      <CommentItem
+                        comment={comment}
+                        lineLabel={formatCommentLineLabel(comment)}
+                        showSource
+                        showState
+                        variant="card"
+                      />
+                    </Box>
                   ))}
                 </Stack>
               )}

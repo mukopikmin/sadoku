@@ -18,11 +18,11 @@ import { CommentMarkdown } from "./CommentMarkdown";
 import { CommentResolutionButton } from "./CommentResolutionButton";
 import { CommentSourcePreview } from "./CommentSourcePreview";
 import { ReplyComposer } from "./ReplyComposer";
-import { ReplyItem } from "./ReplyItem";
+import { ReplyContent, ReplyItem } from "./ReplyItem";
 import { useCommentActionState } from "./useCommentActionState";
 
 export type CommentItemProps = {
-  actions: CommentActions;
+  actions?: CommentActions;
   collapseReplies?: boolean;
   comment: Comment;
   disabled?: boolean;
@@ -44,15 +44,6 @@ export const CommentItem = ({
   showState = false,
   variant,
 }: CommentItemProps) => {
-  const {
-    onDeleteComment,
-    onDeleteReply,
-    onReopenComment,
-    onReplyComment,
-    onResolveComment,
-    onUpdateComment,
-    onUpdateReply,
-  } = actions;
   const inMargin = variant === "margin";
   const isBot = comment.author.type === "bot";
   const [repliesExpanded, setRepliesExpanded] = useState(false);
@@ -63,7 +54,7 @@ export const CommentItem = ({
     runAction,
   } = useCommentActionState();
   const isDisabled = disabled || actionState.status === "pending";
-  const allowSuggestion = comment.state === "active";
+  const allowSuggestion = actions !== undefined && comment.state === "active";
 
   const content = (
     <>
@@ -110,29 +101,29 @@ export const CommentItem = ({
                 )}
               </Flex>
             )}
-            {!isEditing && (
+            {actions && !isEditing && (
               <CommentActionMenu
                 comment={comment}
                 disabled={isDisabled}
                 lineLabel={lineLabel}
-                onDelete={onDeleteComment}
+                onDelete={actions.onDeleteComment}
                 onExport={actions.onExportComment}
                 onEdit={() => setIsEditing(true)}
                 reportError={reportError}
                 runAction={runAction}
               />
             )}
-            {isEditing ? (
+            {actions && isEditing ? (
               <CommentEditor
                 body={comment.body}
                 commentId={comment.id}
                 disabled={isDisabled}
                 onClose={() => setIsEditing(false)}
-                onUpdate={onUpdateComment}
+                onUpdate={actions.onUpdateComment}
                 runAction={runAction}
               />
             ) : (
-              <Box pr="8">
+              <Box pr={actions ? "8" : undefined}>
                 <CommentMarkdown
                   sourceText={comment.sourceText}
                   suggestionCommentId={allowSuggestion ? comment.id : undefined}
@@ -158,38 +149,48 @@ export const CommentItem = ({
           {(!collapseReplies || repliesExpanded) &&
             (comment.replies ?? []).length > 0 && (
               <Stack gap="3">
-                {(comment.replies ?? []).map((reply) => (
-                  <ReplyItem
-                    allowSuggestion={allowSuggestion}
-                    commentId={comment.id}
-                    disabled={isDisabled}
-                    key={reply.id}
-                    onDelete={onDeleteReply}
-                    onUpdate={onUpdateReply}
-                    reportError={reportError}
-                    reply={reply}
-                    sourceText={comment.sourceText}
-                    runAction={runAction}
-                  />
-                ))}
+                {comment.replies?.map((reply) =>
+                  actions ? (
+                    <ReplyItem
+                      allowSuggestion={allowSuggestion}
+                      commentId={comment.id}
+                      disabled={isDisabled}
+                      key={reply.id}
+                      onDelete={actions.onDeleteReply}
+                      onUpdate={actions.onUpdateReply}
+                      reportError={reportError}
+                      reply={reply}
+                      sourceText={comment.sourceText}
+                      runAction={runAction}
+                    />
+                  ) : (
+                    <ReplyContent
+                      key={reply.id}
+                      reply={reply}
+                      sourceText={comment.sourceText}
+                    />
+                  ),
+                )}
               </Stack>
             )}
-          <ReplyComposer
-            commentId={comment.id}
-            disabled={isDisabled}
-            onReply={onReplyComment}
-            runAction={runAction}
-            showTrigger={!isEditing}
-            trailingAction={
-              <CommentResolutionButton
-                comment={comment}
-                disabled={isDisabled}
-                onReopen={onReopenComment}
-                onResolve={onResolveComment}
-                runAction={runAction}
-              />
-            }
-          />
+          {actions && (
+            <ReplyComposer
+              commentId={comment.id}
+              disabled={isDisabled}
+              onReply={actions.onReplyComment}
+              runAction={runAction}
+              showTrigger={!isEditing}
+              trailingAction={
+                <CommentResolutionButton
+                  comment={comment}
+                  disabled={isDisabled}
+                  onReopen={actions.onReopenComment}
+                  onResolve={actions.onResolveComment}
+                  runAction={runAction}
+                />
+              }
+            />
+          )}
           {actionState.status === "error" && (
             <Text color="fg.error" fontSize="sm">
               {actionState.message}

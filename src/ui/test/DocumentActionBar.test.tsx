@@ -147,7 +147,13 @@ it("keeps the stale comments dialog open through refresh and restores focus on E
       {
         ...createComment({
           body: "[Review details](https://example.com/)",
-          replies: [createCommentReply({ body: "Still relevant." })],
+          replies: [
+            createCommentReply({
+              author: { type: "bot" },
+              body: "Still relevant.",
+              reviewRequested: true,
+            }),
+          ],
         }),
         state: "stale",
       },
@@ -160,7 +166,14 @@ it("keeps the stale comments dialog open through refresh and restores focus on E
   expect(
     within(dialog).getByRole("link", { name: "Review details" }),
   ).not.toBeNull();
-  expect(within(dialog).getByText("Still relevant.")).not.toBeNull();
+  const reply = within(within(dialog).getByRole("article", { name: "Reply" }));
+  expect(reply.getByText("Still relevant.")).not.toBeNull();
+  expect(reply.getByText("Bot")).not.toBeNull();
+  expect(reply.getByText("Review requested")).not.toBeNull();
+  expect(
+    within(dialog).queryByRole("button", { name: /more actions/i }),
+  ).toBeNull();
+  expect(within(dialog).queryByRole("button", { name: "Reply" })).toBeNull();
 
   rerender(bar([]));
   expect(within(dialog).getByText("No stale comments.")).not.toBeNull();
