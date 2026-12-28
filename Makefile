@@ -99,8 +99,10 @@ test-install-with-assets:
 	@set -eu; install_home=$$(mktemp -d); \
 	trap 'rm -rf "$$install_home"' EXIT; \
 	GOMODCACHE="$$($(GO) env GOMODCACHE)" GOCACHE="$$($(GO) env GOCACHE)" \
+	BASH_COMPLETION_USER_DIR="$$install_home/bash-completion" FPATH="$$install_home/zsh" \
 	HOME="$$install_home" $(GO) -C src/server run ./cmd/sadoku-tools install --version 0.0.0-ci; \
-	test "$$("$$install_home/.local/bin/sadoku" --version)" = "sadoku 0.0.0-ci"
+	test "$$("$$install_home/.local/bin/sadoku" --version)" = "sadoku 0.0.0-ci"; \
+	test -s "$$install_home/bash-completion/completions/sadoku"
 
 check: fmt-check lint
 

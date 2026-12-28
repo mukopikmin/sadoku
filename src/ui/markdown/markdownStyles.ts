@@ -21,6 +21,34 @@ export const markdownStyles = `
     overflow-wrap: anywhere;
   }
 
+  .markdown-code-block.language-diff {
+    font-family: var(--chakra-fonts-diff);
+    font-kerning: none;
+    font-variant-ligatures: none;
+    min-inline-size: 100%;
+    inline-size: max-content;
+  }
+
+  :root[data-code-wrap="wrap"] .markdown-code-block.language-diff {
+    inline-size: 100%;
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line] {
+    display: inline-block;
+    vertical-align: top;
+    inline-size: calc(100% + 2 * var(--code-block-padding));
+    margin-inline: calc(-1 * var(--code-block-padding));
+    padding-inline: var(--code-block-padding);
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line="addition"] {
+    background-color: var(--chakra-colors-syntax-addition-bg);
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line="deletion"] {
+    background-color: var(--chakra-colors-syntax-deletion-bg);
+  }
+
   .comment-body-markdown {
     overflow-wrap: anywhere;
   }
@@ -44,9 +72,10 @@ export const markdownStyles = `
   }
 
   .markdown-preview {
+    --markdown-block-gap: var(--chakra-spacing-3);
     display: flex;
     flex-direction: column;
-    gap: var(--chakra-spacing-3);
+    gap: var(--markdown-block-gap);
     isolation: isolate;
     position: relative;
   }
@@ -256,22 +285,6 @@ export const markdownStyles = `
   ) :is(thead, pre, .code-block__root) {
     background: transparent;
   }
-
-  .document-diff-addition,
-  .document-diff-deletion {
-    display: flex;
-    flex-direction: column;
-    gap: var(--chakra-spacing-3);
-  }
-
-  .document-diff-addition {
-    background: var(--chakra-colors-highlight-addition-bg);
-  }
-
-  .document-diff-deletion {
-    background: var(--chakra-colors-highlight-deletion-bg);
-  }
-
 
   /* All interaction states share the padding-inclusive overlay geometry. */
   [data-document-diff] .markdown-range-highlight-comment {

@@ -17,7 +17,7 @@ RUN --mount=type=secret,id=proxy_ca \
 COPY src/ui/ ./src/ui/
 RUN make build-client
 
-FROM golang:1.27.4-bookworm AS go-toolchain
+FROM golang:1.27.5-bookworm AS go-toolchain
 
 FROM debian:bookworm-slim AS builder
 

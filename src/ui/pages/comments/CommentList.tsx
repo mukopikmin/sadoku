@@ -13,7 +13,7 @@ import type { CommentActions } from "../../api/commentActions";
 import { CommentItem } from "../../components/comments/CommentItem";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { DocumentCommentProgress } from "../../components/DocumentCommentProgress";
-import type { Comment } from "../../models/comment";
+import { formatCommentLineLabel, type Comment } from "../../models/comment";
 import { useCommentActions, useCommentsQuery } from "../../hooks/useComments";
 import { useCommentBulkActions } from "./useCommentBulkActions";
 import { type CommentFilter } from "./useCommentFilter";
@@ -30,25 +30,6 @@ export type CommentListProps = {
   githubHeadSha?: string;
   githubReviewTarget?: GitHubReviewTarget;
   onOpenComment?: (commentId: number) => void;
-};
-
-const formatRange = (line: number, endLine = line): string =>
-  line === endLine ? `Line ${line}` : `Lines ${line}-${endLine}`;
-
-const formatOriginalRange = (comment: Comment): string =>
-  formatRange(comment.originalStartLine, comment.originalEndLine);
-
-const formatLineLabel = (comment: Comment): string => {
-  const current = formatRange(comment.startLine, comment.endLine);
-  const original = formatOriginalRange(comment);
-  if (comment.state === "stale") return `Originally ${original.toLowerCase()}`;
-  if (
-    comment.originalStartLine !== comment.startLine ||
-    comment.originalEndLine !== comment.endLine
-  ) {
-    return `${current} (originally ${original.toLowerCase()})`;
-  }
-  return current;
 };
 
 const GitHubExportResults = ({
@@ -85,12 +66,12 @@ const GitHubExportResults = ({
           rel="noopener noreferrer"
           fontSize="sm"
         >
-          {formatLineLabel(comment)} · View submitted comment
+          {formatCommentLineLabel(comment)} · View submitted comment
         </Link>
       ))}
       {failed.map(({ comment, message }) => (
         <Text key={comment.id} color="fg.error" fontSize="sm">
-          {formatLineLabel(comment)} · {comment.body} — {message}
+          {formatCommentLineLabel(comment)} · {comment.body} — {message}
         </Text>
       ))}
     </Stack>
@@ -129,7 +110,7 @@ const CommentSection = ({
               onCheckedChange={() => bulk.toggle(comment.id)}
             >
               <Checkbox.HiddenInput
-                aria-label={`Select comment ${comment.id}: ${formatLineLabel(
+                aria-label={`Select comment ${comment.id}: ${formatCommentLineLabel(
                   comment,
                 )}`}
               />
@@ -143,7 +124,7 @@ const CommentSection = ({
                 variant="card"
                 comment={comment}
                 disabled={bulk.isPending}
-                lineLabel={formatLineLabel(comment)}
+                lineLabel={formatCommentLineLabel(comment)}
                 onOpenDocument={
                   onOpenComment &&
                   comment.state !== "stale" &&
@@ -363,7 +344,9 @@ export const CommentList = ({
             <Stack as="ul" gap="3" listStyle="none">
               {exportPreview?.comments.map((comment) => (
                 <Box as="li" key={comment.id}>
-                  <Text textStyle="label">{formatLineLabel(comment)}</Text>
+                  <Text textStyle="label">
+                    {formatCommentLineLabel(comment)}
+                  </Text>
                   <Text
                     fontSize="sm"
                     whiteSpace="pre-wrap"

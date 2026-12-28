@@ -48,7 +48,7 @@ service PreviewService {
 message GetSessionRequest {}
 
 message GetSessionResponse {
-  optional PullRequest pull_request = 1;
+  PullRequest pull_request = 1;
   bool can_create_documents = 2;
 }
 
@@ -184,7 +184,7 @@ message GetDirectoryStatusResponse {
   string state = 1;
   uint64 detected = 2;
   uint64 registered = 3;
-  optional DirectoryError error = 4;
+  DirectoryError error = 4;
 }
 message DirectoryError { string name = 1; string message = 2; }
 
@@ -198,7 +198,7 @@ message Settings {
   uint32 max_files = 6;
   repeated string markdown_extensions = 7;
   optional bool show_html_comments = 8;
-  optional bool show_highlight_boundaries = 9;
+  bool show_highlight_boundaries = 9;
   optional bool wide_layout = 10;
   optional bool wide_tables = 11;
   optional bool inline_comments = 12;
@@ -211,8 +211,8 @@ message UpdateSettingsRequest {
   uint32 max_depth = 5;
   uint32 max_files = 6;
   repeated string markdown_extensions = 7;
-  optional bool show_html_comments = 8;
-  optional bool show_highlight_boundaries = 9;
+  bool show_html_comments = 8;
+  bool show_highlight_boundaries = 9;
   optional bool wide_layout = 10;
   optional bool wide_tables = 11;
   optional bool inline_comments = 12;
@@ -221,7 +221,7 @@ message UpdateSettingsRequest {
 message GetGitHubAccountRequest {}
 message GetGitHubAccountResponse {
   bool ok = 1;
-  optional GitHubAccount account = 2;
+  GitHubAccount account = 2;
   optional string message = 3;
 }
 message GitHubAccount {
@@ -278,7 +278,7 @@ message CommentReply {
   string body = 3;
   string created_at = 4;
   string updated_at = 5;
-  optional bool review_requested = 6;
+  bool review_requested = 6;
 }
 message Comment {
   uint64 id = 1;
@@ -293,13 +293,13 @@ message Comment {
   bool resolved = 10;
   bool stale = 11;
   optional string resolved_at = 12;
-  optional CommentAuthor resolved_by = 13;
+  CommentAuthor resolved_by = 13;
   optional string source_hash = 14;
   optional string source_text = 15;
   repeated CommentReply replies = 16;
   optional uint32 display_line = 17;
   optional string current_source_text = 18;
-  optional bool source_deleted = 19;
+  bool source_deleted = 19;
 }
 message ListCommentsRequest { uint64 document_id = 1; }
 message CommentsDocument {

@@ -1,5 +1,6 @@
 import { Flex, IconButton, Link, Menu, Portal } from "@chakra-ui/react";
 import { Ellipsis } from "lucide-react";
+import type { RefObject } from "react";
 import { useCommentMenu } from "./useCommentMenu";
 import {
   canExportCommentToGitHub,
@@ -16,6 +17,7 @@ export type CommentActionMenuProps = {
   comment: Comment;
   disabled: boolean;
   lineLabel: string;
+  menuContainer?: RefObject<HTMLElement | null>;
   onDelete: (id: number) => Promise<void>;
   onExport?: (id: number) => Promise<GitHubCommentExport>;
   onEdit: () => void;
@@ -27,6 +29,7 @@ export const CommentActionMenu = ({
   comment,
   disabled,
   lineLabel,
+  menuContainer,
   onDelete,
   onExport,
   onEdit,
@@ -51,7 +54,9 @@ export const CommentActionMenu = ({
   return (
     <>
       <Flex position="absolute" right="0" top="0">
-        <Menu.Root>
+        <Menu.Root
+          positioning={menuContainer ? { hideWhenDetached: true } : undefined}
+        >
           <Menu.Trigger asChild>
             <IconButton
               aria-label="More actions"
@@ -62,7 +67,7 @@ export const CommentActionMenu = ({
               <Ellipsis aria-hidden="true" />
             </IconButton>
           </Menu.Trigger>
-          <Portal>
+          <Portal container={menuContainer}>
             <Menu.Positioner>
               <Menu.Content>
                 <Menu.Item

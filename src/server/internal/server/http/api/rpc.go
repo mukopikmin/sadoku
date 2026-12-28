@@ -33,12 +33,7 @@ func invoke(ctx context.Context, s *Service, operation string, in, out proto.Mes
 		if err := json.Unmarshal(b, &fields); err != nil {
 			return rpcError(err)
 		}
-		if _, ok := fields["showHtmlComments"]; !ok {
-			input.ShowHTMLComments = current.ShowHTMLComments
-		}
-		if _, ok := fields["showHighlightBoundaries"]; !ok {
-			input.ShowHighlightBoundaries = current.ShowHighlightBoundaries
-		}
+		// The preview sends these preferences only when the user edits them.
 		if _, ok := fields["wideLayout"]; !ok {
 			input.WideLayout = current.WideLayout
 		}
