@@ -37,6 +37,38 @@ func readTestFile(t *testing.T, path string) string {
 	}
 	return string(data)
 }
+func TestGoNoticesUseDistributionTarget(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "-buildvcs=false")
+	writeTestFile(t, "src/server/go.mod", `module example.org/server
+go 1.23
+require example.org/win v1.0.0
+replace example.org/win => ./win
+`, 0644)
+	writeTestFile(t, "src/server/win/go.mod", "module example.org/win\n", 0644)
+	writeTestFile(t, "src/server/win/win.go", "package win\n", 0644)
+	writeTestFile(t, "src/server/win/LICENSE", "MIT License", 0644)
+	writeTestFile(t, "src/server/cmd/sadoku/main.go", "package main\nfunc main() {}\n", 0644)
+	writeTestFile(t, "src/server/cmd/sadoku/extra_windows_amd64.go", `//go:build cgo && sqlite_omit_load_extension
+
+package main
+import _ "example.org/win"
+`, 0644)
+
+	for _, target := range targets {
+		notices, err := goNotices(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		included := strings.Contains(renderNotices(notices), "| example.org/win | v1.0.0 | MIT |")
+		if included != (target.ID == "windows-x64") {
+			t.Errorf("%s: Windows dependency included = %t", target.ID, included)
+		}
+	}
+}
+
 func TestNpmNotices(t *testing.T) {
 	notices, err := npmNotices("testdata/notices/package-lock.json", "testdata/notices/node_modules")
 	if err != nil {

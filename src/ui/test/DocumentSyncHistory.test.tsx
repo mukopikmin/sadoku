@@ -34,6 +34,7 @@ const actionBar = (documentId: number) => (
     onOpenInstructions={() => {}}
     onOpenMemories={() => {}}
     onOpenRevisions={() => {}}
+    staleComments={[]}
   />
 );
 

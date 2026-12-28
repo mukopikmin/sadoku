@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { CommentActions } from "../api/commentActions";
 import {
   CommentRevisionConflict,
@@ -24,7 +29,8 @@ import { usePreviewDocumentQuery } from "./useDocuments";
 export const useCommentsQuery = (documentId?: number, enabled = true) =>
   useQuery({
     enabled,
-    queryFn: () => loadComments(documentId!),
+    queryFn:
+      documentId === undefined ? skipToken : () => loadComments(documentId),
     queryKey: commentsQueryKey(documentId),
   });
 
