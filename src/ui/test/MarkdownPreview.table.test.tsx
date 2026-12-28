@@ -187,7 +187,7 @@ describe("MarkdownPreview table comments", () => {
     ).toHaveLength(0);
   });
 
-  it("highlights and selects individual rows without remounting the table", () => {
+  it("highlights and selects rows of a right-extending table without remounting it", () => {
     const { container } = renderMarkdown(markdown);
     const table = screen.getByRole("table");
     vi.spyOn(
@@ -195,7 +195,7 @@ describe("MarkdownPreview table comments", () => {
       "getBoundingClientRect",
     ).mockReturnValue(new DOMRect(240, 0, 880, 300));
     vi.spyOn(table.parentElement!, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(48, 0, 1264, 300),
+      new DOMRect(240, 0, 1072, 300),
     );
     fireEvent.mouseOver(screen.getByText("One"));
     expect(
@@ -209,7 +209,7 @@ describe("MarkdownPreview table comments", () => {
     );
     expect(highlight?.getAttribute("data-start-line")).toBe("4");
     expect(highlight?.getAttribute("data-end-line")).toBe("4");
-    expect(highlight?.style.left).toBe("-192px");
+    expect(highlight?.style.left).toBe("");
     expect(highlight?.style.right).toBe("-192px");
     expect(screen.getByRole("table")).toBe(table);
   });
