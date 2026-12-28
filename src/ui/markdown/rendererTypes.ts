@@ -6,6 +6,7 @@ export type MarkdownComponentProps<
 > = React.JSX.IntrinsicElements[TagName] &
   ExtraProps & {
     "data-markdown-alert"?: string;
+    "data-standalone-image"?: boolean;
   };
 
 export type MarkdownElementProps = {

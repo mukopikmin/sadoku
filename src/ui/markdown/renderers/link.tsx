@@ -1,5 +1,4 @@
 import { Link } from "@chakra-ui/react";
-import type { Element } from "hast";
 import { createContext, useMemo, useState, type ReactNode } from "react";
 import type { MarkdownComponentProps } from "../rendererTypes";
 import { getMarkdownUrl } from "./urlLabel";
@@ -8,13 +7,6 @@ import { MarkdownExternalLinkIcon, MarkdownUrlLabel } from "./urlLink";
 export const LinkedImageZoomHost = createContext<
   HTMLSpanElement | null | undefined
 >(undefined);
-
-const containsImage = (node: Element): boolean =>
-  node.children.some(
-    (child) =>
-      child.type === "element" &&
-      (child.tagName === "img" || containsImage(child)),
-  );
 
 const LinkWithImageZoom = ({ link }: { link: ReactNode }) => {
   const [host, setHost] = useState<HTMLSpanElement | null>(null);
@@ -29,7 +21,8 @@ const LinkWithImageZoom = ({ link }: { link: ReactNode }) => {
 export const MarkdownLink = ({
   children,
   className,
-  node,
+  node: _node,
+  "data-standalone-image": standalone,
   ...props
 }: MarkdownComponentProps<"a">) => {
   const isHeadingAnchor =
@@ -70,5 +63,5 @@ export const MarkdownLink = ({
       )}
     </Link>
   );
-  return node && containsImage(node) ? <LinkWithImageZoom link={link} /> : link;
+  return standalone ? <LinkWithImageZoom link={link} /> : link;
 };

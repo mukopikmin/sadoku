@@ -47,9 +47,10 @@ source.
 In GitHub PR previews, Markdown images can reference files in the PR's head commit
 using paths relative to the document or the repository root.
 
-Choose **Zoom** beside an image or on a Mermaid diagram to open it in a larger
-view. Use the zoom controls or pinch on a trackpad. **Fit to view** shows the
-whole image or diagram again.
+Choose **Zoom** beside a standalone image or on a Mermaid diagram to open it
+in a larger view. An image is standalone when it is the only content in its
+paragraph. Use the zoom controls or pinch on a trackpad. **Fit to view** shows
+the whole image or diagram again.
 
 In a local preview, choose **Apply suggestion** in a comment or reply and
 confirm to replace the selected lines with the contents of its `suggest` code

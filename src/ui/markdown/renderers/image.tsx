@@ -5,6 +5,7 @@ import {
   useContext,
   useRef,
   useState,
+  type ComponentProps,
 } from "react";
 import { createPortal } from "react-dom";
 import { documentImageUrl } from "../../api/document";
@@ -21,11 +22,22 @@ const isLoaded = (image: HTMLImageElement) =>
 
 export const MarkdownImage = ({
   node: _node,
+  "data-standalone-image": standalone,
+  src,
+  ...props
+}: MarkdownComponentProps<"img">) =>
+  standalone && src ? (
+    <ZoomableMarkdownImage {...props} src={src} />
+  ) : (
+    <chakra.img maxW="100%" h="auto" {...props} src={src} />
+  );
+
+const ZoomableMarkdownImage = ({
   src,
   onLoad,
   onError,
   ...props
-}: MarkdownComponentProps<"img">) => {
+}: ComponentProps<"img"> & { src: string }) => {
   const sourceRef = useRef<HTMLImageElement>(null);
   const [loadedSrc, setLoadedSrc] = useState<string>();
   const linkZoomHost = useContext(LinkedImageZoomHost);
@@ -54,8 +66,6 @@ export const MarkdownImage = ({
       }}
     />
   );
-  if (!src) return image;
-
   const zoom = (
     <MediaZoomDialog
       key={src}

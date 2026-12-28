@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  DocumentMarkdownImage,
-  LocalDocumentImageContext,
-} from "../markdown/renderers/image";
+import { LocalDocumentImageContext } from "../markdown/renderers/image";
+import { ReadOnlyMarkdownPreview } from "../pages/markdown/ReadOnlyMarkdownPreview";
 import { renderMarkdown } from "./markdownPreviewTestUtils";
 import { fireEvent, render, screen, waitFor, within } from "./testUtils";
 
@@ -20,7 +18,7 @@ const setLoadedImageSize = (image: HTMLImageElement) => {
 };
 
 describe("Markdown image zoom", () => {
-  it("fits a loaded image and zooms it without changing the inline image", async () => {
+  it("fits a loaded standalone image and zooms it without changing the original image", async () => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
     renderMarkdown('![Screenshot](capture.png "Screen capture")');
@@ -102,10 +100,47 @@ describe("Markdown image zoom", () => {
     ).toBe("capture.png");
   });
 
+  it.each([
+    ["inline image", "Build ![Badge](badge.png) passed."],
+    ["linked inline image", "Build [![Badge](badge.png)](https://example.com)"],
+    [
+      "link with text and an image",
+      "[Build ![Badge](badge.png)](https://example.com)",
+    ],
+    [
+      "second line of a quote paragraph",
+      "> Build status\n> ![Badge](badge.png)",
+    ],
+    ["heading", "## ![Badge](badge.png)"],
+    [
+      "paragraph with multiple images",
+      "![Badge](badge.png) ![Other](other.png)",
+    ],
+  ])("renders a %s without a Zoom button", (_label, markdown) => {
+    renderMarkdown(markdown);
+    setLoadedImageSize(
+      screen.getByRole<HTMLImageElement>("img", { name: "Badge" }),
+    );
+    expect(screen.queryByRole("button", { name: /Zoom image/ })).toBeNull();
+  });
+
+  it("shows Zoom for a standalone reference image in a list item", () => {
+    renderMarkdown(
+      "- ![Screenshot][capture]\n- More details\n\n[capture]: capture.png",
+    );
+    expect(
+      screen.getByRole("button", { name: "Zoom image (Screenshot)" }),
+    ).not.toBeNull();
+  });
+
   it("opens the document image URL for a local relative image", async () => {
     render(
       <LocalDocumentImageContext.Provider value={23}>
-        <DocumentMarkdownImage src="./images/capture.png" alt="Local capture" />
+        <ReadOnlyMarkdownPreview
+          markdown="![Local capture](./images/capture.png)"
+          showHtmlComments
+          theme="default"
+        />
       </LocalDocumentImageContext.Provider>,
     );
     const image = screen.getByRole<HTMLImageElement>("img", {
