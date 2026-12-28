@@ -102,7 +102,10 @@ export const markdownStyles = `
     background-color: var(--markdown-highlight-bg, transparent);
     inline-size: max-content;
     min-inline-size: 100%;
-    max-inline-size: calc(100% + var(--preview-table-extra-width, 0px));
+    max-inline-size: min(
+      calc(100% + var(--preview-table-extra-width, 0px)),
+      var(--table-comment-limit, 100vi)
+    );
   }
 
   .comment-thread {
@@ -143,16 +146,6 @@ export const markdownStyles = `
     margin-inline-start: calc(100% + 4rem);
     /* Available space to the right of the centered column after the gap and outer margin. */
     inline-size: min(22rem, calc((100vi - var(--preview-max-width)) / 2 - 2.5rem));
-  }
-
-  /* Put margin comments beside the start edge and leave room for block actions. */
-  :root[data-wide-tables="true"]:not([data-wide-layout="true"]) .review-layout > .comment-margin {
-    justify-self: end;
-    margin-inline: 0 calc(100% + 5rem);
-    inline-size: min(22rem, calc(var(--preview-table-extra-width) - 3.5rem));
-
-    .margin-card-group[data-expanded] { margin-inline: 0 -2.5rem; }
-    .margin-marker { inset-inline: calc(100% + .5rem) auto; }
   }
 
   .review-layout[data-wide-review] {

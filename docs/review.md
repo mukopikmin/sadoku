@@ -62,5 +62,5 @@ exceed the available width.
 
 Turn on **Wide layout** under **Settings** to use the available width throughout
 the preview. With **Wide layout** off, **Wide tables** lets standalone tables
-extend to the right of the text column. When comments are shown beside the
-document, they appear on the left to leave the right margin available for tables.
+extend to the right of the text column. When a table reaches a comment in the
+right margin, scroll within the table to see the columns beyond that point.
