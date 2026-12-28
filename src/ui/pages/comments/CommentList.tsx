@@ -5,7 +5,7 @@ import type { CommentActions } from "../../api/commentActions";
 import { CommentItem } from "../../components/comments/CommentItem";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { DocumentCommentProgress } from "../../components/DocumentCommentProgress";
-import type { Comment } from "../../models/comment";
+import { formatCommentLineLabel, type Comment } from "../../models/comment";
 import { useCommentActions, useCommentsQuery } from "../../hooks/useComments";
 import { useCommentBulkActions } from "./useCommentBulkActions";
 import { type CommentFilter } from "./useCommentFilter";
@@ -17,25 +17,6 @@ export type CommentListProps = {
 };
 
 import { useCommentList } from "./useCommentList";
-
-const formatRange = (line: number, endLine = line): string =>
-  line === endLine ? `Line ${line}` : `Lines ${line}-${endLine}`;
-
-const formatOriginalRange = (comment: Comment): string =>
-  formatRange(comment.originalStartLine, comment.originalEndLine);
-
-const formatLineLabel = (comment: Comment): string => {
-  const current = formatRange(comment.startLine, comment.endLine);
-  const original = formatOriginalRange(comment);
-  if (comment.state === "stale") return `Originally ${original.toLowerCase()}`;
-  if (
-    comment.originalStartLine !== comment.startLine ||
-    comment.originalEndLine !== comment.endLine
-  ) {
-    return `${current} (originally ${original.toLowerCase()})`;
-  }
-  return current;
-};
 
 type CommentSectionProps = {
   actions: CommentActions;
@@ -69,7 +50,7 @@ const CommentSection = ({
               onCheckedChange={() => bulk.toggle(comment.id)}
             >
               <Checkbox.HiddenInput
-                aria-label={`Select comment ${comment.id}: ${formatLineLabel(
+                aria-label={`Select comment ${comment.id}: ${formatCommentLineLabel(
                   comment,
                 )}`}
               />
@@ -83,7 +64,7 @@ const CommentSection = ({
                 variant="card"
                 comment={comment}
                 disabled={bulk.isPending}
-                lineLabel={formatLineLabel(comment)}
+                lineLabel={formatCommentLineLabel(comment)}
                 onOpenDocument={
                   onOpenComment &&
                   comment.state !== "stale" &&

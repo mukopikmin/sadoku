@@ -109,7 +109,7 @@ const page = (
       inlineComments: false,
       theme: "light",
     }}
-    staleCommentCount={0}
+    staleComments={[]}
     unresolvedCommentCount={0}
     view={view}
   />
