@@ -1,7 +1,12 @@
 import { renderWithRouter as render } from "./routerTestUtils";
 import { cleanup, fireEvent, screen, waitFor, within } from "./testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { create, toJson } from "@bufbuild/protobuf";
 import { App } from "../App";
+import {
+  CommentReplySchema,
+  CommentSchema,
+} from "../gen/sadoku/preview/v1/preview_pb";
 import { initializeMermaid } from "../markdown/mermaid";
 
 const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
@@ -1655,23 +1660,28 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Settings" })).not.toBeNull();
   });
 
-  it("opens the comments view with unresolved discussions and their source", async () => {
+  it("replies to and resolves stale threads from the preview dialog", async () => {
     vi.stubGlobal("EventSource", TestEventSource);
+    const timestamp = "2026-06-05T00:00:00.000Z";
+    let staleComment = create(CommentSchema, {
+      id: 2n,
+      body: "Stale comment.",
+      author: { type: "human" },
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      startLine: 5,
+      endLine: 5,
+      originalStartLine: 7,
+      originalEndLine: 8,
+      sourceHash: "stale",
+      sourceText: "Old body",
+      stale: true,
+    });
+    let failResolve = true;
     vi.stubGlobal(
       "fetch",
-      vi.fn((input: RequestInfo | URL) => {
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        if (url === "/__sadoku/documents") {
-          return Promise.resolve(
-            Response.json([
-              {
-                id: 1,
-                relativePath: "test.md",
-                title: "test.md",
-              },
-            ]),
-          );
-        }
         if (url === "/__sadoku/documents") {
           return Promise.resolve(
             Response.json([
@@ -1711,21 +1721,7 @@ describe("App", () => {
                   stale: false,
                   updatedAt: "2026-06-05T00:00:00.000Z",
                 },
-                {
-                  body: "Stale comment.",
-                  author: { type: "human" },
-                  createdAt: "2026-06-05T00:00:00.000Z",
-                  id: 2,
-                  endLine: 5,
-                  originalEndLine: 5,
-                  originalStartLine: 5,
-                  startLine: 5,
-                  resolved: false,
-                  sourceHash: "stale",
-                  sourceText: "Old body",
-                  stale: true,
-                  updatedAt: "2026-06-05T00:00:00.000Z",
-                },
+                toJson(CommentSchema, staleComment),
                 {
                   body: "Resolved comment.",
                   author: { type: "human" },
@@ -1747,6 +1743,45 @@ describe("App", () => {
             }),
           );
         }
+        if (
+          url === "/__sadoku/documents/1/comments/2/replies" &&
+          init?.method === "POST"
+        ) {
+          expect(init.body).toBe(
+            JSON.stringify({ body: "Reviewed the history." }),
+          );
+          staleComment = create(CommentSchema, {
+            ...staleComment,
+            replies: [
+              create(CommentReplySchema, {
+                id: 4n,
+                author: { type: "human" },
+                body: "Reviewed the history.",
+                createdAt: timestamp,
+                updatedAt: timestamp,
+              }),
+            ],
+          });
+          return Promise.resolve(
+            Response.json(toJson(CommentSchema, staleComment)),
+          );
+        }
+        if (
+          url === "/__sadoku/documents/1/comments/2/resolve" &&
+          init?.method === "POST"
+        ) {
+          if (failResolve) {
+            failResolve = false;
+            return Promise.resolve(new Response(null, { status: 500 }));
+          }
+          staleComment = create(CommentSchema, {
+            ...staleComment,
+            resolved: true,
+          });
+          return Promise.resolve(
+            Response.json(toJson(CommentSchema, staleComment)),
+          );
+        }
         return Promise.resolve(new Response("Not found.", { status: 404 }));
       }),
     );
@@ -1759,17 +1794,57 @@ describe("App", () => {
     );
     expect(screen.queryByText("Stale comment.")).toBeNull();
 
+    fireEvent.click(screen.getByRole("button", { name: "Stale comments (1)" }));
+    const staleDialog = await screen.findByRole("dialog", {
+      name: "Stale comments",
+    });
+    const staleThreads = within(staleDialog).getAllByRole("listitem");
+    expect(staleThreads).toHaveLength(1);
+    const staleCard = within(within(staleThreads[0]).getByRole("article"));
+    expect(staleCard.getByText("Stale comment.")).not.toBeNull();
+    expect(staleCard.getByText("Old body")).not.toBeNull();
+    expect(staleCard.getByText("Originally lines 7-8")).not.toBeNull();
+    expect(staleCard.getByText("Stale")).not.toBeNull();
+    fireEvent.click(staleCard.getByRole("button", { name: "Reply" }));
+    fireEvent.change(staleCard.getByRole("textbox", { name: "Reply body" }), {
+      target: { value: "Reviewed the history." },
+    });
+    fireEvent.click(staleCard.getByRole("button", { name: "Add reply" }));
+    expect(await staleCard.findByText("Reviewed the history.")).not.toBeNull();
+
+    fireEvent.click(await staleCard.findByRole("button", { name: "Resolve" }));
+    expect(
+      await staleCard.findByText("Failed to resolve comment: 500"),
+    ).not.toBeNull();
+    fireEvent.click(staleCard.getByRole("button", { name: "Resolve" }));
+    expect(
+      await within(staleDialog).findByText("No stale comments."),
+    ).not.toBeNull();
+    fireEvent.click(
+      within(staleDialog).getByRole("button", { name: "Close stale comments" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Stale comments" }),
+      ).toBeNull(),
+    );
+
     const commentsButton = screen.getByRole("tab", {
-      name: "Comments, 2 unresolved",
+      name: "Comments, 1 unresolved",
     });
     expect(
       commentsButton.querySelector('span[aria-hidden="true"]')?.textContent,
-    ).toBe("2");
+    ).toBe("1");
+    expect(
+      screen.getByRole("button", { name: "Stale comments (0)" }),
+    ).not.toBeNull();
     fireEvent.click(commentsButton);
 
     expect(await screen.findByText("Active comment.")).not.toBeNull();
-    expect(screen.getByText("Stale comment.")).not.toBeNull();
+    expect(screen.queryByText("Stale comment.")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Resolved" }));
+    expect(await screen.findByText("Stale comment.")).not.toBeNull();
+    expect(screen.getByText("Reviewed the history.")).not.toBeNull();
     expect(screen.getByText("Old body")).not.toBeNull();
-    expect(screen.queryByText("Resolved comment.")).toBeNull();
   });
 });

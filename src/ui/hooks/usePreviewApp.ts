@@ -314,9 +314,7 @@ export const usePreviewApp = () => {
   }
   const { comments } = commentsQuery.data;
   const document = documentQuery.data;
-  const staleCommentCount = comments.filter(
-    (comment) => comment.state === "stale",
-  ).length;
+  const staleComments = comments.filter((comment) => comment.state === "stale");
   const unresolvedCommentCount = comments.filter(isUnresolvedComment).length;
   return {
     status: "document" as const,
@@ -334,7 +332,7 @@ export const usePreviewApp = () => {
       documentNavigation: collapsed
         ? {
             onChangeView: changeView,
-            staleCommentCount,
+            staleCommentCount: staleComments.length,
             unresolvedCommentCount,
             view,
           }
@@ -361,7 +359,7 @@ export const usePreviewApp = () => {
       onSelectDocuments: selectDocuments,
       selectedDocument,
       settings,
-      staleCommentCount,
+      staleComments,
       unresolvedCommentCount,
       view,
     },

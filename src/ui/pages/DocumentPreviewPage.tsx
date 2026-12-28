@@ -8,6 +8,7 @@ import { DocumentNavigation } from "../components/DocumentNavigation";
 import { DocumentActionBar } from "../components/DocumentActionBar";
 import { DocumentRevisionsDialog } from "../components/DocumentRevisionsDialog";
 import { DocumentBreadcrumb } from "../components/DocumentBreadcrumb";
+import type { StaleComment } from "../models/comment";
 import type { DocumentSummary, PreviewDocument } from "../models/document";
 import type { ResolvedPreviewSettings } from "../models/theme";
 import type { PreviewView } from "../models/previewView";
@@ -33,7 +34,7 @@ type Props = {
   onSelectDocuments: () => void;
   selectedDocument?: DocumentSummary;
   settings: ResolvedPreviewSettings;
-  staleCommentCount: number;
+  staleComments: StaleComment[];
   unresolvedCommentCount: number;
   view: PreviewView;
 };
@@ -54,7 +55,7 @@ export const DocumentPreviewPage = ({
   onSelectDocuments,
   selectedDocument,
   settings,
-  staleCommentCount,
+  staleComments,
   unresolvedCommentCount,
   view,
 }: Props) => {
@@ -114,7 +115,7 @@ export const DocumentPreviewPage = ({
           >
             <DocumentNavigation
               onChangeView={onChangeView}
-              staleCommentCount={staleCommentCount}
+              staleCommentCount={staleComments.length}
               unresolvedCommentCount={unresolvedCommentCount}
               view={view}
             />
@@ -188,12 +189,15 @@ export const DocumentPreviewPage = ({
           </Box>
           <DocumentActionBar
             commentNavigation={commentNavigation}
+            documentId={documentId}
+            key={documentId}
             markdown={document.markdown}
             diff={diff}
             memoryCount={memoryCount}
             onOpenInstructions={onOpenInstructions}
             onOpenMemories={onOpenMemories}
             onOpenRevisions={() => setRevisionsOpen(true)}
+            staleComments={staleComments}
           />
         </>
       ) : (
