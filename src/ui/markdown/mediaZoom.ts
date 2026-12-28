@@ -4,9 +4,14 @@ type GestureEvent = Event & {
   clientY: number;
 };
 
-const getSvgDimensions = (svg: SVGSVGElement | null) => {
-  if (!svg) return undefined;
-  const viewBox = svg
+export type ZoomSource = SVGSVGElement | HTMLImageElement;
+
+const getDimensions = (source: ZoomSource) => {
+  if (source instanceof HTMLImageElement) {
+    const { naturalWidth: width, naturalHeight: height } = source;
+    return width > 0 && height > 0 ? { width, height } : undefined;
+  }
+  const viewBox = source
     .getAttribute("viewBox")
     ?.trim()
     .split(/[\s,]+/)
@@ -18,21 +23,29 @@ const getSvgDimensions = (svg: SVGSVGElement | null) => {
     viewBox[3] > 0
   )
     return { width: viewBox[2], height: viewBox[3] };
-  const bounds = svg.getBoundingClientRect();
+  const bounds = source.getBoundingClientRect();
   return bounds.width > 0 && bounds.height > 0
     ? { width: bounds.width, height: bounds.height }
     : undefined;
 };
 
-export const initializeMermaidPinchZoom = (viewport: HTMLElement) => {
-  const svg = viewport.querySelector<SVGSVGElement>("svg");
-  const dimensions = getSvgDimensions(svg);
+export const initializeMediaZoom = (
+  viewport: HTMLElement,
+  source: ZoomSource,
+) => {
+  const dimensions = getDimensions(source);
   const stage = viewport.ownerDocument.createElement("div");
-  stage.className = "mermaid-zoom-stage";
-  if (svg) {
-    stage.append(svg);
-    viewport.append(stage);
+  stage.className = "media-zoom-stage";
+  const media = source.cloneNode(true);
+  if (source instanceof HTMLImageElement && media instanceof HTMLImageElement) {
+    media.loading = "eager";
+    if (source.srcset && source.currentSrc) {
+      media.removeAttribute("srcset");
+      media.src = source.currentSrc;
+    }
   }
+  stage.append(media);
+  viewport.append(stage);
   const view = viewport.ownerDocument.defaultView ?? globalThis.window;
   let scale = 1;
   let gestureStartScale: number | undefined;
@@ -66,8 +79,8 @@ export const initializeMermaidPinchZoom = (viewport: HTMLElement) => {
       offsetX: Math.max(0, (viewportWidth - width) / 2),
       offsetY: Math.max(0, (viewportHeight - height) / 2),
     };
-    viewport.style.setProperty("--mermaid-pinch-width", `${width}px`);
-    viewport.style.setProperty("--mermaid-pinch-height", `${height}px`);
+    viewport.style.setProperty("--media-zoom-width", `${width}px`);
+    viewport.style.setProperty("--media-zoom-height", `${height}px`);
     stage.style.width = `${Math.max(viewportWidth, width)}px`;
     stage.style.height = `${Math.max(viewportHeight, height)}px`;
     return true;
@@ -205,6 +218,9 @@ export const initializeMermaidPinchZoom = (viewport: HTMLElement) => {
       viewport.removeEventListener("gesturestart", onGestureStart);
       viewport.removeEventListener("gesturechange", onGestureChange);
       viewport.removeEventListener("gestureend", onGestureEnd);
+      stage.remove();
+      viewport.style.removeProperty("--media-zoom-width");
+      viewport.style.removeProperty("--media-zoom-height");
     },
   };
 };

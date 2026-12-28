@@ -17,12 +17,12 @@ afterEach(() => {
 const renderDiagram = () => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
     function (this: HTMLElement) {
-      return this.classList.contains("mermaid-zoom-scroller") ? 600 : 0;
+      return this.classList.contains("media-zoom-scroller") ? 600 : 0;
     },
   );
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
     function (this: HTMLElement) {
-      return this.classList.contains("mermaid-zoom-scroller") ? 300 : 0;
+      return this.classList.contains("media-zoom-scroller") ? 300 : 0;
     },
   );
   const onSelect = vi.fn();
@@ -77,52 +77,36 @@ describe("MermaidDiagram", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Zoomed Mermaid diagram",
     });
-    const viewport = dialog.querySelector<HTMLElement>(
-      ".mermaid-zoom-scroller",
-    )!;
+    const viewport = dialog.querySelector<HTMLElement>(".media-zoom-scroller")!;
     expect(viewport.querySelector("svg")!.getAttribute("viewBox")).toBe(
       "0 0 200 100",
     );
-    expect(viewport.style.getPropertyValue("--mermaid-pinch-width")).toBe(
-      "200px",
-    );
+    expect(viewport.style.getPropertyValue("--media-zoom-width")).toBe("200px");
     expect(pinch(viewport).defaultPrevented).toBe(true);
-    expect(viewport.style.getPropertyValue("--mermaid-pinch-width")).toBe(
-      "400px",
-    );
+    expect(viewport.style.getPropertyValue("--media-zoom-width")).toBe("400px");
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Zoom in Mermaid diagram" }),
     );
-    expect(viewport.style.getPropertyValue("--mermaid-pinch-width")).toBe(
-      "500px",
-    );
+    expect(viewport.style.getPropertyValue("--media-zoom-width")).toBe("500px");
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Zoom out Mermaid diagram" }),
     );
-    expect(viewport.style.getPropertyValue("--mermaid-pinch-width")).toBe(
-      "400px",
-    );
+    expect(viewport.style.getPropertyValue("--media-zoom-width")).toBe("400px");
     expect(pinch(viewport, 0.5).defaultPrevented).toBe(true);
-    expect(viewport.style.getPropertyValue("--mermaid-pinch-width")).toBe(
-      "200px",
-    );
+    expect(viewport.style.getPropertyValue("--media-zoom-width")).toBe("200px");
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Zoom out Mermaid diagram" }),
     );
-    expect(viewport.style.getPropertyValue("--mermaid-pinch-width")).toBe(
-      "160px",
-    );
+    expect(viewport.style.getPropertyValue("--media-zoom-width")).toBe("160px");
     fireEvent.click(
       within(dialog).getByRole("button", {
         name: "Fit Mermaid diagram to view",
       }),
     );
-    expect(viewport.style.getPropertyValue("--mermaid-pinch-width")).toBe(
-      "200px",
-    );
+    expect(viewport.style.getPropertyValue("--media-zoom-width")).toBe("200px");
     expect(viewport.scrollLeft).toBe(0);
     expect(viewport.scrollTop).toBe(0);
-    expect(source.style.getPropertyValue("--mermaid-pinch-width")).toBe("");
+    expect(source.style.getPropertyValue("--media-zoom-width")).toBe("");
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -134,9 +118,7 @@ describe("MermaidDiagram", () => {
     trigger.focus();
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog");
-    const viewport = dialog.querySelector<HTMLElement>(
-      ".mermaid-zoom-scroller",
-    )!;
+    const viewport = dialog.querySelector<HTMLElement>(".media-zoom-scroller")!;
     pinch(viewport);
     fireEvent.click(
       within(dialog).getByRole("button", {
@@ -150,8 +132,8 @@ describe("MermaidDiagram", () => {
     const reopened = await screen.findByRole("dialog");
     expect(
       reopened
-        .querySelector<HTMLElement>(".mermaid-zoom-scroller")!
-        .style.getPropertyValue("--mermaid-pinch-width"),
+        .querySelector<HTMLElement>(".media-zoom-scroller")!
+        .style.getPropertyValue("--media-zoom-width"),
     ).toBe("200px");
   });
 
