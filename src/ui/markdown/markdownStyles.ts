@@ -82,6 +82,10 @@ export const markdownStyles = `
 
   :root[data-wide-tables="true"]:not([data-wide-layout="true"]) #sadoku-client-root {
     --preview-table-available-width: 100vi;
+    --preview-table-extra-width: max(
+      0px,
+      (var(--preview-table-available-width) - var(--preview-max-width)) / 2
+    );
   }
 
   @supports (width: 100cqi) {
@@ -89,14 +93,6 @@ export const markdownStyles = `
       container-type: inline-size;
       --preview-table-available-width: 100cqi;
     }
-  }
-
-  /* The inline layout leaves the end-side margin available for tables. */
-  .review-layout[data-inline-comments] {
-    --preview-table-extra-width: max(
-      0px,
-      (var(--preview-table-available-width, 0px) - var(--preview-max-width)) / 2
-    );
   }
 
   .document-paper > .markdown-preview > .markdown-table,
@@ -147,6 +143,16 @@ export const markdownStyles = `
     margin-inline-start: calc(100% + 4rem);
     /* Available space to the right of the centered column after the gap and outer margin. */
     inline-size: min(22rem, calc((100vi - var(--preview-max-width)) / 2 - 2.5rem));
+  }
+
+  /* Put margin comments beside the start edge and leave room for block actions. */
+  :root[data-wide-tables="true"]:not([data-wide-layout="true"]) .review-layout > .comment-margin {
+    justify-self: end;
+    margin-inline: 0 calc(100% + 5rem);
+    inline-size: min(22rem, calc(var(--preview-table-extra-width) - 3.5rem));
+
+    .margin-card-group[data-expanded] { margin-inline: 0 -2.5rem; }
+    .margin-marker { inset-inline: calc(100% + .5rem) auto; }
   }
 
   .review-layout[data-wide-review] {
