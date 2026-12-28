@@ -160,7 +160,9 @@ describe("MarkdownPreview comments", () => {
     const middleThread = screen
       .getByText(middleComment.body)
       .closest(".comment-thread");
-    expect(scrollArea.nextElementSibling).toBe(headerThread);
+    expect(scrollArea.closest(".markdown-table")?.nextElementSibling).toBe(
+      headerThread,
+    );
     expect(headerThread?.nextElementSibling).toBe(middleThread);
     expect(middleThread?.nextElementSibling?.textContent).toBe(
       "Next paragraph.",
@@ -222,7 +224,7 @@ describe("MarkdownPreview comments", () => {
     fireEvent.click(screen.getByLabelText("Add comment on line 4"));
     const editor = screen.getByRole("textbox", { name: "Comment body" });
     const scrollArea = screen.getByRole("group", { name: "Scrollable table" });
-    expect(scrollArea.nextElementSibling).toBe(
+    expect(scrollArea.closest(".markdown-table")?.nextElementSibling).toBe(
       editor.closest(".comment-thread"),
     );
     expect(document.activeElement).toBe(editor);

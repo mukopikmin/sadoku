@@ -88,7 +88,13 @@ export const DocumentPreviewPage = ({
       as="main"
       overflowAnchor="none"
       maxW="var(--preview-max-width)"
-      px={{ base: "8", md: "12" }}
+      px="var(--document-inline-padding)"
+      css={{
+        "--document-inline-padding": {
+          base: "var(--chakra-spacing-8)",
+          md: "var(--chakra-spacing-12)",
+        },
+      }}
       pt="0"
       pb="8"
     >

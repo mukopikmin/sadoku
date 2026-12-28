@@ -187,16 +187,20 @@ describe("MarkdownPreview table comments", () => {
     ).toHaveLength(0);
   });
 
-  it("highlights and selects rows of a right-extending table without remounting it", () => {
+  it("highlights only the visible table as it scrolls into the left margin", () => {
     const { container } = renderMarkdown(markdown);
     const table = screen.getByRole("table");
+    const scrollArea = screen.getByRole("group", { name: "Scrollable table" });
     vi.spyOn(
       container.querySelector(".markdown-preview")!,
       "getBoundingClientRect",
     ).mockReturnValue(new DOMRect(240, 0, 880, 300));
-    vi.spyOn(table.parentElement!, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(240, 0, 1072, 300),
+    vi.spyOn(scrollArea, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 1312, 300),
     );
+    const tableBounds = vi
+      .spyOn(table, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(240, 0, 1500, 300));
     fireEvent.mouseOver(screen.getByText("One"));
     expect(
       container
@@ -210,6 +214,11 @@ describe("MarkdownPreview table comments", () => {
     expect(highlight?.getAttribute("data-start-line")).toBe("4");
     expect(highlight?.getAttribute("data-end-line")).toBe("4");
     expect(highlight?.style.left).toBe("");
+    expect(highlight?.style.right).toBe("-192px");
+
+    tableBounds.mockReturnValue(new DOMRect(-100, 0, 1500, 300));
+    fireEvent.scroll(scrollArea);
+    expect(highlight?.style.left).toBe("-240px");
     expect(highlight?.style.right).toBe("-192px");
     expect(screen.getByRole("table")).toBe(table);
   });
