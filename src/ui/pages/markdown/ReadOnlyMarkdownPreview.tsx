@@ -14,6 +14,7 @@ import { containsChangedLine } from "../../markdown/revisionDiff";
 import { useRevisionHighlightLayout } from "../../markdown/useRevisionHighlightLayout";
 import { HighlightOverlay } from "../../markdown/HighlightOverlay";
 import { MarkdownThemeContext } from "../../markdown/MarkdownThemeContext";
+import { DocumentMarkdownImage } from "../../markdown/renderers/image";
 
 export const ReadOnlyMarkdownPreview = ({
   documentPath,
@@ -52,6 +53,7 @@ export const ReadOnlyMarkdownPreview = ({
   const components = useMemo(
     () => ({
       ...sharedMarkdownComponents,
+      img: DocumentMarkdownImage,
       ...(!showHtmlComments ? { "html-comment": () => null } : {}),
       "revision-highlight": ({
         children,

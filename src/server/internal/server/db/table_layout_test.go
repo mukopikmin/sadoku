@@ -23,7 +23,8 @@ func layoutDatabase17(t *testing.T, state string) string {
 	}
 	for _, statement := range []string{
 		"DROP TABLE document_sync",
-		"DELETE FROM schema_migration WHERE version IN ('0020','0021')",
+		"DROP TABLE document_sync_history",
+		"DELETE FROM schema_migration WHERE version IN ('0020','0021','0022')",
 		"DROP TABLE markdown_table_column_width", "DROP TABLE markdown_table_layout",
 		"ALTER TABLE comment_document DROP COLUMN table_layout_revision_id",
 		"ALTER TABLE comment_document DROP COLUMN comment_version",

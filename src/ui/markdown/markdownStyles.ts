@@ -21,6 +21,34 @@ export const markdownStyles = `
     overflow-wrap: anywhere;
   }
 
+  .markdown-code-block.language-diff {
+    font-family: var(--chakra-fonts-diff);
+    font-kerning: none;
+    font-variant-ligatures: none;
+    min-inline-size: 100%;
+    inline-size: max-content;
+  }
+
+  :root[data-code-wrap="wrap"] .markdown-code-block.language-diff {
+    inline-size: 100%;
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line] {
+    display: inline-block;
+    vertical-align: top;
+    inline-size: calc(100% + 2 * var(--code-block-padding));
+    margin-inline: calc(-1 * var(--code-block-padding));
+    padding-inline: var(--code-block-padding);
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line="addition"] {
+    background-color: var(--chakra-colors-syntax-addition-bg);
+  }
+
+  .markdown-code-block.language-diff > [data-diff-line="deletion"] {
+    background-color: var(--chakra-colors-syntax-deletion-bg);
+  }
+
   .comment-body-markdown {
     overflow-wrap: anywhere;
   }
@@ -44,19 +72,16 @@ export const markdownStyles = `
   }
 
   .markdown-preview {
+    --markdown-block-gap: var(--chakra-spacing-3);
     display: flex;
     flex-direction: column;
-    gap: var(--chakra-spacing-3);
+    gap: var(--markdown-block-gap);
     isolation: isolate;
     position: relative;
   }
 
   :root[data-wide-tables="true"]:not([data-wide-layout="true"]) #sadoku-client-root {
     --preview-table-available-width: 100vi;
-    --preview-table-extra-width: max(
-      0px,
-      (var(--preview-table-available-width) - var(--preview-max-width)) / 2
-    );
   }
 
   @supports (width: 100cqi) {
@@ -66,22 +91,22 @@ export const markdownStyles = `
     }
   }
 
-  /* Expand standalone tables into the space around the text column when enabled. */
+  /* The inline layout leaves the end-side margin available for tables. */
+  .review-layout[data-inline-comments] {
+    --preview-table-extra-width: max(
+      0px,
+      (var(--preview-table-available-width, 0px) - var(--preview-max-width)) / 2
+    );
+  }
+
   .document-paper > .markdown-preview > .markdown-table,
   .document-paper > .markdown-preview > .document-diff-addition > .markdown-table,
   .document-paper > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
-    align-self: end;
+    align-self: start;
     background-color: var(--markdown-highlight-bg, transparent);
     inline-size: max-content;
     min-inline-size: 100%;
     max-inline-size: calc(100% + var(--preview-table-extra-width, 0px));
-  }
-
-  [data-inline-comments] > .document-paper > .markdown-preview > .markdown-table,
-  [data-inline-comments] > .document-paper > .markdown-preview > .document-diff-addition > .markdown-table,
-  [data-inline-comments] > .document-paper > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
-    align-self: center;
-    max-inline-size: calc(100% + 2 * var(--preview-table-extra-width, 0px));
   }
 
   .comment-thread {
@@ -256,22 +281,6 @@ export const markdownStyles = `
   ) :is(thead, pre, .code-block__root) {
     background: transparent;
   }
-
-  .document-diff-addition,
-  .document-diff-deletion {
-    display: flex;
-    flex-direction: column;
-    gap: var(--chakra-spacing-3);
-  }
-
-  .document-diff-addition {
-    background: var(--chakra-colors-highlight-addition-bg);
-  }
-
-  .document-diff-deletion {
-    background: var(--chakra-colors-highlight-deletion-bg);
-  }
-
 
   /* All interaction states share the padding-inclusive overlay geometry. */
   [data-document-diff] .markdown-range-highlight-comment {

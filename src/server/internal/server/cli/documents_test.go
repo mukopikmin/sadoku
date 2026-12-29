@@ -94,6 +94,27 @@ func TestDocumentAttributesCLI(t *testing.T) {
 	}
 }
 
+func TestDocumentCreateChecksTheNormalizedRegistrationBeforeWriting(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("SADOKU_COMMENTS_DIR", filepath.Join(root, "comments"))
+	ctx := t.Context()
+	source := filepath.Join(root, "guide.md")
+	if err := Execute(ctx, []string{"document", "add", source, "--create"}, &bytes.Buffer{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(source); err != nil {
+		t.Fatal(err)
+	}
+	padded := filepath.Join(root, "  guide  ")
+	err := Execute(ctx, []string{"document", "add", padded, "--create"}, &bytes.Buffer{}, nil)
+	if err == nil || !strings.Contains(err.Error(), "Document is already registered: 1.") {
+		t.Fatalf("duplicate registration: %v", err)
+	}
+	if _, err := os.Stat(source); !os.IsNotExist(err) {
+		t.Fatalf("duplicate registration wrote a file: %v", err)
+	}
+}
+
 func TestDocumentAttributeValidationBeforeWriting(t *testing.T) {
 	root := t.TempDir()
 	comments := filepath.Join(root, "comments")

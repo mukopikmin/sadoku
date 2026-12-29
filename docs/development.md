@@ -29,12 +29,18 @@ Cross-platform vet checks are available through `make vet-cross`.
 
 Release binaries include SQLite and run without a separate SQLite installation.
 Archive creation supports `darwin-arm64`, `linux-x64`, and `windows-x64`.
-Use `TARGET=linux-x64` or `TARGET=windows-x64` to select a distribution target.
-Cross-compiling requires `CC` to select a C compiler and SDK for the target
-OS/architecture. Stable and nightly workflows
-build Linux x64 on Ubuntu 22.04, Windows x64 on Windows, and macOS ARM64 on
-macOS ARM64, then combine the archives and checksums. Linux binaries are linked
-statically; SQLite extension loading is disabled in distribution builds.
+Stable and nightly workflows build all three archives on Ubuntu 22.04. GCC
+builds the host tools and the static Linux binary. For Windows and macOS,
+[`scripts/zig_cc.sh`](../scripts/zig_cc.sh) selects Zig 0.15.2 by target OS.
+Each archive lists Go dependencies for its target OS, architecture and build tags.
+The macOS build uses Go's internal linker. To reproduce a cross-build on
+Linux with `zig` on `PATH`, run
+`make dist TARGET=darwin-arm64 CC="$PWD/scripts/zig_cc.sh" VERSION=1.2.3`
+or substitute `TARGET=windows-x64`.
+
+CI checks each archived binary's OS, architecture, CGO and SQLite dependency,
+then verifies the combined checksums. Only the Linux binary runs the SQLite
+smoke test. SQLite extension loading is disabled in all distribution builds.
 Nightly builds use
 `make dist VERSION=nightly BINARY_VERSION=nightly-YYYYMMDD-COMMIT`.
 

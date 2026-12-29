@@ -14,6 +14,8 @@ import (
 
 var Version = "0.0.0-dev"
 
+const commandName = "sadoku"
+
 func init() {
 	// Use the same startup behavior when launched from Windows Explorer.
 	cobra.MousetrapHelpText = ""
@@ -62,12 +64,15 @@ func group(parent *cobra.Command, use, short string) *cobra.Command {
 }
 
 func (c *commandLine) add(parent *cobra.Command, use, short string, validate cobra.PositionalArgs, run runCommand, flags ...string) *cobra.Command {
-	cmd := &cobra.Command{Use: use, Short: short, RunE: run, Args: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: use, Short: short, RunE: run, ValidArgsFunction: cobra.NoFileCompletions, Args: func(cmd *cobra.Command, args []string) error {
 		c.flags = cmd.Flags()
 		return validate(cmd, args)
 	}}
 	for _, name := range flags {
 		cmd.Flags().AddFlag(c.flags.Lookup(name))
+		if name != "source" {
+			registerFlagCompletion(cmd, name)
+		}
 	}
 	parent.AddCommand(cmd)
 	return cmd
@@ -75,7 +80,7 @@ func (c *commandLine) add(parent *cobra.Command, use, short string, validate cob
 
 func newCommandLine(start Start, flags *pflag.FlagSet) *cobra.Command {
 	root := &cobra.Command{
-		Use: "sadoku", Short: "Review Markdown documents and manage review comments.", Version: Version,
+		Use: commandName, Short: "Review Markdown documents and manage review comments.", Version: Version,
 		SilenceErrors: true, SilenceUsage: true,
 		Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
@@ -85,13 +90,14 @@ func newCommandLine(start Start, flags *pflag.FlagSet) *cobra.Command {
 	c := &commandLine{flags: flags, start: start}
 	startCmd := c.add(root, "start <file.md|directory|url>", "Start the Markdown preview server", cobra.ExactArgs(1), c.runStart,
 		"port", "host", "max-depth", "max-files", "no-open", "keep-alive", "no-sync", "trust-forwarded-prefix")
+	startCmd.ValidArgsFunction = completeSource
 	startCmd.Long = `Start the Markdown preview server.
 
 Set defaults in the [start] section of config.toml. Explicit flags override
 those settings for one run. Use --no-open=false to open the browser when
 no_open is enabled.`
 	document := group(root, "document", "Manage review documents")
-	c.add(document, "add <file.md|url>", "Register a document", c.documentArgs(1), withDatabase(c.addDocument), "create", "title", "tags")
+	c.add(document, "add <file.md|url>", "Register a document", c.documentArgs(1), withDatabase(c.addDocument), "create", "title", "tags").ValidArgsFunction = completeSource
 	c.add(document, "update <document-id>", "Update document attributes", c.documentUpdateArgs, withDatabase(c.updateDocument), "title", "tags")
 	c.add(document, "inspect <document-id>", "Show document details", c.oneID("Document ID"), withDatabase(c.inspectDocument))
 	c.add(document, "list", "List registered documents", cobra.NoArgs, withDatabase(listDocuments))
@@ -124,6 +130,7 @@ no_open is enabled.`
 	c.add(sync, "update <record-id>", "Update sync fingerprints", c.syncArgs, withDatabase(c.runSync), "generation", "source-hash", "destination-hash")
 	c.add(sync, "delete <record-id>", "Delete a sync record", c.syncArgs, withDatabase(c.runSync), "generation")
 	c.add(root, "update", "Install the latest Sadoku release", cobra.NoArgs, c.runUpdate, "channel")
+	addCompletionCommands(c, root)
 	return root
 }
 
