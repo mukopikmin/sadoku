@@ -15,12 +15,7 @@ import (
 func (c *commandLine) runTag(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	ctx, out, operation := cmd.Context(), cmd.OutOrStdout(), cmd.Name()
 	s := &session.Session{Repository: repo}
-	in := session.Input{Name: model.TrimSpace(c.value("name"))}
-	if operation == "add" {
-		if err := model.ValidateTagName(in.Name); err != nil {
-			return err
-		}
-	}
+	in := session.Input{Name: c.value("name")}
 	op := ""
 	switch operation {
 	case "list":
