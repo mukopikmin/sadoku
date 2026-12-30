@@ -4,14 +4,14 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  type RouteComponent,
 } from "@tanstack/react-router";
-import type { ComponentType } from "react";
 import { readPreviewBasePath } from "./api/basePath";
 
 const EmptyRoute = () => null;
 
 export const createPreviewRouter = (
-  rootComponent: ComponentType,
+  rootComponent: RouteComponent,
   initialEntries?: string[],
   basePath = readPreviewBasePath(),
 ) => {

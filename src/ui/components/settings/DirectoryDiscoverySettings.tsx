@@ -46,8 +46,8 @@ export const DirectoryDiscoverySettings = (
         role="group"
       >
         <Flex alignItems="center" justifyContent="space-between" gap="4">
-          <Text as="label" htmlFor="directory-max-depth" textStyle="label">
-            Maximum depth
+          <Text asChild textStyle="label">
+            <label htmlFor="directory-max-depth">Maximum depth</label>
           </Text>
           <Input
             id="directory-max-depth"
@@ -61,8 +61,8 @@ export const DirectoryDiscoverySettings = (
           />
         </Flex>
         <Flex alignItems="center" justifyContent="space-between" gap="4">
-          <Text as="label" htmlFor="directory-max-files" textStyle="label">
-            Maximum files
+          <Text asChild textStyle="label">
+            <label htmlFor="directory-max-files">Maximum files</label>
           </Text>
           <Input
             id="directory-max-files"

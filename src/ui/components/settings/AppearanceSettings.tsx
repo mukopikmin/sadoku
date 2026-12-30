@@ -58,13 +58,10 @@ export const AppearanceSettings = ({
   return (
     <>
       <Flex alignItems="center" justifyContent="space-between" gap="4">
-        <Text
-          as="label"
-          htmlFor="theme-mode"
-          id="theme-mode-label"
-          textStyle="label"
-        >
-          Theme
+        <Text asChild textStyle="label">
+          <label htmlFor="theme-mode" id="theme-mode-label">
+            Theme
+          </label>
         </Text>
         <Select.Root
           collection={themes}
