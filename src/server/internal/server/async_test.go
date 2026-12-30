@@ -19,6 +19,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/cli"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
@@ -180,11 +181,10 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 				repo.fail = errors.New("registration failed")
 			}
 			repositories := session.Repositories{
-				Documents:  repo,
-				Revisions:  base,
-				Comments:   base,
-				Tags:       base,
-				Statistics: repo.Statistics,
+				Documents: repo,
+				Revisions: base,
+				Comments:  base,
+				Tags:      base,
 			}
 			s, err := session.New(context.Background(), docs, repositories, config.Defaults())
 			if err != nil {
@@ -198,7 +198,7 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 				return "", ctx.Err()
 			}
 			url, stop := startAsyncTest(t, func(ctx context.Context, out io.Writer) error {
-				return startSession(ctx, cli.StartOptions{Source: docs, Host: "127.0.0.1", KeepAlive: true}, out, s, config.Defaults())
+				return startSession(ctx, cli.StartOptions{Source: docs, Host: "127.0.0.1", KeepAlive: true}, out, &api.Service{Session: s, Statistics: repo.Statistics}, config.Defaults())
 			})
 			awaitSignal(t, repo.registrationStarted)
 			client := previewv1connect.NewPreviewServiceClient(&http.Client{Timeout: 3 * time.Second}, url, connect.WithProtoJSON())
@@ -242,11 +242,11 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 			}
 			if outcome == "cancelled" {
 				stop()
-				result, err := s.Invoke(context.Background(), "GetDirectoryStatus", session.Input{})
+				got, err := s.DirectoryStatus()
 				if err != nil {
 					t.Fatal(err)
 				}
-				got := result.(session.DirectoryStatus)
+
 				if got.State != "error" || got.Error == nil || got.Error.Name != "AbortError" {
 					t.Fatalf("cancellation: %+v", got)
 				}

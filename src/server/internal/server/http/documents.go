@@ -3,7 +3,7 @@ package http
 import "net/http"
 
 func (r *router) listDocuments(w http.ResponseWriter, req *http.Request) {
-	documents, err := r.session.ListDocuments(req.Context(), false)
+	documents, err := r.service.Session.ListDocuments(req.Context(), false)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -16,7 +16,7 @@ func (r *router) listDocuments(w http.ResponseWriter, req *http.Request) {
 }
 
 func (r *router) getDocument(w http.ResponseWriter, req *http.Request) {
-	doc, err := r.session.GetDocument(req.Context(), int64(restParameters(req).DocumentID))
+	doc, err := r.service.Session.GetDocument(req.Context(), int64(restParameters(req).DocumentID))
 	if err != nil {
 		respondError(w, err)
 		return

@@ -19,8 +19,10 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func testRepositories(repo *repository.Repository) session.Repositories {
@@ -31,9 +33,17 @@ func testRepositories(repo *repository.Repository) session.Repositories {
 		CommentNotifications: repo,
 		TableLayouts:         repo,
 		Tags:                 repo,
-		Notes:                repo,
-		GlobalInstructions:   repo,
-		Statistics:           repo.Statistics,
+	}
+}
+
+func testService(s *session.Session, repo *repository.Repository) *api.Service {
+	return &api.Service{
+		Session:            s,
+		Tags:               usecase.NewTags(repo),
+		Instructions:       usecase.NewDocumentInstructions(repo),
+		Memories:           usecase.NewMemories(repo),
+		GlobalInstructions: usecase.NewGlobalInstructions(repo),
+		Statistics:         repo.Statistics,
 	}
 }
 
@@ -63,7 +73,7 @@ func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
 		t.Fatal(err)
 	}
 	s.Prepare(context.Background(), config.Defaults())
-	handler, err := httpadapter.New(s, httpadapter.Options{TrustForwardedPrefix: true})
+	handler, err := httpadapter.New(testService(s, repo), httpadapter.Options{TrustForwardedPrefix: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -423,7 +433,7 @@ func TestHTTPAssetsAndValidation(t *testing.T) {
 
 func TestNoSyncDisablesEvents(t *testing.T) {
 	s, _, _ := setup(t)
-	handler, err := httpadapter.New(s, httpadapter.Options{NoSync: true, OnStreamOpen: func() { t.Fatal("opened stream") }})
+	handler, err := httpadapter.New(&api.Service{Session: s}, httpadapter.Options{NoSync: true, OnStreamOpen: func() { t.Fatal("opened stream") }})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/cli"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
@@ -53,7 +54,7 @@ func TestGitHubPreviewLogsCanonicalTargetAndImmutableSource(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		done <- startSession(ctx, cli.StartOptions{Source: target + "?token=private#files", Host: "127.0.0.1", KeepAlive: true}, output, s, config.Defaults())
+		done <- startSession(ctx, cli.StartOptions{Source: target + "?token=private#files", Host: "127.0.0.1", KeepAlive: true}, output, &api.Service{Session: s}, config.Defaults())
 	}()
 	var previewURL string
 	select {

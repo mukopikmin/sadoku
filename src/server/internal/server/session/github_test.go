@@ -77,11 +77,11 @@ func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T
 	if doc.ID == old.ID || s.CommentDocumentID(doc.ID) != old.ID {
 		t.Fatal("canonical comment identity was not preserved")
 	}
-	result, err := s.Invoke(context.Background(), "ListComments", Input{DocumentID: ID(doc.ID)})
+	got, err := s.ListComments(context.Background(), doc.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := result.(model.Comments); len(got.Comments) != 1 || got.Comments[0].Body != "Review" {
+	if len(got.Comments) != 1 || got.Comments[0].Body != "Review" {
 		t.Fatal(got)
 	}
 	summaries, err := s.ListDocuments(t.Context(), true)
@@ -91,8 +91,8 @@ func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T
 	if progress := summaries[0].CommentProgress; progress == nil || *progress != (model.CommentProgress{Total: 1}) {
 		t.Fatalf("progress for the PR document did not include canonical comments: %v", progress)
 	}
-	in := Input{DocumentID: ID(doc.ID), CommentID: 1, HeadSHA: sha, DisplayedMarkdown: markdown, CreatedAt: "2026-10-25T00:00:00.000Z", Body: "Review", StartLine: 2, EndLine: 2}
-	result, err = s.Invoke(context.Background(), "ExportCommentToGitHub", in)
+	in := ExportInput{DocumentID: doc.ID, CommentID: 1, HeadSHA: sha, DisplayedMarkdown: markdown, CreatedAt: "2026-10-25T00:00:00.000Z", Body: "Review", StartLine: 2, EndLine: 2}
+	result, err := s.ExportCommentToGitHub(context.Background(), in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T
 		t.Fatal("review would be submitted or target the wrong head", string(b))
 	}
 	in.HeadSHA = strings.Repeat("b", 40)
-	if _, err = s.Invoke(context.Background(), "ExportCommentToGitHub", in); err == nil {
+	if _, err = s.ExportCommentToGitHub(context.Background(), in); err == nil {
 		t.Fatal("accepted a stale displayed head")
 	}
 }

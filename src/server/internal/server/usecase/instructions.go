@@ -14,11 +14,12 @@ type instructionRepository interface {
 
 // Instructions reads and sets the single instruction value in each scope.
 type Instructions struct {
-	repo instructionRepository
+	document DocumentNotes
+	global   GlobalInstructions
 }
 
 func NewInstructions(repo instructionRepository) Instructions {
-	return Instructions{repo: repo}
+	return Instructions{document: NewDocumentInstructions(repo), global: NewGlobalInstructions(repo)}
 }
 
 // Get returns the instruction for a document, or the global instruction when documentID is zero.
@@ -41,23 +42,23 @@ func (i Instructions) Set(ctx context.Context, documentID int64, input string) (
 			return "", nil
 		}
 		if documentID == 0 {
-			return "", i.repo.DeleteGlobalInstruction(ctx, notes[0].ID)
+			return "", i.global.Delete(ctx, notes[0].ID)
 		}
-		return "", i.repo.DeleteNote(ctx, "instruction", documentID, notes[0].ID)
+		return "", i.document.Delete(ctx, documentID, notes[0].ID)
 	}
 
 	content := strings.TrimRight(strings.ReplaceAll(strings.ReplaceAll(input, "\r\n", "\n"), "\r", "\n"), "\n")
 	if documentID == 0 {
-		_, err = i.repo.SaveGlobalInstruction(ctx, model.Note{Content: content})
+		_, err = i.global.Create(ctx, content)
 	} else {
-		_, err = i.repo.SaveNote(ctx, "instruction", model.Note{DocumentID: documentID, Content: content})
+		_, err = i.document.Create(ctx, documentID, content)
 	}
 	return content, err
 }
 
 func (i Instructions) list(ctx context.Context, documentID int64) ([]model.Note, error) {
 	if documentID == 0 {
-		return i.repo.GlobalInstructions(ctx)
+		return i.global.List(ctx)
 	}
-	return i.repo.Notes(ctx, "instruction", documentID)
+	return i.document.List(ctx, documentID)
 }

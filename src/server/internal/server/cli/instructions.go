@@ -10,11 +10,11 @@ func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *repos
 	ctx := cmd.Context()
 	var documentID int64
 	if !c.on("global") {
-		s, err := c.documentSession(ctx, repo, false)
+		doc, err := c.selectDocument(ctx, repo, false)
 		if err != nil {
 			return err
 		}
-		documentID = s.Documents[0].ID
+		documentID = doc.ID
 	}
 
 	instructions := usecase.NewInstructions(repo)
@@ -26,7 +26,7 @@ func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *repos
 		content, err = instructions.Get(ctx, documentID)
 	}
 	if err != nil {
-		return commandError("instruction", err)
+		return err
 	}
 	return printJSON(cmd.OutOrStdout(), map[string]string{"content": content})
 }

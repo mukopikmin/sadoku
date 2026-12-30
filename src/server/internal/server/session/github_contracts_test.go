@@ -164,7 +164,7 @@ func TestLegacyGitHubPullFailureTranscripts(t *testing.T) {
 
 type githubFixture struct {
 	s                           *Session
-	in                          Input
+	in                          ExportInput
 	responses                   map[string]any
 	directory, endpoint, marker string
 }
@@ -219,7 +219,7 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 	f := &githubFixture{directory: root, endpoint: "repos/owner/repo/pulls/1"}
 	sha := strings.Repeat("a", 40)
 	pullURL := "https://github.com/owner/repo/pull/1"
-	f.in = Input{CommentID: 1, HeadSHA: sha, DisplayedMarkdown: "Title\nBody\n", CreatedAt: "2026-10-25T00:00:00.000Z", Body: "Review", StartLine: 2, EndLine: 2}
+	f.in = ExportInput{CommentID: 1, HeadSHA: sha, DisplayedMarkdown: "Title\nBody\n", CreatedAt: "2026-10-25T00:00:00.000Z", Body: "Review", StartLine: 2, EndLine: 2}
 	key, _ := json.Marshal([]any{pullURL, "readme.md", 1, f.in.CreatedAt})
 	f.marker = fmt.Sprintf("<!-- sadoku-comment:%x -->", sha256.Sum256(key))
 	f.responses = map[string]any{
@@ -239,12 +239,12 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 		t.Fatal(err)
 	}
 	f.s.ReadRemote = func(context.Context, string) (string, error) { return f.in.DisplayedMarkdown, nil }
-	f.in.DocumentID = ID(f.s.Documents[0].ID)
+	f.in.DocumentID = f.s.Documents[0].ID
 	comments, _, err := model.ChangeComment("CreateComment", model.Comments{Comments: []model.Comment{}}, model.CommentInput{StartLine: 2, EndLine: 2, Body: "Review"}, f.in.DisplayedMarkdown, f.in.CreatedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = f.s.saveComments(t.Context(), int64(f.in.DocumentID), comments); err != nil {
+	if err = f.s.saveComments(t.Context(), f.in.DocumentID, comments); err != nil {
 		t.Fatal(err)
 	}
 	return f
@@ -297,7 +297,7 @@ func (f *githubFixture) mutations(t *testing.T) []map[string]any {
 
 func TestGitHubExportReusesPendingReviewsAndSurvivesRestart(t *testing.T) {
 	f := newGitHubFixture(t)
-	result, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in)
+	result, err := f.s.ExportCommentToGitHub(context.Background(), f.in)
 	if err != nil || result.(map[string]any)["state"] != "pending" {
 		t.Fatalf("create: %v %v", result, err)
 	}
@@ -308,12 +308,12 @@ func TestGitHubExportReusesPendingReviewsAndSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	restarted.ReadRemote = f.s.ReadRemote
-	if _, err = restarted.Invoke(context.Background(), "ExportCommentToGitHub", f.in); err != nil {
+	if _, err = restarted.ExportCommentToGitHub(context.Background(), f.in); err != nil {
 		t.Fatal("update after restart:", err)
 	}
 	f.pending(t, f.in.Body+"\n\n"+f.marker)
 	f.write(t)
-	if _, err = restarted.Invoke(context.Background(), "ExportCommentToGitHub", f.in); err != nil {
+	if _, err = restarted.ExportCommentToGitHub(context.Background(), f.in); err != nil {
 		t.Fatal("idempotent export:", err)
 	}
 	calls := f.mutations(t)
@@ -340,7 +340,7 @@ func TestGitHubExportFindsViewerSubmittedCommentAfterOtherReviewers(t *testing.T
 			viewer["pull_request_review_id"] = 8
 			f.responses[f.endpoint+"/comments?per_page=100&page=1"] = []any{other, viewer}
 			f.write(t)
-			result, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in)
+			result, err := f.s.ExportCommentToGitHub(context.Background(), f.in)
 			if err != nil || result.(map[string]any)["state"] != "submitted" || len(f.mutations(t)) != 0 {
 				t.Fatalf("submitted export: %v %v", result, err)
 			}
@@ -383,7 +383,7 @@ func TestGitHubExportFailsClosedBeforeMutations(t *testing.T) {
 				f.responses["on PullRequestReviewComment"].(map[string]any)["errors"] = []any{map[string]any{"message": "failed"}}
 			}
 			f.write(t)
-			if _, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in); err == nil {
+			if _, err := f.s.ExportCommentToGitHub(context.Background(), f.in); err == nil {
 				t.Fatal("export accepted changed or malformed remote state")
 			}
 			if calls := f.mutations(t); len(calls) != 0 {
@@ -410,7 +410,7 @@ func TestGitHubExportPaginatesAndAddsToTheViewerReview(t *testing.T) {
 	f.responses[f.endpoint+"/reviews/7/comments?per_page=100&page=1"] = replies
 	f.responses[f.endpoint+"/reviews/7/comments?per_page=100&page=2"] = []any{}
 	f.write(t)
-	if _, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in); err != nil {
+	if _, err := f.s.ExportCommentToGitHub(context.Background(), f.in); err != nil {
 		t.Fatal(err)
 	}
 	calls := f.mutations(t)
@@ -438,12 +438,12 @@ func TestGitHubExportDiffEligibilityAndMutationFailures(t *testing.T) {
 				f.responses[f.endpoint+"/files?per_page=100&page=2"] = map[string]any{"__stderr": "unnecessary request"}
 			case "split hunks", "multiline hunk":
 				f.in.StartLine = 1
-				comments, err := f.s.Repositories.Comments.ReadComments(t.Context(), f.s.CommentDocumentID(int64(f.in.DocumentID)))
+				comments, err := f.s.Repositories.Comments.ReadComments(t.Context(), f.s.CommentDocumentID(f.in.DocumentID))
 				if err != nil {
 					t.Fatal(err)
 				}
 				comments.Comments[0].StartLine = 1
-				if err := f.s.Repositories.Comments.SaveComments(t.Context(), f.s.CommentDocumentID(int64(f.in.DocumentID)), comments); err != nil {
+				if err := f.s.Repositories.Comments.SaveComments(t.Context(), f.s.CommentDocumentID(f.in.DocumentID), comments); err != nil {
 					t.Fatal(err)
 				}
 				if scenario == "split hunks" {
@@ -453,7 +453,7 @@ func TestGitHubExportDiffEligibilityAndMutationFailures(t *testing.T) {
 				f.responses["addPullRequestReview("].(map[string]any)["errors"] = []any{map[string]any{"message": "failed despite data"}}
 			}
 			f.write(t)
-			_, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in)
+			_, err := f.s.ExportCommentToGitHub(context.Background(), f.in)
 			calls := f.mutations(t)
 			if scenario == "multiline hunk" {
 				if err != nil || len(calls) != 1 || calls[0]["Variables"].(map[string]any)["startLine"] != float64(1) {
@@ -483,10 +483,10 @@ func TestGitHubExportRebasesBeforeRecheckingTheComment(t *testing.T) {
 	file := f.responses[f.endpoint+"/files?per_page=100&page=1"].([]any)[0].(map[string]any)
 	file["patch"] = "@@ -1,2 +1,3 @@\n+Inserted\n Title\n Body"
 	f.write(t)
-	if _, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in); err != nil {
+	if _, err := f.s.ExportCommentToGitHub(context.Background(), f.in); err != nil {
 		t.Fatal("rebased comment was rejected:", err)
 	}
-	comments, err := f.s.Repositories.Comments.ReadComments(t.Context(), f.s.CommentDocumentID(int64(f.in.DocumentID)))
+	comments, err := f.s.Repositories.Comments.ReadComments(t.Context(), f.s.CommentDocumentID(f.in.DocumentID))
 	if err != nil || comments.Comments[0].StartLine != 3 || *comments.SourceSnapshot != f.in.DisplayedMarkdown {
 		t.Fatalf("rebase was not saved: %+v %v", comments, err)
 	}
@@ -505,7 +505,7 @@ func TestGitHubExportRejectsConcurrentRequestsAndClearsBusyState(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in)
+		_, err := f.s.ExportCommentToGitHub(context.Background(), f.in)
 		done <- err
 	}()
 	select {
@@ -515,7 +515,7 @@ func TestGitHubExportRejectsConcurrentRequestsAndClearsBusyState(t *testing.T) {
 	}
 	second := make(chan error, 1)
 	go func() {
-		_, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in)
+		_, err := f.s.ExportCommentToGitHub(context.Background(), f.in)
 		second <- err
 	}()
 	select {
@@ -568,7 +568,7 @@ func TestLegacyGitHubExportTranscripts(t *testing.T) {
 				f.responses[key] = value
 			}
 			f.write(t)
-			result, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in)
+			result, err := f.s.ExportCommentToGitHub(context.Background(), f.in)
 			if test.Expected.Error != "" {
 				if err == nil || !strings.Contains(err.Error(), `"code":"`+test.Expected.Error+`"`) {
 					t.Errorf("export error: %v; want %s", err, test.Expected.Error)
@@ -600,7 +600,7 @@ func TestGitHubExportAllowsLocalEditsAndRefusesChangedComments(t *testing.T) {
 		return f.in.DisplayedMarkdown, nil
 	}
 	done := make(chan error, 1)
-	go func() { _, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in); done <- err }()
+	go func() { _, err := f.s.ExportCommentToGitHub(context.Background(), f.in); done <- err }()
 	select {
 	case <-entered:
 	case <-time.After(5 * time.Second):
@@ -608,7 +608,7 @@ func TestGitHubExportAllowsLocalEditsAndRefusesChangedComments(t *testing.T) {
 	}
 	edited := make(chan error, 1)
 	go func() {
-		_, err := f.s.Invoke(context.Background(), "UpdateComment", Input{DocumentID: f.in.DocumentID, CommentID: f.in.CommentID, Body: "Changed during export"})
+		_, err := f.s.ChangeComment(context.Background(), f.in.DocumentID, "UpdateComment", model.CommentInput{CommentID: f.in.CommentID, Body: "Changed during export"})
 		edited <- err
 	}()
 	select {
@@ -635,7 +635,7 @@ func TestGitHubRequestsKeepTheirSourceAndRecheckSessionChanges(t *testing.T) {
 	for _, operation := range []string{"GetDocument", "ExportCommentToGitHub"} {
 		t.Run(operation, func(t *testing.T) {
 			f := newGitHubFixture(t)
-			id := int64(f.in.DocumentID)
+			id := f.in.DocumentID
 			originalSource := f.s.Sources[id]
 			entered, release := make(chan struct{}), make(chan struct{})
 			var once sync.Once
@@ -657,7 +657,7 @@ func TestGitHubRequestsKeepTheirSourceAndRecheckSessionChanges(t *testing.T) {
 					done <- response{value: value, err: err}
 					return
 				}
-				_, err := f.s.Invoke(context.Background(), "ExportCommentToGitHub", f.in)
+				_, err := f.s.ExportCommentToGitHub(context.Background(), f.in)
 				done <- response{err: err}
 			}()
 			select {

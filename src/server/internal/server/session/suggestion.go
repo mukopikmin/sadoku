@@ -19,7 +19,13 @@ import (
 
 const maxSuggestionTargetBytes = 32 << 20
 
-func (s *Session) applySuggestion(ctx context.Context, doc model.Document, commentID int64, replacement *string) (any, error) {
+func (s *Session) ApplySuggestion(ctx context.Context, documentID, commentID int64, replacement *string) (any, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	doc, err := s.Find(documentID)
+	if err != nil {
+		return nil, err
+	}
 	source := s.Sources[doc.ID]
 	_, _, remote := Source(source)
 	if remote || s.GitHub != nil || doc.Deleted {

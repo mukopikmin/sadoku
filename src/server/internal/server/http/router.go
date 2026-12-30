@@ -19,7 +19,6 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/mukopikmin/sadoku/internal/ui"
 )
@@ -35,7 +34,7 @@ type entry struct {
 	CSS, Assets []string
 }
 type router struct {
-	session   *session.Session
+	service   *api.Service
 	options   Options
 	assets    fs.FS
 	manifest  map[string]entry
@@ -43,7 +42,7 @@ type router struct {
 	immutable map[string]bool
 }
 
-func New(s *session.Session, options Options) (http.Handler, error) {
+func New(service *api.Service, options Options) (http.Handler, error) {
 	assets, err := fs.Sub(ui.Assets, "dist")
 	if err != nil {
 		return nil, err
@@ -52,7 +51,7 @@ func New(s *session.Session, options Options) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &router{session: s, options: options, assets: assets, manifest: map[string]entry{}, mux: chi.NewRouter(), immutable: map[string]bool{}}
+	r := &router{service: service, options: options, assets: assets, manifest: map[string]entry{}, mux: chi.NewRouter(), immutable: map[string]bool{}}
 	if err = json.Unmarshal(b, &r.manifest); err != nil {
 		return nil, err
 	}
@@ -68,7 +67,7 @@ func New(s *session.Session, options Options) (http.Handler, error) {
 			}
 		}
 	}
-	servicePath, handler := previewv1connect.NewPreviewServiceHandler(&api.Service{Session: s}, connect.WithReadMaxBytes(32<<20), connect.WithRequireConnectProtocolHeader())
+	servicePath, handler := previewv1connect.NewPreviewServiceHandler(service, connect.WithReadMaxBytes(32<<20), connect.WithRequireConnectProtocolHeader())
 	// Match decoded paths, as the previous net/http router did.
 	r.mux.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -206,14 +205,14 @@ func (r *router) rest(w http.ResponseWriter, req *http.Request, operation string
 	method := req.Method
 	export := operation == "ExportCommentToGitHub"
 	if export {
-		if r.session.ExportInProgress() {
+		if r.service.Session.ExportInProgress() {
 			githubExportError(w, "export_busy", 0)
 			return
 		}
-		r.session.Mu.Lock()
-		_, findErr := r.session.Find(int64(input.DocumentID))
-		available := r.session.GitHub != nil
-		r.session.Mu.Unlock()
+		r.service.Session.Mu.Lock()
+		_, findErr := r.service.Session.Find(int64(input.DocumentID))
+		available := r.service.Session.GitHub != nil
+		r.service.Session.Mu.Unlock()
 		if findErr != nil {
 			githubExportError(w, "export_document_not_found", 0)
 			return
@@ -315,9 +314,9 @@ func (r *router) rest(w http.ResponseWriter, req *http.Request, operation string
 	var result any
 	var err error
 	if operation == "UpdateTag" {
-		result, err = r.session.UpdateTag(req.Context(), int64(input.ID), tagPatch)
+		result, err = r.service.Tags.Update(req.Context(), int64(input.ID), tagPatch)
 	} else {
-		result, err = r.session.Invoke(req.Context(), operation, input)
+		result, err = r.service.Invoke(req.Context(), operation, input)
 	}
 	if err != nil {
 		if export {

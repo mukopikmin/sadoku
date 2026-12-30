@@ -18,8 +18,10 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func Run(ctx context.Context, args []string, out io.Writer) error {
@@ -62,9 +64,6 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 		CommentNotifications: repo,
 		TableLayouts:         repo,
 		Tags:                 repo,
-		Notes:                repo,
-		GlobalInstructions:   repo,
-		Statistics:           repo.Statistics,
 	}, settings)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -72,10 +71,19 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 		}
 		return err
 	}
-	return startSession(ctx, options, out, s, settings)
+	service := &api.Service{
+		Session:            s,
+		Tags:               usecase.NewTags(repo),
+		Instructions:       usecase.NewDocumentInstructions(repo),
+		Memories:           usecase.NewMemories(repo),
+		GlobalInstructions: usecase.NewGlobalInstructions(repo),
+		Statistics:         repo.Statistics,
+	}
+	return startSession(ctx, options, out, service, settings)
 }
 
-func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, s *session.Session, settings config.Settings) error {
+func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, service *api.Service, settings config.Settings) error {
+	s := service.Session
 	_, source, _ := session.Source(options.Source)
 	if s.GitHub != nil {
 		source = s.GitHub.URL
@@ -100,7 +108,7 @@ func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, 
 	var mu sync.Mutex
 	streams := 0
 	var timer *time.Timer
-	handler, err := httpadapter.New(s, httpadapter.Options{NoSync: options.NoSync, TrustForwardedPrefix: options.TrustForwardedPrefix, Log: log, OnStreamOpen: func() {
+	handler, err := httpadapter.New(service, httpadapter.Options{NoSync: options.NoSync, TrustForwardedPrefix: options.TrustForwardedPrefix, Log: log, OnStreamOpen: func() {
 		mu.Lock()
 		defer mu.Unlock()
 		streams++

@@ -6,11 +6,12 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
-func (s *Session) listComments(ctx context.Context, id int64) (model.Comments, error) {
+func (s *Session) ListComments(ctx context.Context, id int64) (model.Comments, error) {
 	comments, markdown, source, pull, head, err := s.commentListSnapshot(ctx, id)
 	if err != nil {
 		return model.Comments{}, err
@@ -69,4 +70,13 @@ func (s *Session) commentListSnapshot(ctx context.Context, id int64) (comments m
 		markdown, err = *comments.SourceSnapshot, nil
 	}
 	return
+}
+
+func (s *Session) ChangeComment(ctx context.Context, id int64, operation string, input model.CommentInput) (any, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	if _, err := s.Find(id); err != nil {
+		return nil, err
+	}
+	return s.commentAccess(id).Change(ctx, operation, input, db.Now)
 }

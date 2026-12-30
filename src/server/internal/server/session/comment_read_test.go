@@ -31,11 +31,11 @@ func TestListCommentsReadsOnceAfterSourceIO(t *testing.T) {
 		}
 		return "text", repo.SaveComments(ctx, id, doc)
 	}
-	result, err := s.Invoke(t.Context(), "ListComments", Input{DocumentID: ID(id)})
+	got, err := s.ListComments(t.Context(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := result.(model.Comments)
+
 	if counter.reads != 1 || len(got.Comments) != 1 || got.Comments[0].Body != "concurrent review" {
 		t.Fatalf("reads=%d comments=%+v", counter.reads, got)
 	}

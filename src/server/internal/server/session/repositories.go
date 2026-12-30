@@ -1,11 +1,6 @@
 package session
 
-import (
-	"context"
-
-	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/usecase"
-)
+import "github.com/mukopikmin/sadoku/internal/server/usecase"
 
 // Repositories groups the persistence dependencies used by a preview session.
 type Repositories struct {
@@ -15,7 +10,4 @@ type Repositories struct {
 	CommentNotifications usecase.CommentNotificationRepository
 	TableLayouts         usecase.TableLayoutRepository
 	Tags                 usecase.TagRepository
-	Notes                usecase.NoteRepository
-	GlobalInstructions   usecase.GlobalInstructionRepository
-	Statistics           func(context.Context, bool) (model.DatabaseStatistics, error)
 }

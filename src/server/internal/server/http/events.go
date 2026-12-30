@@ -11,8 +11,6 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 )
 
 type watchTarget struct {
@@ -29,38 +27,22 @@ func (r *router) events(w http.ResponseWriter, req *http.Request, id int64) {
 		http.NotFound(w, req)
 		return
 	}
-	updates, unsubscribe := r.session.SubscribeInvalidation()
+	updates, unsubscribe := r.service.Session.SubscribeInvalidation()
 	defer unsubscribe()
-	targets := []watchTarget{}
-	r.session.Mu.Lock()
-	if id != 0 {
-		if _, err := r.session.Find(id); err != nil {
-			r.session.Mu.Unlock()
-			respondError(w, err)
-			return
-		}
-		source := r.session.Sources[id]
-		if _, _, remote := session.Source(source); !remote {
-			targets = append(targets, watchTarget{path: source, resources: []string{"document", "comments"}, markdown: true})
-		}
-		identity, _, _ := session.Source(source)
-		notification, err := r.session.Repositories.CommentNotifications.CommentsNotificationSourcePath(req.Context(), identity)
-		if err != nil {
-			r.session.Mu.Unlock()
-			respondError(w, err)
-			return
-		}
-		targets = append(targets, watchTarget{path: notification, resources: []string{"comments"}})
-	} else {
-		directory, err := r.session.Repositories.CommentNotifications.CommentsNotificationDirectory(req.Context())
-		if err != nil {
-			r.session.Mu.Unlock()
-			respondError(w, err)
-			return
-		}
-		targets = append(targets, watchTarget{path: directory, resources: []string{"documents"}, directory: true})
+	paths, err := r.service.Session.WatchPaths(req.Context(), id)
+	if err != nil {
+		respondError(w, err)
+		return
 	}
-	r.session.Mu.Unlock()
+	targets := []watchTarget{}
+	if id == 0 {
+		targets = append(targets, watchTarget{path: paths.Comments, resources: []string{"documents"}, directory: true})
+	} else {
+		if paths.Markdown != "" {
+			targets = append(targets, watchTarget{path: paths.Markdown, resources: []string{"document", "comments"}, markdown: true})
+		}
+		targets = append(targets, watchTarget{path: paths.Comments, resources: []string{"comments"}})
+	}
 	var events <-chan fsnotify.Event
 	var watchErrors <-chan error
 	if len(targets) > 0 {
@@ -131,7 +113,7 @@ func (r *router) events(w http.ResponseWriter, req *http.Request, id int64) {
 			for _, target := range targets {
 				if target.directory {
 					if event.Has(fsnotify.Create|fsnotify.Write) &&
-						r.isSessionCommentNotification(filepath.Base(event.Name)) {
+						r.service.Session.IsCommentNotification(filepath.Base(event.Name)) {
 						if err := send(target.resources); err != nil {
 							return
 						}
@@ -168,20 +150,4 @@ func (r *router) events(w http.ResponseWriter, req *http.Request, id int64) {
 			flusher.Flush()
 		}
 	}
-}
-
-func (r *router) isSessionCommentNotification(name string) bool {
-	hash, ok := strings.CutSuffix(name, ".changed")
-	if !ok {
-		return false
-	}
-	r.session.Mu.Lock()
-	defer r.session.Mu.Unlock()
-	for _, source := range r.session.Sources {
-		identity, _, _ := session.Source(source)
-		if model.HashSource(identity) == hash {
-			return true
-		}
-	}
-	return false
 }

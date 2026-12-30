@@ -23,31 +23,6 @@ type failedRegistration struct {
 	stage string
 }
 
-func TestInvokeCancelsWhileWaitingForDatabaseConnection(t *testing.T) {
-	repo := directoryRepository(t)
-	conn, err := repo.DB.Conn(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = conn.Close() }()
-	s := &Session{Repositories: Repositories{Statistics: repo.Statistics}}
-	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
-	defer cancel()
-	done := make(chan error, 1)
-	go func() {
-		_, err := s.Invoke(ctx, "GetStatistics", Input{})
-		done <- err
-	}()
-	select {
-	case err := <-done:
-		if !errors.Is(err, context.DeadlineExceeded) {
-			t.Fatalf("operation error = %v, want expired deadline", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("canceled operation kept waiting for the database connection")
-	}
-}
-
 func (r failedRegistration) Ensure(ctx context.Context, path string) (model.Document, error) {
 	if r.stage == "ensure" {
 		return model.Document{}, errors.New("registration failed")
@@ -103,6 +78,9 @@ func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
 			}
 			if len(s.Documents) != 0 {
 				t.Fatal("partially registered document was published")
+			}
+			if _, ok := s.createdPaths[filepath.Join(root, "saved.md")]; !ok {
+				t.Fatal("created file was not tracked for reload")
 			}
 		})
 	}
@@ -210,7 +188,12 @@ func TestSlowMarkdownReadsAllowOtherRequests(t *testing.T) {
 					first <- err
 					return
 				}
-				_, err := s.Invoke(context.Background(), operation, Input{DocumentID: 1, StartLine: 1, EndLine: 1, Body: "Review"})
+				if operation == "ListComments" {
+					_, err := s.ListComments(context.Background(), 1)
+					first <- err
+					return
+				}
+				_, err := s.ChangeComment(context.Background(), 1, operation, model.CommentInput{StartLine: 1, EndLine: 1, Body: "Review"})
 				first <- err
 			}()
 			select {
@@ -234,7 +217,7 @@ func TestSlowMarkdownReadsAllowOtherRequests(t *testing.T) {
 				t.Fatal(err)
 			}
 			if operation == "CreateComment" {
-				if _, err := s.Invoke(t.Context(), "UpdateComment", Input{DocumentID: 1, CommentID: 1, Body: "Updated while reading"}); err != nil {
+				if _, err := s.ChangeComment(t.Context(), 1, "UpdateComment", model.CommentInput{CommentID: 1, Body: "Updated while reading"}); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -261,27 +244,27 @@ func TestCreateCommentChecksDisplayedRevisionAndRebasesExistingComments(t *testi
 	const original = "Intro\n\nTarget\n\nEnd"
 	source := original
 	s.ReadRemote = func(context.Context, string) (string, error) { return source, nil }
-	previewID := func(documentID int64) ID {
+	previewID := func(documentID int64) int64 {
 		t.Helper()
 		preview, err := s.GetDocumentWithRevision(ctx, documentID)
 		if err != nil || preview.RevisionID <= 0 || preview.Markdown != source {
 			t.Fatalf("preview: %+v %v", preview, err)
 		}
-		return ID(preview.RevisionID)
+		return preview.RevisionID
 	}
 	displayed := previewID(1)
 	if repeated := previewID(1); repeated != displayed {
 		t.Fatalf("unchanged preview received a different ID: %d", repeated)
 	}
-	in := Input{DocumentID: 1, Body: "review", StartLine: 3, EndLine: 3, RevisionID: &displayed}
-	if _, err := s.Invoke(ctx, "CreateComment", in); err != nil {
+	in := model.CommentInput{Body: "review", StartLine: 3, EndLine: 3, ExpectedRevisionID: &displayed}
+	if _, err := s.ChangeComment(ctx, 1, "CreateComment", in); err != nil {
 		t.Fatal(err)
 	}
 	source = "Target\n\nEnd"
 	requireConflict := func() {
 		t.Helper()
 		var failure *usecase.Failure
-		if _, err := s.Invoke(ctx, "CreateComment", in); !errors.As(err, &failure) || failure.Kind != "aborted" {
+		if _, err := s.ChangeComment(ctx, 1, "CreateComment", in); !errors.As(err, &failure) || failure.Kind != "aborted" {
 			t.Fatalf("revision conflict: %v", err)
 		}
 	}
@@ -299,18 +282,18 @@ func TestCreateCommentChecksDisplayedRevisionAndRebasesExistingComments(t *testi
 		t.Fatalf("preview or rejected post advanced comment positions: %+v %v", stored, err)
 	}
 	displayed = current
-	if _, err := s.Invoke(ctx, "CreateComment", in); err != nil {
+	if _, err := s.ChangeComment(ctx, 1, "CreateComment", in); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
 		if previewID(1) != current {
 			t.Fatal("saving comments created a duplicate revision")
 		}
-		result, err := s.Invoke(ctx, "ListComments", in)
+		result, err := s.ListComments(ctx, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
-		comments := result.(model.Comments).Comments
+		comments := result.Comments
 		if len(comments) != 2 || comments[0].StartLine != 1 || comments[0].OriginalStartLine != 3 || comments[1].StartLine != 3 {
 			t.Fatalf("rebased comments: %+v", comments)
 		}
@@ -326,22 +309,23 @@ func TestCreateCommentRebasesExistingAnchors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := Input{DocumentID: ID(s.Documents[0].ID), StartLine: 2, EndLine: 2, Body: "First"}
-	if _, err := s.Invoke(t.Context(), "CreateComment", input); err != nil {
+	id := s.Documents[0].ID
+	input := model.CommentInput{StartLine: 2, EndLine: 2, Body: "First"}
+	if _, err := s.ChangeComment(t.Context(), id, "CreateComment", input); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(file, []byte("Heading\nInserted\nOld body\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	input.Body = "Second"
-	if _, err := s.Invoke(t.Context(), "CreateComment", input); err != nil {
+	if _, err := s.ChangeComment(t.Context(), id, "CreateComment", input); err != nil {
 		t.Fatal(err)
 	}
-	result, err := s.Invoke(t.Context(), "ListComments", input)
+	result, err := s.ListComments(t.Context(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	comments := result.(model.Comments).Comments
+	comments := result.Comments
 	if len(comments) != 2 || comments[0].StartLine != 3 || comments[0].OriginalStartLine != 2 ||
 		comments[0].CurrentSourceText == nil || *comments[0].CurrentSourceText != "Old body" ||
 		comments[1].StartLine != 2 {

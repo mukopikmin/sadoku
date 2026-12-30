@@ -306,7 +306,7 @@ func graphql(ctx context.Context, query string, variables map[string]any, out an
 	}
 	return json.Unmarshal(result.Data, out)
 }
-func (s *Session) exportComment(ctx context.Context, doc model.Document, in Input, assertTarget func() error) (any, error) {
+func (s *Session) exportComment(ctx context.Context, doc model.Document, in ExportInput, assertTarget func() error) (any, error) {
 	if err := assertTarget(); err != nil {
 		return nil, err
 	}
@@ -337,7 +337,7 @@ func (s *Session) exportComment(ctx context.Context, doc model.Document, in Inpu
 	}
 	var target *model.Comment
 	for i := range comments.Comments {
-		if comments.Comments[i].ID == int64(in.CommentID) {
+		if comments.Comments[i].ID == in.CommentID {
 			target = &comments.Comments[i]
 		}
 	}

@@ -15,18 +15,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func commandError(command string, err error) error {
-	if command == "instruction" || command == "memory" {
-		kind := strings.ToUpper(command[:1]) + command[1:]
-		if err.Error() == "Note not found." {
-			return fmt.Errorf("%s not found.", kind)
-		}
-		if err.Error() == "Content must not be empty." {
-			return fmt.Errorf("%s content must not be empty.", kind)
-		}
-	}
-	return err
-}
 func commentError(err error, in model.CommentInput) error {
 	if err == nil {
 		return nil
@@ -44,28 +32,31 @@ func commentError(err error, in model.CommentInput) error {
 	}
 	return err
 }
-func readCLI(ctx context.Context, s *session.Session, id int64) (string, error) {
-	markdown, err := s.Read(ctx, id)
+func readCLI(ctx context.Context, source string) (string, error) {
+	markdown, err := session.ReadMarkdown(ctx, source)
 	if errors.Is(err, os.ErrNotExist) {
-		return "", fmt.Errorf("No such file or directory (os error 2): readfile '%s'", s.Sources[id])
+		return "", fmt.Errorf("No such file or directory (os error 2): readfile '%s'", source)
 	}
 	return markdown, err
 }
-func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *repository.Repository) error {
+func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
 	ctx, out := cmd.Context(), cmd.OutOrStdout()
-	s, err := c.documentSession(ctx, repository, true)
+	doc, err := c.selectDocument(ctx, repo, true)
 	if err != nil {
 		return err
 	}
-	repo := s.Repositories.Comments
-	id := s.Documents[0].ID
+	id := doc.ID
+	source := doc.FilePath
+	if c.has("source") {
+		_, source, _ = session.Source(c.value("source"))
+	}
 	comments, err := repo.ReadComments(ctx, id)
 	if err != nil {
 		return err
 	}
 	operation := cmd.Name()
 	if operation == "list" {
-		markdown, err := readCLI(ctx, s, id)
+		markdown, err := readCLI(ctx, source)
 		if err != nil {
 			return err
 		}
@@ -167,7 +158,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 		switch operation {
 		case "add":
 			op = "CreateComment"
-			markdown, err = readCLI(ctx, s, id)
+			markdown, err = readCLI(ctx, source)
 			if err != nil {
 				return err
 			}
@@ -213,7 +204,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 		comment.CurrentSourceText = model.RangeText(*comments.SourceSnapshot, comment.StartLine, comment.EndLine)
 	}
 	if op == "CreateReply" {
-		current, err := readCLI(ctx, s, id)
+		current, err := readCLI(ctx, source)
 		if err != nil {
 			return err
 		}

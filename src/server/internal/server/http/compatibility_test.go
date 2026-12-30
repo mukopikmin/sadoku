@@ -135,7 +135,7 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			handler, err := httpadapter.New(s, httpadapter.Options{TrustForwardedPrefix: true})
+			handler, err := httpadapter.New(testService(s, repo), httpadapter.Options{TrustForwardedPrefix: true})
 			if err != nil {
 				t.Fatal(err)
 			}
