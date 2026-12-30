@@ -85,8 +85,9 @@ These instructions apply to the entire repository.
   tooling unit tests as `*_test.go` and put cross-module server tests in
   `src/server/test/integration/`.
 - Keep `go.mod` and `go.sum` consistent. SQLite uses `mattn/go-sqlite3` and
-  requires `CGO_ENABLED=1` and a C compiler. Build release binaries on their
-  target OS and architecture. Cross-compilation requires a target C toolchain.
+  requires `CGO_ENABLED=1` and a C compiler. Build release binaries on Linux.
+  Use GCC for Linux and Zig for Windows and macOS as described in the
+  [development guide](docs/development.md).
 - Preserve HTTP paths, status codes, response fields, and protocol contracts.
   For a contract change update server tests, client conversions, and a behavioral
   client or integration test together. Use `Cache-Control: no-store` for dynamic

@@ -333,9 +333,8 @@ export const usePreviewApp = () => {
   }
   const { comments } = commentsQuery.data;
   const document = documentQuery.data;
-  const staleCommentCount = comments.filter(
-    (comment) => comment.state === "stale",
-  ).length;
+  const pullRequest = sessionQuery.data?.pullRequest;
+  const staleComments = comments.filter((comment) => comment.state === "stale");
   const unresolvedCommentCount = comments.filter(isUnresolvedComment).length;
   return {
     status: "document" as const,
@@ -353,7 +352,7 @@ export const usePreviewApp = () => {
       documentNavigation: collapsed
         ? {
             onChangeView: changeView,
-            staleCommentCount,
+            staleCommentCount: staleComments.length,
             unresolvedCommentCount,
             view,
           }
@@ -372,6 +371,13 @@ export const usePreviewApp = () => {
       documentHeaderRef,
       documentNavigationInHeader: collapsed,
       documents,
+      githubReviewTarget:
+        pullRequest && selectedDocument
+          ? {
+              pullRequestUrl: pullRequest.url,
+              relativePath: selectedDocument.relativePath,
+            }
+          : undefined,
       memoryCount: memoriesQuery.data?.length ?? 0,
       onChangeView: changeView,
       onOpenComment: openComment,
@@ -383,7 +389,7 @@ export const usePreviewApp = () => {
       onSelectDocuments: selectDocuments,
       selectedDocument,
       settings,
-      staleCommentCount,
+      staleComments,
       unresolvedCommentCount,
       view,
     },

@@ -101,17 +101,10 @@ jobs:
         run: make test-client
 
   test:
-    name: Test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # Pull requests use Linux; main pushes and release callers cover all platforms.
-        os:
-          ${{ fromJSON(github.event_name == 'pull_request' &&
-          '["ubuntu-latest"]' ||
-          '["ubuntu-latest","windows-latest","macos-latest"]') }}
+    name: Test (ubuntu-latest)
+    runs-on: ubuntu-latest
     env:
+      CC: gcc
       CGO_ENABLED: "1"
     defaults:
       run:
@@ -123,24 +116,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-
-      - name: Install GNU Make
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: choco install make --version=4.4.1 --yes --no-progress
-
-      - name: Select C compiler
-        run: |
-          if [[ "${RUNNER_OS}" == Windows ]]; then
-            compiler="$(cygpath -m "$(command -v gcc)")"
-            echo "$(dirname "${compiler}")" >> "${GITHUB_PATH}"
-            echo "CC=${compiler}" >> "${GITHUB_ENV}"
-            "${compiler}" --version
-          elif [[ "${RUNNER_OS}" == macOS ]]; then
-            echo 'CC=clang' >> "${GITHUB_ENV}"
-          else
-            echo 'CC=gcc' >> "${GITHUB_ENV}"
-          fi
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -170,21 +145,16 @@ jobs:
         run: make build-client
 
       - name: Test workflow action
-        if: runner.os == 'Linux'
         run: make test-actions
 
       - name: Check Go formatting
-        if: runner.os == 'Linux'
         run: make check-go-format
 
       - name: Test Go server
         run: make test-server-with-assets
 
       - name: Compile
-        run: >-
-          make build-server OUTPUT="${{ runner.temp }}/sadoku-ci${{ runner.os ==
-          'Windows' && '.exe' || '' }}"
+        run: make build-server OUTPUT="$RUNNER_TEMP/sadoku-ci"
 
       - name: Test source installer
-        if: runner.os != 'Windows'
         run: make test-install-with-assets

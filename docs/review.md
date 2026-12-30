@@ -26,8 +26,14 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   any width.
 - **Documents** and **Comments** show how many threads are resolved and how many
   remain for each document. The **Comments** tab shows the remaining count.
+- Open **Stale comments** in the preview toolbar to read threads whose target
+  lines could no longer be located, along with their original line numbers and
+  saved source text when available. Use the same thread actions as in **Comments**,
+  including replying and resolving.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. Remote documents are read-only.
+- Open **Sync history** in the document toolbar to see saved sync times and
+  destination links.
 - Directory previews let you browse and create Markdown files. Use **Search
   documents** to filter by a title or a path relative to the preview root.
   Search works alongside tag filters. Use **Reload document list** next to
@@ -57,5 +63,6 @@ Tables fit the document column by default and scroll horizontally when they
 exceed the available width.
 
 Turn on **Wide layout** under **Settings** to use the available width throughout
-the preview. With **Wide layout** off, turn on **Wide tables** to let standalone
-tables extend past the text column.
+the preview. With **Wide layout** off, **Wide tables** lets standalone tables
+extend to the right of the text column when comments are shown inline. With
+comments in the side margin, tables fit the text column and scroll within it.

@@ -8,7 +8,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import type { CommentActions } from "../../api/commentActions";
 import type { Comment } from "../../models/comment";
 import { CommentHeader } from "./CommentHeader";
@@ -27,6 +27,7 @@ export type CommentItemProps = {
   comment: Comment;
   disabled?: boolean;
   lineLabel: string;
+  menuContainer?: RefObject<HTMLElement | null>;
   onOpenDocument?: () => void;
   showSource?: boolean;
   showState?: boolean;
@@ -39,6 +40,7 @@ export const CommentItem = ({
   comment,
   disabled = false,
   lineLabel,
+  menuContainer,
   onOpenDocument,
   showSource = false,
   showState = false,
@@ -115,6 +117,7 @@ export const CommentItem = ({
                 comment={comment}
                 disabled={isDisabled}
                 lineLabel={lineLabel}
+                menuContainer={menuContainer}
                 onDelete={onDeleteComment}
                 onExport={actions.onExportComment}
                 onEdit={() => setIsEditing(true)}
@@ -164,6 +167,7 @@ export const CommentItem = ({
                     commentId={comment.id}
                     disabled={isDisabled}
                     key={reply.id}
+                    menuContainer={menuContainer}
                     onDelete={onDeleteReply}
                     onUpdate={onUpdateReply}
                     reportError={reportError}

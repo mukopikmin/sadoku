@@ -1,11 +1,13 @@
-import { Button, Dialog, Portal } from "@chakra-ui/react";
+import { Button, Dialog, Portal, Stack } from "@chakra-ui/react";
 import { type ComponentProps, type ReactNode, useRef } from "react";
 
 type ConfirmDialogProps = {
   cancelLabel?: string;
   children: ReactNode;
   confirmColorPalette?: ComponentProps<typeof Button>["colorPalette"];
+  confirmDisabled?: boolean;
   confirmLabel: string;
+  details?: ReactNode;
   isPending?: boolean;
   onConfirm: () => void | Promise<void>;
   onOpenChange: (open: boolean) => void;
@@ -17,7 +19,9 @@ export const ConfirmDialog = ({
   cancelLabel = "Cancel",
   children,
   confirmColorPalette,
+  confirmDisabled = false,
   confirmLabel,
+  details,
   isPending = false,
   onConfirm,
   onOpenChange,
@@ -36,6 +40,7 @@ export const ConfirmDialog = ({
       }}
       open={open}
       role="alertdialog"
+      scrollBehavior={details ? "inside" : undefined}
     >
       <Portal>
         <Dialog.Backdrop />
@@ -45,7 +50,10 @@ export const ConfirmDialog = ({
               <Dialog.Title>{title}</Dialog.Title>
             </Dialog.Header>
             <Dialog.Body>
-              <Dialog.Description>{children}</Dialog.Description>
+              <Stack gap="3">
+                <Dialog.Description>{children}</Dialog.Description>
+                {details}
+              </Stack>
             </Dialog.Body>
             <Dialog.Footer>
               <Dialog.ActionTrigger asChild>
@@ -61,7 +69,7 @@ export const ConfirmDialog = ({
               </Dialog.ActionTrigger>
               <Button
                 colorPalette={confirmColorPalette}
-                disabled={isPending}
+                disabled={isPending || confirmDisabled}
                 loading={isPending}
                 loadingText={confirmLabel}
                 onClick={() => void onConfirm()}

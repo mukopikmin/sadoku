@@ -2,21 +2,11 @@ package session
 
 import (
 	"context"
-	"regexp"
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
-
-var tagColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-
-func tagColor(color string) (string, error) {
-	if !tagColorPattern.MatchString(color) {
-		return "", usecase.Fail("invalid_argument", "Tag background color must be a hexadecimal RGB color.")
-	}
-	return strings.ToLower(color), nil
-}
 
 func tagWriteError(err error) error {
 	if err != nil && strings.Contains(err.Error(), "UNIQUE") {
@@ -30,16 +20,16 @@ func (s *Session) UpdateTag(ctx context.Context, id int64, patch model.TagPatch)
 		return model.Tag{}, usecase.Fail("invalid_argument", "Tag id must be a positive integer.")
 	}
 	if patch.Name != nil {
-		name := model.TrimSpace(*patch.Name)
-		if err := model.ValidateTagName(name); err != nil {
+		name, err := model.NormalizeTagName(*patch.Name)
+		if err != nil {
 			return model.Tag{}, usecase.FromModelError(err)
 		}
 		patch.Name = &name
 	}
 	if patch.BackgroundColor != nil {
-		color, err := tagColor(*patch.BackgroundColor)
+		color, err := model.NormalizeTagBackgroundColor(*patch.BackgroundColor)
 		if err != nil {
-			return model.Tag{}, err
+			return model.Tag{}, usecase.FromModelError(err)
 		}
 		patch.BackgroundColor = &color
 	}
