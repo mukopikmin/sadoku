@@ -19,36 +19,26 @@ type DocumentPreview struct {
 	PreviousMarkdown, GitHubHeadSHA *string
 }
 
-func (s *Session) ListDocuments(ctx context.Context, includeCommentProgress bool) ([]model.Document, error) {
+// DocumentSnapshot captures preview membership and order under the session lock.
+// The caller owns the slice and can load metadata after releasing the lock.
+func (s *Session) DocumentSnapshot(includeCommentProgress bool) ([]model.Document, []model.CommentTarget) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 	docs := append([]model.Document{}, s.Documents...)
-	if includeCommentProgress {
-		storageIDs := make([]int64, len(docs))
-		for i, doc := range docs {
-			storageID, _, err := s.commentStorage(ctx, doc.ID, false)
-			if err != nil {
-				return nil, err
+	if !includeCommentProgress {
+		return docs, nil
+	}
+	targets := make([]model.CommentTarget, len(docs))
+	for i, doc := range docs {
+		targets[i] = model.CommentTarget{DocumentID: doc.ID, StorageID: doc.ID}
+		if s.GitHub != nil {
+			targets[i].StorageID = s.CommentIDs[doc.ID]
+			if targets[i].StorageID == 0 {
+				targets[i].Source, _, _ = Source(s.Sources[doc.ID])
 			}
-			storageIDs[i] = storageID
-		}
-		progress, err := s.Repositories.Comments.CommentProgress(ctx, storageIDs)
-		if err != nil {
-			return nil, err
-		}
-		for i, storageID := range storageIDs {
-			counts := progress[storageID]
-			docs[i].CommentProgress = &counts
 		}
 	}
-	for i := range docs {
-		tags, err := s.Repositories.Tags.Tags(ctx, docs[i].ID)
-		if err != nil {
-			return nil, err
-		}
-		docs[i].Tags = tags
-	}
-	return docs, nil
+	return docs, targets
 }
 
 func (s *Session) UpdateDocumentTitle(ctx context.Context, id int64, titleInput string) (model.Document, error) {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
@@ -19,13 +20,12 @@ func TestInvokeCancelsWhileWaitingForDatabaseConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = database.Close() }()
-	repo := &repository.Repository{DB: database}
-	conn, err := repo.DB.Conn(t.Context())
+	conn, err := database.Conn(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = conn.Close() }()
-	s := &Service{Statistics: repo.Statistics}
+	s := &Service{Queries: query.New(database)}
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
 	defer cancel()
 	done := make(chan error, 1)
@@ -50,7 +50,7 @@ func TestGlobalOperationsWithoutPreview(t *testing.T) {
 	}
 	defer func() { _ = database.Close() }()
 	repo := &repository.Repository{DB: database}
-	service := &Service{Tags: usecase.NewTags(repo), GlobalInstructions: usecase.NewGlobalInstructions(repo)}
+	service := &Service{Queries: query.New(database), Tags: usecase.NewTags(repo), GlobalInstructions: usecase.NewGlobalInstructions(repo)}
 	ctx := t.Context()
 	tag, err := service.Tags.Create(ctx, "Review")
 	if err != nil {

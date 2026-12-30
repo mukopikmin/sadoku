@@ -10,7 +10,6 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
@@ -39,9 +38,9 @@ func readCLI(ctx context.Context, source string) (string, error) {
 	}
 	return markdown, err
 }
-func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
+func (c *commandLine) runComments(cmd *cobra.Command, _ []string, data commandDatabase) error {
 	ctx, out := cmd.Context(), cmd.OutOrStdout()
-	doc, err := c.selectDocument(ctx, repo, true)
+	doc, err := c.selectDocument(ctx, data, true)
 	if err != nil {
 		return err
 	}
@@ -50,7 +49,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repo *reposito
 	if c.has("source") {
 		_, source, _ = usecase.Source(c.value("source"))
 	}
-	comments, err := repo.ReadComments(ctx, id)
+	comments, err := data.repo.ReadComments(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -74,7 +73,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repo *reposito
 		}
 		comments = model.ResolveComments(comments, markdown)
 		if changed && len(comments.Comments) > 0 {
-			if err = repo.SaveComments(ctx, id, comments); err != nil {
+			if err = data.repo.SaveComments(ctx, id, comments); err != nil {
 				return err
 			}
 		}
@@ -124,7 +123,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repo *reposito
 				edits = append(edits, edit)
 			}
 		}
-		if err = repo.SaveCommentEdits(ctx, id, comments.Version, nil, edits); err != nil {
+		if err = data.repo.SaveCommentEdits(ctx, id, comments.Version, nil, edits); err != nil {
 			return err
 		}
 		list := []object{}
@@ -184,9 +183,9 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repo *reposito
 		snapshot = &markdown
 	}
 	if snapshot != nil && len(comments.Comments) > 0 && (comments.SourceSnapshot == nil || *comments.SourceSnapshot != markdown) {
-		err = repo.SaveComments(ctx, id, updated)
+		err = data.repo.SaveComments(ctx, id, updated)
 	} else {
-		err = repo.SaveCommentEdits(ctx, id, comments.Version, snapshot, []model.CommentEdit{edit})
+		err = data.repo.SaveCommentEdits(ctx, id, comments.Version, snapshot, []model.CommentEdit{edit})
 	}
 	if err != nil {
 		return err

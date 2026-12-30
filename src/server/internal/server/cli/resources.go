@@ -6,17 +6,16 @@ import (
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
-func (c *commandLine) runTag(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
+func (c *commandLine) runTag(cmd *cobra.Command, _ []string, data commandDatabase) error {
 	ctx, out := cmd.Context(), cmd.OutOrStdout()
-	tags := usecase.NewTags(repo)
+	tags := usecase.NewTags(data.repo)
 	switch cmd.Name() {
 	case "list":
-		list, err := tags.List(ctx)
+		list, err := data.queries.ListTags(ctx)
 		if err != nil {
 			return err
 		}
@@ -43,55 +42,45 @@ func (c *commandLine) runTag(cmd *cobra.Command, _ []string, repo *repository.Re
 	}
 }
 
-func (c *commandLine) selectDocument(ctx context.Context, repo *repository.Repository, comment bool) (*model.Document, error) {
-	source := c.value("source")
-	id := c.documentID
-	hasDocument := c.has("document")
-	docs, err := repo.Documents(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var selected *model.Document
-	if hasDocument {
+func (c *commandLine) selectDocument(ctx context.Context, data commandDatabase, comment bool) (*model.Document, error) {
+	if c.has("document") {
+		id := c.documentID
 		if id > maxSafeInteger {
 			return nil, fmt.Errorf("document ID must be an integer >= 1")
 		}
-		for i := range docs {
-			if docs[i].ID == id {
-				selected = &docs[i]
-			}
+		doc, found, err := data.queries.DocumentByID(ctx, id)
+		if err != nil {
+			return nil, err
 		}
-	} else {
-		identity, _, _ := usecase.Source(source)
-		for i := range docs {
-			if docs[i].FilePath == identity {
-				selected = &docs[i]
-			}
-		}
-		if selected == nil && c.on("ensure-document") && comment {
-			doc, e := repo.Ensure(ctx, identity)
-			if e != nil {
-				return nil, e
-			}
-			selected = &doc
-		}
-	}
-	if selected == nil {
-		if hasDocument {
+		if !found {
 			return nil, fmt.Errorf("Document not found: %d", id)
 		}
-		identity, _, _ := usecase.Source(source)
+		return &doc, nil
+	}
+	identity, _, _ := usecase.Source(c.value("source"))
+	doc, found, err := data.repo.FindDocument(ctx, identity)
+	if err != nil {
+		return nil, err
+	}
+	if !found && c.on("ensure-document") && comment {
+		doc, err = data.repo.Ensure(ctx, identity)
+		if err != nil {
+			return nil, err
+		}
+		return &doc, nil
+	}
+	if !found {
 		if comment {
 			return nil, fmt.Errorf("Document is not registered: %s. Pass --ensure-document to register it.", identity)
 		}
 		return nil, fmt.Errorf("Document is not registered: %s. Run `sadoku document add %s` first.", identity, identity)
 	}
-	return selected, nil
+	return &doc, nil
 }
 
-func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
+func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, data commandDatabase) error {
 	ctx, out := cmd.Context(), cmd.OutOrStdout()
-	doc, err := c.selectDocument(ctx, repo, false)
+	doc, err := c.selectDocument(ctx, data, false)
 	if err != nil {
 		return err
 	}
@@ -102,7 +91,7 @@ func (c *commandLine) runMemory(cmd *cobra.Command, _ []string, repo *repository
 			return fmt.Errorf("note ID must be an integer >= 1")
 		}
 	}
-	memories := usecase.NewMemories(repo)
+	memories := usecase.NewMemories(data.repo)
 	switch cmd.Name() {
 	case "list":
 		notes, err := memories.List(ctx, doc.ID)

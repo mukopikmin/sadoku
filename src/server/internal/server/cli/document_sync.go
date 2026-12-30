@@ -34,8 +34,8 @@ func (c *commandLine) syncArgs(cmd *cobra.Command, args []string) error {
 	return err
 }
 
-func (c *commandLine) runSync(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
-	return executeSync(cmd.Context(), repo, c.sync, cmd.OutOrStdout())
+func (c *commandLine) runSync(cmd *cobra.Command, _ []string, data commandDatabase) error {
+	return executeSync(cmd.Context(), data.repo, c.sync, cmd.OutOrStdout())
 }
 
 func parseSyncCommand(action string, args []string, values map[string]string) (syncCommand, error) {

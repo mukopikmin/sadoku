@@ -1,29 +1,27 @@
 package cli
 
 import (
-	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
-func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
+func (c *commandLine) runInstruction(cmd *cobra.Command, _ []string, data commandDatabase) error {
 	ctx := cmd.Context()
 	var documentID int64
 	if !c.on("global") {
-		doc, err := c.selectDocument(ctx, repo, false)
+		doc, err := c.selectDocument(ctx, data, false)
 		if err != nil {
 			return err
 		}
 		documentID = doc.ID
 	}
 
-	instructions := usecase.NewInstructions(repo)
 	var content string
 	var err error
 	if cmd.Name() == "set" {
-		content, err = instructions.Set(ctx, documentID, c.value("content"))
+		content, err = usecase.NewInstructions(data.repo).Set(ctx, documentID, c.value("content"))
 	} else {
-		content, err = instructions.Get(ctx, documentID)
+		content, err = data.queries.Instruction(ctx, documentID)
 	}
 	if err != nil {
 		return err

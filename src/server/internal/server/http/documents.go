@@ -3,7 +3,7 @@ package http
 import "net/http"
 
 func (r *router) listDocuments(w http.ResponseWriter, req *http.Request) {
-	documents, err := r.service.Session.ListDocuments(req.Context(), false)
+	documents, err := r.service.PreviewDocuments(req.Context(), false)
 	if err != nil {
 		respondError(w, err)
 		return
