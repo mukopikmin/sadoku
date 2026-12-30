@@ -15,7 +15,7 @@ mise exec -- sadoku --version
 
 Update with `mise upgrade github:mukopikmin/sadoku`.
 
-**Linux x64 / macOS arm64:**
+**Linux x64 / Linux arm64 / macOS arm64:**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/install.sh | sh
@@ -30,32 +30,6 @@ irm https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/install.ps1
 The Linux and macOS install script places `sadoku` in `$HOME/.local/bin`.
 Make sure that directory is on `PATH`. For script installations, update with
 `sadoku update`.
-
-### Linux arm64
-
-The current stable release, v0.19.0, has no Linux arm64 archive. Once the
-[nightly release](https://github.com/mukopikmin/sadoku/releases/tag/nightly)
-lists `sadoku-nightly-linux-arm64.tar.gz`, install it with the nightly channel.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/mukopikmin/sadoku/main/scripts/install.sh | sh -s -- --nightly
-sadoku --version
-```
-
-Until the nightly archive is published, install from source on Linux arm64.
-Install Git and the development prerequisites below, including GCC and libc
-development headers (for example, `build-essential` on Debian or Ubuntu).
-
-```sh
-git clone https://github.com/mukopikmin/sadoku.git
-cd sadoku
-make deps
-make install
-"$HOME/.local/bin/sadoku" --version
-```
-
-Use the stable shell installer above once the latest stable release includes a
-Linux arm64 archive.
 
 ## Usage
 
