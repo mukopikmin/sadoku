@@ -18,7 +18,12 @@ import (
 type target struct{ ID, OS, Arch string }
 
 var hostTarget = target{OS: runtime.GOOS, Arch: runtime.GOARCH}
-var targets = []target{{"darwin-arm64", "darwin", "arm64"}, {"linux-x64", "linux", "amd64"}, {"windows-x64", "windows", "amd64"}}
+var targets = []target{
+	{"darwin-arm64", "darwin", "arm64"},
+	{"linux-arm64", "linux", "arm64"},
+	{"linux-x64", "linux", "amd64"},
+	{"windows-x64", "windows", "amd64"},
+}
 var binaryVersionPattern = regexp.MustCompile(`^[0-9A-Za-z.+-]+$`)
 
 func Run(args []string) error {

@@ -108,17 +108,17 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "UpdateTag":
 		return s.UpdateTag(ctx, int64(in.ID), model.TagPatch{Name: &in.Name, BackgroundColor: &in.BackgroundColor})
 	case "CreateTag":
-		name := model.TrimSpace(in.Name)
-		if err := model.ValidateTagName(name); err != nil {
+		name, err := model.NormalizeTagName(in.Name)
+		if err != nil {
 			return nil, usecase.FromModelError(err)
 		}
 		color := in.BackgroundColor
 		if color == "" {
-			color = "#718096"
+			color = model.DefaultTagBackgroundColor
 		}
-		color, err := tagColor(color)
+		color, err = model.NormalizeTagBackgroundColor(color)
 		if err != nil {
-			return nil, err
+			return nil, usecase.FromModelError(err)
 		}
 		tag, err := r.SaveTag(ctx, model.Tag{ID: int64(in.ID), Name: name, BackgroundColor: color})
 		return tag, tagWriteError(err)
@@ -175,8 +175,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 				return nil, usecase.Fail("invalid_argument", "Each tag must contain either an id or name.")
 			}
 			if ref.Name != "" {
-				name := model.TrimSpace(ref.Name)
-				if err := model.ValidateTagName(name); err != nil {
+				name, err := model.NormalizeTagName(ref.Name)
+				if err != nil {
 					return nil, usecase.FromModelError(err)
 				}
 				references = append(references, model.TagReference{Name: name})

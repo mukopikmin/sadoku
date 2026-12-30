@@ -82,10 +82,6 @@ export const markdownStyles = `
 
   :root[data-wide-tables="true"]:not([data-wide-layout="true"]) #sadoku-client-root {
     --preview-table-available-width: 100vi;
-    --preview-table-extra-width: max(
-      0px,
-      (var(--preview-table-available-width) - var(--preview-max-width)) / 2
-    );
   }
 
   @supports (width: 100cqi) {
@@ -95,22 +91,22 @@ export const markdownStyles = `
     }
   }
 
-  /* Expand standalone tables into the space around the text column when enabled. */
+  /* The inline layout leaves the end-side margin available for tables. */
+  .review-layout[data-inline-comments] {
+    --preview-table-extra-width: max(
+      0px,
+      (var(--preview-table-available-width, 0px) - var(--preview-max-width)) / 2
+    );
+  }
+
   .document-paper > .markdown-preview > .markdown-table,
   .document-paper > .markdown-preview > .document-diff-addition > .markdown-table,
   .document-paper > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
-    align-self: end;
+    align-self: start;
     background-color: var(--markdown-highlight-bg, transparent);
     inline-size: max-content;
     min-inline-size: 100%;
     max-inline-size: calc(100% + var(--preview-table-extra-width, 0px));
-  }
-
-  [data-inline-comments] > .document-paper > .markdown-preview > .markdown-table,
-  [data-inline-comments] > .document-paper > .markdown-preview > .document-diff-addition > .markdown-table,
-  [data-inline-comments] > .document-paper > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
-    align-self: center;
-    max-inline-size: calc(100% + 2 * var(--preview-table-extra-width, 0px));
   }
 
   .comment-thread {
