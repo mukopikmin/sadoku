@@ -23,6 +23,20 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/session"
 )
 
+func testRepositories(repo *repository.Repository) session.Repositories {
+	return session.Repositories{
+		Documents:            repo,
+		Revisions:            repo,
+		Comments:             repo,
+		CommentNotifications: repo,
+		TableLayouts:         repo,
+		Tags:                 repo,
+		Notes:                repo,
+		GlobalInstructions:   repo,
+		Statistics:           repo.Statistics,
+	}
+}
+
 func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
 	t.Helper()
 	directory := t.TempDir()
@@ -44,7 +58,7 @@ func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	repo := &repository.Repository{DB: database, Path: path}
-	s, err := session.New(context.Background(), docs, session.NewRepositories(repo), config.Defaults())
+	s, err := session.New(context.Background(), docs, testRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}

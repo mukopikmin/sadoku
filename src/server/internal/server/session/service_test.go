@@ -82,7 +82,9 @@ func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = database.Close() }()
-			s, err := New(context.Background(), root, NewRepositories(&repository.Repository{DB: database}), config.Defaults())
+			repo := &repository.Repository{DB: database}
+			repositories := Repositories{Documents: repo, Revisions: repo}
+			s, err := New(context.Background(), root, repositories, config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -124,7 +126,7 @@ func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	repo := directoryRepository(t)
-	s, err := New(context.Background(), file, NewRepositories(repo), config.Defaults())
+	s, err := New(context.Background(), file, documentRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,7 +322,7 @@ func TestCreateCommentRebasesExistingAnchors(t *testing.T) {
 	if err := os.WriteFile(file, []byte("Heading\nOld body\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := New(t.Context(), file, NewRepositories(directoryRepository(t)), config.Defaults())
+	s, err := New(t.Context(), file, documentRepositories(directoryRepository(t)), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}

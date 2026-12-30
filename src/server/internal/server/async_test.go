@@ -179,9 +179,13 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 			if outcome == "error" {
 				repo.fail = errors.New("registration failed")
 			}
-			repositories := session.NewRepositories(base)
-			repositories.Documents = repo
-			repositories.Statistics = repo.Statistics
+			repositories := session.Repositories{
+				Documents:  repo,
+				Revisions:  base,
+				Comments:   base,
+				Tags:       base,
+				Statistics: repo.Statistics,
+			}
 			s, err := session.New(context.Background(), docs, repositories, config.Defaults())
 			if err != nil {
 				t.Fatal(err)

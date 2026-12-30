@@ -234,7 +234,7 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 		"on PullRequestReview{":                      map[string]any{"data": map[string]any{"node": map[string]any{"state": "PENDING", "commit": map[string]any{"oid": sha}, "author": map[string]any{"login": "viewer"}}}},
 	}
 	f.write(t)
-	f.s, err = New(context.Background(), pullURL, NewRepositories(repo), config.Defaults())
+	f.s, err = New(context.Background(), pullURL, documentRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}

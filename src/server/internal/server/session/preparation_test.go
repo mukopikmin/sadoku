@@ -35,7 +35,7 @@ func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository)
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	repo := &repository.Repository{DB: database, Path: path}
-	s := &Session{Repositories: NewRepositories(repo), Sources: map[int64]string{}}
+	s := &Session{Repositories: documentRepositories(repo), Sources: map[int64]string{}}
 	for i := 1; i <= count; i++ {
 		source := filepath.Join(root, fmt.Sprintf("%d.md", i))
 		doc, err := repo.Ensure(t.Context(), source)
@@ -140,7 +140,7 @@ func TestReloadKeepsFilesCreatedPastDiscoveryLimit(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "existing.md"), []byte("# Existing"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := New(t.Context(), root, NewRepositories(repo), settings)
+	s, err := New(t.Context(), root, documentRepositories(repo), settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestReloadRetriesMissingSnapshot(t *testing.T) {
 	_, repo := snapshotSession(t, 0)
 	root := t.TempDir()
 	settings := config.Defaults()
-	s, err := New(t.Context(), root, NewRepositories(repo), settings)
+	s, err := New(t.Context(), root, documentRepositories(repo), settings)
 	if err != nil {
 		t.Fatal(err)
 	}
