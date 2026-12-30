@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"
@@ -10,10 +10,11 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
-func documentRepositories(repo *repository.Repository) Repositories {
-	return Repositories{Documents: repo, Revisions: repo, Comments: repo, Tags: repo}
+func documentRepositories(repo *repository.Repository) usecase.SessionRepositories {
+	return usecase.SessionRepositories{Documents: repo, Revisions: repo, Comments: repo, Tags: repo}
 }
 
 func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) {
@@ -36,8 +37,8 @@ func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) 
 	}
 	settings := config.Defaults()
 	settings.MaxDepth = 1
-	repositories := Repositories{Documents: repo, Revisions: repo}
-	s, err := New(context.Background(), docs, repositories, settings)
+	repositories := usecase.SessionRepositories{Documents: repo, Revisions: repo}
+	s, err := usecase.NewSession(context.Background(), docs, repositories, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +54,7 @@ func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) 
 	if err = os.Remove(filepath.Join(docs, "a.md")); err != nil {
 		t.Fatal(err)
 	}
-	s, err = New(context.Background(), docs, repositories, settings)
+	s, err = usecase.NewSession(context.Background(), docs, repositories, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) 
 		t.Fatal("deleted document disappeared from the session")
 	}
 	settings.MaxFiles = 1
-	s, err = New(context.Background(), docs, repositories, settings)
+	s, err = usecase.NewSession(context.Background(), docs, repositories, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,10 +85,10 @@ func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) 
 func TestLocalDestinationRejectsTraversalAndSymlinks(t *testing.T) {
 	root := t.TempDir()
 	outside := t.TempDir()
-	if err := SafeLocal(root, filepath.Join(root, "..", "outside.md"), true); err == nil {
+	if err := usecase.SafeLocal(root, filepath.Join(root, "..", "outside.md"), true); err == nil {
 		t.Fatal("accepted traversal")
 	}
-	if err := SafeLocal(root, filepath.Join(root, "new.md"), true); err != nil {
+	if err := usecase.SafeLocal(root, filepath.Join(root, "new.md"), true); err != nil {
 		t.Fatal(err)
 	}
 	if runtime.GOOS == "windows" {
@@ -96,7 +97,7 @@ func TestLocalDestinationRejectsTraversalAndSymlinks(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(root, "linked")); err != nil {
 		t.Fatal(err)
 	}
-	if err := SafeLocal(root, filepath.Join(root, "linked", "new.md"), true); err == nil {
+	if err := usecase.SafeLocal(root, filepath.Join(root, "linked", "new.md"), true); err == nil {
 		t.Fatal("accepted linked directory")
 	}
 	file := filepath.Join(outside, "file.md")
@@ -106,7 +107,7 @@ func TestLocalDestinationRejectsTraversalAndSymlinks(t *testing.T) {
 	if err := os.Symlink(file, filepath.Join(root, "file.md")); err != nil {
 		t.Fatal(err)
 	}
-	if err := SafeLocal(root, filepath.Join(root, "file.md"), true); err == nil {
+	if err := usecase.SafeLocal(root, filepath.Join(root, "file.md"), true); err == nil {
 		t.Fatal("accepted linked file")
 	}
 	// A selected root may itself resolve through a platform-provided alias.
@@ -114,7 +115,7 @@ func TestLocalDestinationRejectsTraversalAndSymlinks(t *testing.T) {
 	if err := os.Symlink(root, alias); err != nil {
 		t.Fatal(err)
 	}
-	destination, err := ResolveLocal(alias, filepath.Join(alias, "safe.md"), true)
+	destination, err := usecase.ResolveLocal(alias, filepath.Join(alias, "safe.md"), true)
 	realRoot, _ := filepath.EvalSymlinks(root)
 	if err != nil || destination != filepath.Join(realRoot, "safe.md") {
 		t.Fatal(destination, err)

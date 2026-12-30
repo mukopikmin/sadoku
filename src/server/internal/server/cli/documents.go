@@ -7,7 +7,6 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
@@ -51,7 +50,7 @@ func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repository.Repository) error {
 	ctx, source, out := cmd.Context(), args[0], cmd.OutOrStdout()
 	title, tags := c.title, c.tags
-	identity, path, remote := session.Source(source)
+	identity, path, remote := usecase.Source(source)
 	var doc model.Document
 	var err error
 	if c.on("create") {

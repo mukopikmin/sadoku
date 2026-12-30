@@ -1,4 +1,4 @@
-package session
+package usecase
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func (s *Session) ListComments(ctx context.Context, id int64) (model.Comments, error) {
@@ -29,14 +28,14 @@ func (s *Session) ListComments(ctx context.Context, id int64) (model.Comments, e
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 	if s.Sources[id] != source || s.GitHub != pull || (pull != nil && pull.HeadSHA != head) {
-		return model.Comments{}, usecase.Fail("aborted", "The document changed. Reload the comments and retry.")
+		return model.Comments{}, Fail("aborted", "The document changed. Reload the comments and retry.")
 	}
 	latest, err := s.readComments(ctx, id)
 	if err != nil {
 		return model.Comments{}, err
 	}
 	if !reflect.DeepEqual(latest, comments) {
-		return model.Comments{}, usecase.Fail("aborted", "Comments changed. Reload them and retry.")
+		return model.Comments{}, Fail("aborted", "Comments changed. Reload them and retry.")
 	}
 	return resolved, s.saveComments(ctx, id, resolved)
 }
@@ -58,7 +57,7 @@ func (s *Session) commentListSnapshot(ctx context.Context, id int64) (comments m
 		return
 	}
 	if s.Sources[id] != source || s.GitHub != pull || (pull != nil && pull.HeadSHA != head) {
-		err = usecase.Fail("aborted", "The document changed. Reload the comments and retry.")
+		err = Fail("aborted", "The document changed. Reload the comments and retry.")
 		return
 	}
 	comments, readErr := s.readComments(ctx, id)

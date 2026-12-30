@@ -1,4 +1,4 @@
-package session
+package usecase
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 type DirectoryError struct {
@@ -66,7 +65,7 @@ func (s *Session) ReloadDocuments(ctx context.Context) error {
 	s.Mu.Lock()
 	if s.directoryStatus == nil || s.directoryStatus.State == "loading" {
 		s.Mu.Unlock()
-		return usecase.Fail("failed_precondition", "Reloading documents is unavailable in this preview.")
+		return Fail("failed_precondition", "Reloading documents is unavailable in this preview.")
 	}
 	result, err := s.discoverDirectory(ctx, s.directoryConfig, s.createdPaths, nil)
 	if err == nil {
@@ -74,7 +73,7 @@ func (s *Session) ReloadDocuments(ctx context.Context) error {
 	}
 	s.Mu.Unlock()
 	if err != nil {
-		return usecase.Fail("internal", "Could not rescan the open folder: "+err.Error())
+		return Fail("internal", "Could not rescan the open folder: "+err.Error())
 	}
 	sources := make(map[int64]string, len(result.pendingSnapshots))
 	for _, document := range result.pendingSnapshots {
@@ -138,7 +137,7 @@ func (s *Session) discoverDirectory(ctx context.Context, settings config.Setting
 			break
 		}
 		_, explicit := created[d.FilePath]
-		if (!explicit && remaining <= 0) || registered[d.ID] || !filepath.IsAbs(d.FilePath) || !Within(s.Root, d.FilePath) {
+		if (!explicit && remaining <= 0) || registered[d.ID] || !filepath.IsAbs(d.FilePath) || !within(s.Root, d.FilePath) {
 			continue
 		}
 		if _, err := os.Stat(d.FilePath); !os.IsNotExist(err) {

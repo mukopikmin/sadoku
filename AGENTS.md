@@ -72,9 +72,10 @@ These instructions apply to the entire repository.
 - Keep the production server and CLI in Go. Keep `src/server/cmd/sadoku/main.go`
   thin and compose the application in `src/server/internal/server/app.go`. Keep
   command dispatch and browser launch in `cli/`, routing and adaptation in
-  `http/` and `http/api/`, session preparation and state in `session/`, and persistence in `repository/`
-  and `db/`, under `src/server/internal/server/`. Keep operation workflows and
-  persistence ports in `usecase/`. Keep shared types and rules in `model/`,
+  `http/` and `http/api/`, and persistence in `repository/` and `db/` under
+  `src/server/internal/server/`. Keep preview session state and preparation,
+  operation workflows, and persistence ports together in `usecase/`.
+  Keep shared types and rules in `model/`,
   which depends only on the standard library. Keep domain operations as functions
   and plain data, use the standard library for runtime facilities, and
   use chi for routing. Do not reintroduce the TypeScript server or its tests.

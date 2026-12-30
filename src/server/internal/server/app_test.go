@@ -18,7 +18,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 type previewOutput struct {
@@ -42,9 +42,9 @@ func TestGitHubPreviewLogsCanonicalTargetAndImmutableSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &session.Session{
-		Repositories: session.Repositories{Documents: repo, Revisions: repo},
-		GitHub:       &session.Pull{URL: target},
+	s := &usecase.Session{
+		Repositories: usecase.SessionRepositories{Documents: repo, Revisions: repo},
+		GitHub:       &usecase.Pull{URL: target},
 		Documents:    []model.Document{doc},
 		Sources:      map[int64]string{doc.ID: contentURL},
 		ReadRemote:   func(context.Context, string) (string, error) { return "# Test\n", nil },

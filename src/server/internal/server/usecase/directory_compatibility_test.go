@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func directoryRepository(t *testing.T) *repository.Repository {
@@ -59,7 +60,7 @@ func TestLegacyDirectoryOrderAndRegistration(t *testing.T) {
 	repo := directoryRepository(t)
 	settings := config.Defaults()
 	settings.MaxFiles = 100
-	s, err := New(context.Background(), root, Repositories{Documents: repo, Revisions: repo}, settings)
+	s, err := usecase.NewSession(context.Background(), root, usecase.SessionRepositories{Documents: repo, Revisions: repo}, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +117,7 @@ func TestDirectoryLimitUsesFilesystemEnumeration(t *testing.T) {
 	settings := config.Defaults()
 	settings.MaxFiles = 2
 	repo := directoryRepository(t)
-	s, err := New(context.Background(), root, Repositories{Documents: repo, Revisions: repo}, settings)
+	s, err := usecase.NewSession(context.Background(), root, usecase.SessionRepositories{Documents: repo, Revisions: repo}, settings)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"
@@ -25,7 +25,7 @@ func (r snapshotRepository) InitializeSnapshot(ctx context.Context, id int64, ma
 	}
 	return r.RevisionRepository.InitializeSnapshot(ctx, id, markdown)
 }
-func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository) {
+func snapshotSession(t *testing.T, count int) (*usecase.Session, *repository.Repository) {
 	t.Helper()
 	root := t.TempDir()
 	path := filepath.Join(root, "sadoku.sqlite3")
@@ -35,7 +35,7 @@ func snapshotSession(t *testing.T, count int) (*Session, *repository.Repository)
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	repo := &repository.Repository{DB: database, Path: path}
-	s := &Session{Repositories: documentRepositories(repo), Sources: map[int64]string{}}
+	s := &usecase.Session{Repositories: documentRepositories(repo), Sources: map[int64]string{}}
 	for i := 1; i <= count; i++ {
 		source := filepath.Join(root, fmt.Sprintf("%d.md", i))
 		doc, err := repo.Ensure(t.Context(), source)
@@ -121,7 +121,7 @@ func TestBackgroundSnapshotsOnlyFetchMissingContent(t *testing.T) {
 		return "snapshot", nil
 	}
 	for range 2 {
-		if progress := s.InitializeSnapshots(t.Context()); progress != (SnapshotProgress{Target: 2, Completed: 2}) {
+		if progress := s.InitializeSnapshots(t.Context()); progress != (usecase.SnapshotProgress{Target: 2, Completed: 2}) {
 			t.Fatalf("snapshot queue: %+v", progress)
 		}
 	}
@@ -140,7 +140,7 @@ func TestReloadKeepsFilesCreatedPastDiscoveryLimit(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "existing.md"), []byte("# Existing"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := New(t.Context(), root, documentRepositories(repo), settings)
+	s, err := usecase.NewSession(t.Context(), root, documentRepositories(repo), settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestReloadRetriesMissingSnapshot(t *testing.T) {
 	_, repo := snapshotSession(t, 0)
 	root := t.TempDir()
 	settings := config.Defaults()
-	s, err := New(t.Context(), root, documentRepositories(repo), settings)
+	s, err := usecase.NewSession(t.Context(), root, documentRepositories(repo), settings)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -16,7 +16,7 @@ import (
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func TestGitHubMarkdownImages(t *testing.T) {
@@ -46,8 +46,8 @@ func TestGitHubMarkdownImages(t *testing.T) {
 	}
 	t.Setenv("SADOKU_HTTP_GH_RESPONSES", fixture)
 	t.Setenv("SADOKU_HTTP_GH_RAW_IMAGES", "1")
-	s := &session.Session{
-		GitHub:    &session.Pull{Owner: "owner", Repo: "repo", HeadSHA: ref},
+	s := &usecase.Session{
+		GitHub:    &usecase.Pull{Owner: "owner", Repo: "repo", HeadSHA: ref},
 		Documents: []model.Document{{ID: 1, RelativePath: "guides/setup/local.md"}},
 	}
 	handler, err := httpadapter.New(&api.Service{Session: s}, httpadapter.Options{})

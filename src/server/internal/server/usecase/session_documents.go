@@ -1,4 +1,4 @@
-package session
+package usecase
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 type DocumentPreview struct {
@@ -61,7 +60,7 @@ func (s *Session) UpdateDocumentTitle(ctx context.Context, id int64, titleInput 
 	}
 	value, err := model.NormalizeDisplayTitle(titleInput)
 	if err != nil {
-		return model.Document{}, usecase.FromModelError(err)
+		return model.Document{}, FromModelError(err)
 	}
 	if err = s.Repositories.Documents.SetTitle(ctx, id, value); err != nil {
 		return model.Document{}, err
@@ -107,7 +106,7 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 			return DocumentPreview{}, e
 		}
 		if snapshot == nil {
-			return DocumentPreview{}, usecase.Fail("not_found", "Saved Markdown snapshot not found.")
+			return DocumentPreview{}, Fail("not_found", "Saved Markdown snapshot not found.")
 		}
 		markdown = *snapshot
 		err = nil
@@ -194,9 +193,9 @@ func (s *Session) CreateDocument(ctx context.Context, directory, filename, title
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 	if !s.CanCreate || (s.directoryStatus != nil && s.directoryStatus.State != "ready") {
-		return model.Document{}, usecase.Fail("failed_precondition", "File creation is unavailable in this preview.")
+		return model.Document{}, Fail("failed_precondition", "File creation is unavailable in this preview.")
 	}
-	file, err := usecase.CreateDocumentFile(s.Root, directory, filename, titleInput)
+	file, err := CreateDocumentFile(s.Root, directory, filename, titleInput)
 	if err != nil {
 		return model.Document{}, err
 	}
@@ -205,7 +204,7 @@ func (s *Session) CreateDocument(ctx context.Context, directory, filename, title
 	}
 	s.createdPaths[file.FilePath] = struct{}{}
 
-	doc, err := usecase.RegisterCreatedDocument(ctx, s.Repositories.Documents, s.Repositories.Revisions, file)
+	doc, err := RegisterCreatedDocument(ctx, s.Repositories.Documents, s.Repositories.Revisions, file)
 	if err != nil {
 		return model.Document{}, err
 	}
@@ -225,9 +224,9 @@ func (s *Session) CreateDocument(ctx context.Context, directory, filename, title
 }
 
 func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID int64, expectedMarkdown *string) error {
-	if usecase.PositiveID(id) == nil && usecase.PositiveID(revisionID) == nil {
+	if PositiveID(id) == nil && PositiveID(revisionID) == nil {
 		if _, busy := s.restoring.LoadOrStore(id, struct{}{}); busy {
-			return usecase.Fail("aborted", "A restore is already in progress.")
+			return Fail("aborted", "A restore is already in progress.")
 		}
 		defer s.restoring.Delete(id)
 	}
@@ -239,7 +238,7 @@ func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID in
 	}
 	_, _, remote := Source(s.Sources[doc.ID])
 	if remote || s.GitHub != nil {
-		return usecase.Fail("failed_precondition", "Only local files can be restored.")
+		return Fail("failed_precondition", "Only local files can be restored.")
 	}
 	revision, err := s.Repositories.Revisions.Revision(ctx, doc.ID, revisionID)
 	if err != nil {
@@ -255,7 +254,7 @@ func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID in
 		return err
 	}
 	if (expectedMarkdown == nil && exists) || (expectedMarkdown != nil && (!exists || *expectedMarkdown != decodeText(contents, false))) {
-		return usecase.Fail("aborted", "The file has changed. Reload the document before restoring.")
+		return Fail("aborted", "The file has changed. Reload the document before restoring.")
 	}
 	if exists {
 		if err = s.Repositories.Revisions.RecordRevision(ctx, doc.ID, decodeText(contents, false)); err != nil {
@@ -268,7 +267,7 @@ func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID in
 	}
 	latest, readErr := os.ReadFile(destination)
 	if (readErr == nil) != exists || (exists && decodeText(latest, false) != decodeText(contents, false)) {
-		return usecase.Fail("aborted", "The file has changed. Reload the document before restoring.")
+		return Fail("aborted", "The file has changed. Reload the document before restoring.")
 	}
 	mode := os.FileMode(0600)
 	if info, e := os.Stat(destination); e == nil {

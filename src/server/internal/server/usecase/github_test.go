@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"
@@ -14,6 +14,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T) {
@@ -69,7 +70,7 @@ func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
-	s, err := New(context.Background(), pullURL, documentRepositories(repo), config.Defaults())
+	s, err := usecase.NewSession(context.Background(), pullURL, documentRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +92,7 @@ func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T
 	if progress := summaries[0].CommentProgress; progress == nil || *progress != (model.CommentProgress{Total: 1}) {
 		t.Fatalf("progress for the PR document did not include canonical comments: %v", progress)
 	}
-	in := ExportInput{DocumentID: doc.ID, CommentID: 1, HeadSHA: sha, DisplayedMarkdown: markdown, CreatedAt: "2026-10-25T00:00:00.000Z", Body: "Review", StartLine: 2, EndLine: 2}
+	in := usecase.ExportInput{DocumentID: doc.ID, CommentID: 1, HeadSHA: sha, DisplayedMarkdown: markdown, CreatedAt: "2026-10-25T00:00:00.000Z", Body: "Review", StartLine: 2, EndLine: 2}
 	result, err := s.ExportCommentToGitHub(context.Background(), in)
 	if err != nil {
 		t.Fatal(err)

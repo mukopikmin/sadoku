@@ -19,7 +19,7 @@ import (
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 // Responses captured from the final TypeScript backend at the fixture's
@@ -122,7 +122,7 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 			}
 			defer func() { _ = database.Close() }()
 			repo := &repository.Repository{DB: database, Path: filepath.Join(directory, "comments", "sadoku.sqlite3")}
-			s, err := session.New(context.Background(), source, testRepositories(repo), config.Defaults())
+			s, err := usecase.NewSession(context.Background(), source, testRepositories(repo), config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}

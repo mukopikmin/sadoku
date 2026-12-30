@@ -1,4 +1,4 @@
-package session
+package usecase
 
 import (
 	"path/filepath"

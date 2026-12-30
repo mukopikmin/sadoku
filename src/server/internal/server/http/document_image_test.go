@@ -14,7 +14,7 @@ import (
 
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func TestDocumentImage(t *testing.T) {
@@ -42,7 +42,7 @@ func TestDocumentImage(t *testing.T) {
 	write(t, outside, body.Bytes())
 	write(t, filepath.Join(images, "fake.png"), []byte("<html>Not an image</html>"))
 
-	handler, err := httpadapter.New(&api.Service{Session: &session.Session{
+	handler, err := httpadapter.New(&api.Service{Session: &usecase.Session{
 		Root: root,
 		Sources: map[int64]string{
 			1: source,
