@@ -10,7 +10,31 @@ import (
 )
 
 func (q *Query) ListDocuments(ctx context.Context) ([]model.Document, error) {
-	rows, err := q.db.QueryContext(ctx, "SELECT id,file_path,title FROM comment_document ORDER BY id")
+	return q.registeredDocuments(ctx, nil)
+}
+
+func (q *Query) InspectDocument(ctx context.Context, id int64) (model.Document, bool, error) {
+	docs, err := q.registeredDocuments(ctx, &id)
+	if err != nil || len(docs) == 0 {
+		return model.Document{}, false, err
+	}
+	return docs[0], true, nil
+}
+
+// Title and tags can change in one commit. Read both from the same SQLite snapshot.
+func (q *Query) registeredDocuments(ctx context.Context, id *int64) ([]model.Document, error) {
+	statement := `
+		SELECT d.id,d.file_path,d.title,t.id,COALESCE(t.name,''),COALESCE(t.background_color,''),
+			COALESCE(t.created_at,''),COALESCE(t.updated_at,'')
+		FROM comment_document d
+		LEFT JOIN document_tag_link l ON l.document_id=d.id
+		LEFT JOIN document_tag t ON t.id=l.tag_id`
+	var args []any
+	if id != nil {
+		statement += " WHERE d.id=?"
+		args = append(args, *id)
+	}
+	rows, err := q.db.QueryContext(ctx, statement+" ORDER BY d.id,t.name", args...)
 	if err != nil {
 		return nil, err
 	}
@@ -18,18 +42,23 @@ func (q *Query) ListDocuments(ctx context.Context) ([]model.Document, error) {
 	docs := []model.Document{}
 	for rows.Next() {
 		var doc model.Document
-		if err := rows.Scan(&doc.ID, &doc.FilePath, &doc.DisplayTitle); err != nil {
+		var tag model.Tag
+		var tagID sql.NullInt64
+		if err := rows.Scan(&doc.ID, &doc.FilePath, &doc.DisplayTitle,
+			&tagID, &tag.Name, &tag.BackgroundColor, &tag.CreatedAt, &tag.UpdatedAt); err != nil {
 			return nil, err
 		}
-		docs = append(docs, doc)
+		if len(docs) == 0 || docs[len(docs)-1].ID != doc.ID {
+			doc.Tags = []model.Tag{}
+			docs = append(docs, doc)
+		}
+		if tagID.Valid {
+			tag.ID = tagID.Int64
+			current := &docs[len(docs)-1]
+			current.Tags = append(current.Tags, tag)
+		}
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if err := q.loadTags(ctx, docs); err != nil {
-		return nil, err
-	}
-	return docs, nil
+	return docs, rows.Err()
 }
 
 func (q *Query) DocumentByID(ctx context.Context, id int64) (model.Document, bool, error) {
@@ -42,18 +71,6 @@ func (q *Query) DocumentByID(ctx context.Context, id int64) (model.Document, boo
 	return doc, err == nil, err
 }
 
-func (q *Query) InspectDocument(ctx context.Context, id int64) (model.Document, bool, error) {
-	doc, found, err := q.DocumentByID(ctx, id)
-	if err != nil || !found {
-		return doc, found, err
-	}
-	docs := []model.Document{doc}
-	if err := q.loadTags(ctx, docs); err != nil {
-		return model.Document{}, false, err
-	}
-	return docs[0], true, nil
-}
-
 // PreviewDocuments fills a private session snapshot without changing its order.
 // A nil target list skips comment progress entirely.
 func (q *Query) PreviewDocuments(ctx context.Context, docs []model.Document, targets []model.CommentTarget) ([]model.Document, error) {
@@ -61,6 +78,9 @@ func (q *Query) PreviewDocuments(ctx context.Context, docs []model.Document, tar
 		return nil, err
 	}
 	if len(targets) == 0 {
+		for i := range docs {
+			docs[i].CommentProgress = nil
+		}
 		return docs, nil
 	}
 	encoded, err := json.Marshal(targets)
@@ -71,7 +91,7 @@ func (q *Query) PreviewDocuments(ctx context.Context, docs []model.Document, tar
 	// Resolve uncached identities in the same query without creating any rows.
 	rows, err := q.db.QueryContext(ctx, `
 		WITH targets AS (
-			SELECT value->>'DocumentID' AS id,
+			SELECT DISTINCT value->>'DocumentID' AS id,
 				COALESCE(NULLIF(value->>'StorageID', 0),
 					(SELECT id FROM comment_document WHERE file_path = value->>'Source')) AS storage_id
 			FROM json_each(?)
