@@ -4867,6 +4867,170 @@ func (*ReloadDocumentsResponse) Descriptor() ([]byte, []int) {
 	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{83}
 }
 
+type DocumentSyncEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	SyncedAt      string                 `protobuf:"bytes,3,opt,name=synced_at,json=syncedAt,proto3" json:"synced_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DocumentSyncEvent) Reset() {
+	*x = DocumentSyncEvent{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[84]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DocumentSyncEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DocumentSyncEvent) ProtoMessage() {}
+
+func (x *DocumentSyncEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[84]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DocumentSyncEvent.ProtoReflect.Descriptor instead.
+func (*DocumentSyncEvent) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{84}
+}
+
+func (x *DocumentSyncEvent) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DocumentSyncEvent) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *DocumentSyncEvent) GetSyncedAt() string {
+	if x != nil {
+		return x.SyncedAt
+	}
+	return ""
+}
+
+type ListDocumentSyncHistoryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocumentId    uint64                 `protobuf:"varint,1,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	BeforeId      uint64                 `protobuf:"varint,2,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDocumentSyncHistoryRequest) Reset() {
+	*x = ListDocumentSyncHistoryRequest{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[85]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDocumentSyncHistoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDocumentSyncHistoryRequest) ProtoMessage() {}
+
+func (x *ListDocumentSyncHistoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[85]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDocumentSyncHistoryRequest.ProtoReflect.Descriptor instead.
+func (*ListDocumentSyncHistoryRequest) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{85}
+}
+
+func (x *ListDocumentSyncHistoryRequest) GetDocumentId() uint64 {
+	if x != nil {
+		return x.DocumentId
+	}
+	return 0
+}
+
+func (x *ListDocumentSyncHistoryRequest) GetBeforeId() uint64 {
+	if x != nil {
+		return x.BeforeId
+	}
+	return 0
+}
+
+type ListDocumentSyncHistoryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Events        []*DocumentSyncEvent   `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	NextBeforeId  uint64                 `protobuf:"varint,2,opt,name=next_before_id,json=nextBeforeId,proto3" json:"next_before_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDocumentSyncHistoryResponse) Reset() {
+	*x = ListDocumentSyncHistoryResponse{}
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[86]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDocumentSyncHistoryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDocumentSyncHistoryResponse) ProtoMessage() {}
+
+func (x *ListDocumentSyncHistoryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[86]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDocumentSyncHistoryResponse.ProtoReflect.Descriptor instead.
+func (*ListDocumentSyncHistoryResponse) Descriptor() ([]byte, []int) {
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{86}
+}
+
+func (x *ListDocumentSyncHistoryResponse) GetEvents() []*DocumentSyncEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *ListDocumentSyncHistoryResponse) GetNextBeforeId() uint64 {
+	if x != nil {
+		return x.NextBeforeId
+	}
+	return 0
+}
+
 type DocumentFilter struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
@@ -4877,7 +5041,7 @@ type DocumentFilter struct {
 
 func (x *DocumentFilter) Reset() {
 	*x = DocumentFilter{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[84]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4889,7 +5053,7 @@ func (x *DocumentFilter) String() string {
 func (*DocumentFilter) ProtoMessage() {}
 
 func (x *DocumentFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[84]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4902,7 +5066,7 @@ func (x *DocumentFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentFilter.ProtoReflect.Descriptor instead.
 func (*DocumentFilter) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{84}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *DocumentFilter) GetQuery() string {
@@ -4927,7 +5091,7 @@ type GetDocumentFilterRequest struct {
 
 func (x *GetDocumentFilterRequest) Reset() {
 	*x = GetDocumentFilterRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[85]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4939,7 +5103,7 @@ func (x *GetDocumentFilterRequest) String() string {
 func (*GetDocumentFilterRequest) ProtoMessage() {}
 
 func (x *GetDocumentFilterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[85]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4952,7 +5116,7 @@ func (x *GetDocumentFilterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDocumentFilterRequest.ProtoReflect.Descriptor instead.
 func (*GetDocumentFilterRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{85}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{88}
 }
 
 type GetDocumentFilterResponse struct {
@@ -4964,7 +5128,7 @@ type GetDocumentFilterResponse struct {
 
 func (x *GetDocumentFilterResponse) Reset() {
 	*x = GetDocumentFilterResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[86]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4976,7 +5140,7 @@ func (x *GetDocumentFilterResponse) String() string {
 func (*GetDocumentFilterResponse) ProtoMessage() {}
 
 func (x *GetDocumentFilterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[86]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4989,7 +5153,7 @@ func (x *GetDocumentFilterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDocumentFilterResponse.ProtoReflect.Descriptor instead.
 func (*GetDocumentFilterResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{86}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *GetDocumentFilterResponse) GetFilter() *DocumentFilter {
@@ -5009,7 +5173,7 @@ type SaveDocumentFilterRequest struct {
 
 func (x *SaveDocumentFilterRequest) Reset() {
 	*x = SaveDocumentFilterRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[87]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5021,7 +5185,7 @@ func (x *SaveDocumentFilterRequest) String() string {
 func (*SaveDocumentFilterRequest) ProtoMessage() {}
 
 func (x *SaveDocumentFilterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[87]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5034,7 +5198,7 @@ func (x *SaveDocumentFilterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveDocumentFilterRequest.ProtoReflect.Descriptor instead.
 func (*SaveDocumentFilterRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{87}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *SaveDocumentFilterRequest) GetQuery() string {
@@ -5059,7 +5223,7 @@ type SaveDocumentFilterResponse struct {
 
 func (x *SaveDocumentFilterResponse) Reset() {
 	*x = SaveDocumentFilterResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[88]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5071,7 +5235,7 @@ func (x *SaveDocumentFilterResponse) String() string {
 func (*SaveDocumentFilterResponse) ProtoMessage() {}
 
 func (x *SaveDocumentFilterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[88]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5084,7 +5248,7 @@ func (x *SaveDocumentFilterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveDocumentFilterResponse.ProtoReflect.Descriptor instead.
 func (*SaveDocumentFilterResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{88}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{91}
 }
 
 type DeleteDocumentFilterRequest struct {
@@ -5095,7 +5259,7 @@ type DeleteDocumentFilterRequest struct {
 
 func (x *DeleteDocumentFilterRequest) Reset() {
 	*x = DeleteDocumentFilterRequest{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[89]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5107,7 +5271,7 @@ func (x *DeleteDocumentFilterRequest) String() string {
 func (*DeleteDocumentFilterRequest) ProtoMessage() {}
 
 func (x *DeleteDocumentFilterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[89]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5120,7 +5284,7 @@ func (x *DeleteDocumentFilterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDocumentFilterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDocumentFilterRequest) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{89}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{92}
 }
 
 type DeleteDocumentFilterResponse struct {
@@ -5131,7 +5295,7 @@ type DeleteDocumentFilterResponse struct {
 
 func (x *DeleteDocumentFilterResponse) Reset() {
 	*x = DeleteDocumentFilterResponse{}
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[90]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5143,7 +5307,7 @@ func (x *DeleteDocumentFilterResponse) String() string {
 func (*DeleteDocumentFilterResponse) ProtoMessage() {}
 
 func (x *DeleteDocumentFilterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[90]
+	mi := &file_sadoku_preview_v1_preview_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5156,7 +5320,7 @@ func (x *DeleteDocumentFilterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDocumentFilterResponse.ProtoReflect.Descriptor instead.
 func (*DeleteDocumentFilterResponse) Descriptor() ([]byte, []int) {
-	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{90}
+	return file_sadoku_preview_v1_preview_proto_rawDescGZIP(), []int{93}
 }
 
 var File_sadoku_preview_v1_preview_proto protoreflect.FileDescriptor
@@ -5577,6 +5741,17 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\bresolved\x18\x02 \x01(\x04R\bresolved\"\x18\n" +
 	"\x16ReloadDocumentsRequest\"\x19\n" +
 	"\x17ReloadDocumentsResponse\"R\n" +
+	"\x11DocumentSyncEvent\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12\x1b\n" +
+	"\tsynced_at\x18\x03 \x01(\tR\bsyncedAt\"^\n" +
+	"\x1eListDocumentSyncHistoryRequest\x12\x1f\n" +
+	"\vdocument_id\x18\x01 \x01(\x04R\n" +
+	"documentId\x12\x1b\n" +
+	"\tbefore_id\x18\x02 \x01(\x04R\bbeforeId\"\x85\x01\n" +
+	"\x1fListDocumentSyncHistoryResponse\x12<\n" +
+	"\x06events\x18\x01 \x03(\v2$.sadoku.preview.v1.DocumentSyncEventR\x06events\x12$\n" +
+	"\x0enext_before_id\x18\x02 \x01(\x04R\fnextBeforeId\"R\n" +
 	"\x0eDocumentFilter\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\x12*\n" +
 	"\x04tags\x18\x02 \x03(\v2\x16.sadoku.preview.v1.TagR\x04tags\"\x1a\n" +
@@ -5588,7 +5763,7 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\atag_ids\x18\x02 \x03(\x04R\x06tagIds\"\x1c\n" +
 	"\x1aSaveDocumentFilterResponse\"\x1d\n" +
 	"\x1bDeleteDocumentFilterRequest\"\x1e\n" +
-	"\x1cDeleteDocumentFilterResponse2\xca\"\n" +
+	"\x1cDeleteDocumentFilterResponse2\xcd#\n" +
 	"\x0ePreviewService\x12Y\n" +
 	"\n" +
 	"GetSession\x12$.sadoku.preview.v1.GetSessionRequest\x1a%.sadoku.preview.v1.GetSessionResponse\x12b\n" +
@@ -5630,7 +5805,8 @@ const file_sadoku_preview_v1_preview_proto_rawDesc = "" +
 	"\vDeleteReply\x12%.sadoku.preview.v1.DeleteReplyRequest\x1a&.sadoku.preview.v1.DeleteReplyResponse\x12z\n" +
 	"\x15ExportCommentToGitHub\x12/.sadoku.preview.v1.ExportCommentToGitHubRequest\x1a0.sadoku.preview.v1.ExportCommentToGitHubResponse\x12h\n" +
 	"\x0fApplySuggestion\x12).sadoku.preview.v1.ApplySuggestionRequest\x1a*.sadoku.preview.v1.ApplySuggestionResponse\x12h\n" +
-	"\x0fReloadDocuments\x12).sadoku.preview.v1.ReloadDocumentsRequest\x1a*.sadoku.preview.v1.ReloadDocumentsResponse\x12n\n" +
+	"\x0fReloadDocuments\x12).sadoku.preview.v1.ReloadDocumentsRequest\x1a*.sadoku.preview.v1.ReloadDocumentsResponse\x12\x80\x01\n" +
+	"\x17ListDocumentSyncHistory\x121.sadoku.preview.v1.ListDocumentSyncHistoryRequest\x1a2.sadoku.preview.v1.ListDocumentSyncHistoryResponse\x12n\n" +
 	"\x11GetDocumentFilter\x12+.sadoku.preview.v1.GetDocumentFilterRequest\x1a,.sadoku.preview.v1.GetDocumentFilterResponse\x12q\n" +
 	"\x12SaveDocumentFilter\x12,.sadoku.preview.v1.SaveDocumentFilterRequest\x1a-.sadoku.preview.v1.SaveDocumentFilterResponse\x12w\n" +
 	"\x14DeleteDocumentFilter\x12..sadoku.preview.v1.DeleteDocumentFilterRequest\x1a/.sadoku.preview.v1.DeleteDocumentFilterResponseb\x06proto3"
@@ -5647,7 +5823,7 @@ func file_sadoku_preview_v1_preview_proto_rawDescGZIP() []byte {
 	return file_sadoku_preview_v1_preview_proto_rawDescData
 }
 
-var file_sadoku_preview_v1_preview_proto_msgTypes = make([]protoimpl.MessageInfo, 91)
+var file_sadoku_preview_v1_preview_proto_msgTypes = make([]protoimpl.MessageInfo, 94)
 var file_sadoku_preview_v1_preview_proto_goTypes = []any{
 	(*GetSessionRequest)(nil),               // 0: sadoku.preview.v1.GetSessionRequest
 	(*GetSessionResponse)(nil),              // 1: sadoku.preview.v1.GetSessionResponse
@@ -5733,13 +5909,16 @@ var file_sadoku_preview_v1_preview_proto_goTypes = []any{
 	(*CommentProgress)(nil),                 // 81: sadoku.preview.v1.CommentProgress
 	(*ReloadDocumentsRequest)(nil),          // 82: sadoku.preview.v1.ReloadDocumentsRequest
 	(*ReloadDocumentsResponse)(nil),         // 83: sadoku.preview.v1.ReloadDocumentsResponse
-	(*DocumentFilter)(nil),                  // 84: sadoku.preview.v1.DocumentFilter
-	(*GetDocumentFilterRequest)(nil),        // 85: sadoku.preview.v1.GetDocumentFilterRequest
-	(*GetDocumentFilterResponse)(nil),       // 86: sadoku.preview.v1.GetDocumentFilterResponse
-	(*SaveDocumentFilterRequest)(nil),       // 87: sadoku.preview.v1.SaveDocumentFilterRequest
-	(*SaveDocumentFilterResponse)(nil),      // 88: sadoku.preview.v1.SaveDocumentFilterResponse
-	(*DeleteDocumentFilterRequest)(nil),     // 89: sadoku.preview.v1.DeleteDocumentFilterRequest
-	(*DeleteDocumentFilterResponse)(nil),    // 90: sadoku.preview.v1.DeleteDocumentFilterResponse
+	(*DocumentSyncEvent)(nil),               // 84: sadoku.preview.v1.DocumentSyncEvent
+	(*ListDocumentSyncHistoryRequest)(nil),  // 85: sadoku.preview.v1.ListDocumentSyncHistoryRequest
+	(*ListDocumentSyncHistoryResponse)(nil), // 86: sadoku.preview.v1.ListDocumentSyncHistoryResponse
+	(*DocumentFilter)(nil),                  // 87: sadoku.preview.v1.DocumentFilter
+	(*GetDocumentFilterRequest)(nil),        // 88: sadoku.preview.v1.GetDocumentFilterRequest
+	(*GetDocumentFilterResponse)(nil),       // 89: sadoku.preview.v1.GetDocumentFilterResponse
+	(*SaveDocumentFilterRequest)(nil),       // 90: sadoku.preview.v1.SaveDocumentFilterRequest
+	(*SaveDocumentFilterResponse)(nil),      // 91: sadoku.preview.v1.SaveDocumentFilterResponse
+	(*DeleteDocumentFilterRequest)(nil),     // 92: sadoku.preview.v1.DeleteDocumentFilterRequest
+	(*DeleteDocumentFilterResponse)(nil),    // 93: sadoku.preview.v1.DeleteDocumentFilterResponse
 }
 var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	2,  // 0: sadoku.preview.v1.GetSessionResponse.pull_request:type_name -> sadoku.preview.v1.PullRequest
@@ -5766,99 +5945,102 @@ var file_sadoku_preview_v1_preview_proto_depIdxs = []int32{
 	63, // 21: sadoku.preview.v1.Comment.resolved_by:type_name -> sadoku.preview.v1.CommentAuthor
 	64, // 22: sadoku.preview.v1.Comment.replies:type_name -> sadoku.preview.v1.CommentReply
 	65, // 23: sadoku.preview.v1.CommentsDocument.comments:type_name -> sadoku.preview.v1.Comment
-	7,  // 24: sadoku.preview.v1.DocumentFilter.tags:type_name -> sadoku.preview.v1.Tag
-	84, // 25: sadoku.preview.v1.GetDocumentFilterResponse.filter:type_name -> sadoku.preview.v1.DocumentFilter
-	0,  // 26: sadoku.preview.v1.PreviewService.GetSession:input_type -> sadoku.preview.v1.GetSessionRequest
-	3,  // 27: sadoku.preview.v1.PreviewService.GetStatistics:input_type -> sadoku.preview.v1.GetStatisticsRequest
-	9,  // 28: sadoku.preview.v1.PreviewService.ListDocuments:input_type -> sadoku.preview.v1.ListDocumentsRequest
-	11, // 29: sadoku.preview.v1.PreviewService.CreateDocument:input_type -> sadoku.preview.v1.CreateDocumentRequest
-	13, // 30: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:input_type -> sadoku.preview.v1.UpdateDocumentTitleRequest
-	14, // 31: sadoku.preview.v1.PreviewService.GetDocument:input_type -> sadoku.preview.v1.GetDocumentRequest
-	17, // 32: sadoku.preview.v1.PreviewService.GetTableLayouts:input_type -> sadoku.preview.v1.GetTableLayoutsRequest
-	19, // 33: sadoku.preview.v1.PreviewService.UpdateTableLayout:input_type -> sadoku.preview.v1.UpdateTableLayoutRequest
-	22, // 34: sadoku.preview.v1.PreviewService.ListDocumentRevisions:input_type -> sadoku.preview.v1.ListDocumentRevisionsRequest
-	24, // 35: sadoku.preview.v1.PreviewService.GetDocumentRevision:input_type -> sadoku.preview.v1.GetDocumentRevisionRequest
-	25, // 36: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:input_type -> sadoku.preview.v1.RestoreDocumentRevisionRequest
-	28, // 37: sadoku.preview.v1.PreviewService.GetDirectoryStatus:input_type -> sadoku.preview.v1.GetDirectoryStatusRequest
-	31, // 38: sadoku.preview.v1.PreviewService.GetSettings:input_type -> sadoku.preview.v1.GetSettingsRequest
-	33, // 39: sadoku.preview.v1.PreviewService.UpdateSettings:input_type -> sadoku.preview.v1.UpdateSettingsRequest
-	34, // 40: sadoku.preview.v1.PreviewService.GetGitHubAccount:input_type -> sadoku.preview.v1.GetGitHubAccountRequest
-	37, // 41: sadoku.preview.v1.PreviewService.ListTags:input_type -> sadoku.preview.v1.ListTagsRequest
-	41, // 42: sadoku.preview.v1.PreviewService.UpdateTag:input_type -> sadoku.preview.v1.UpdateTagRequest
-	39, // 43: sadoku.preview.v1.PreviewService.DeleteTag:input_type -> sadoku.preview.v1.DeleteTagRequest
-	43, // 44: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:input_type -> sadoku.preview.v1.ReplaceDocumentTagsRequest
-	46, // 45: sadoku.preview.v1.PreviewService.ListGlobalInstructions:input_type -> sadoku.preview.v1.ListGlobalInstructionsRequest
-	48, // 46: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:input_type -> sadoku.preview.v1.CreateGlobalInstructionRequest
-	49, // 47: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:input_type -> sadoku.preview.v1.UpdateGlobalInstructionRequest
-	50, // 48: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:input_type -> sadoku.preview.v1.DeleteGlobalInstructionRequest
-	52, // 49: sadoku.preview.v1.PreviewService.ListInstructions:input_type -> sadoku.preview.v1.ListInstructionsRequest
-	54, // 50: sadoku.preview.v1.PreviewService.CreateInstruction:input_type -> sadoku.preview.v1.CreateInstructionRequest
-	55, // 51: sadoku.preview.v1.PreviewService.UpdateInstruction:input_type -> sadoku.preview.v1.UpdateInstructionRequest
-	56, // 52: sadoku.preview.v1.PreviewService.DeleteInstruction:input_type -> sadoku.preview.v1.DeleteInstructionRequest
-	59, // 53: sadoku.preview.v1.PreviewService.ListMemories:input_type -> sadoku.preview.v1.ListMemoriesRequest
-	61, // 54: sadoku.preview.v1.PreviewService.DeleteMemory:input_type -> sadoku.preview.v1.DeleteMemoryRequest
-	66, // 55: sadoku.preview.v1.PreviewService.ListComments:input_type -> sadoku.preview.v1.ListCommentsRequest
-	68, // 56: sadoku.preview.v1.PreviewService.CreateComment:input_type -> sadoku.preview.v1.CreateCommentRequest
-	69, // 57: sadoku.preview.v1.PreviewService.UpdateComment:input_type -> sadoku.preview.v1.UpdateCommentRequest
-	70, // 58: sadoku.preview.v1.PreviewService.DeleteComment:input_type -> sadoku.preview.v1.DeleteCommentRequest
-	72, // 59: sadoku.preview.v1.PreviewService.SetCommentResolution:input_type -> sadoku.preview.v1.SetCommentResolutionRequest
-	73, // 60: sadoku.preview.v1.PreviewService.CreateReply:input_type -> sadoku.preview.v1.CreateReplyRequest
-	74, // 61: sadoku.preview.v1.PreviewService.UpdateReply:input_type -> sadoku.preview.v1.UpdateReplyRequest
-	75, // 62: sadoku.preview.v1.PreviewService.DeleteReply:input_type -> sadoku.preview.v1.DeleteReplyRequest
-	77, // 63: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:input_type -> sadoku.preview.v1.ExportCommentToGitHubRequest
-	79, // 64: sadoku.preview.v1.PreviewService.ApplySuggestion:input_type -> sadoku.preview.v1.ApplySuggestionRequest
-	82, // 65: sadoku.preview.v1.PreviewService.ReloadDocuments:input_type -> sadoku.preview.v1.ReloadDocumentsRequest
-	85, // 66: sadoku.preview.v1.PreviewService.GetDocumentFilter:input_type -> sadoku.preview.v1.GetDocumentFilterRequest
-	87, // 67: sadoku.preview.v1.PreviewService.SaveDocumentFilter:input_type -> sadoku.preview.v1.SaveDocumentFilterRequest
-	89, // 68: sadoku.preview.v1.PreviewService.DeleteDocumentFilter:input_type -> sadoku.preview.v1.DeleteDocumentFilterRequest
-	1,  // 69: sadoku.preview.v1.PreviewService.GetSession:output_type -> sadoku.preview.v1.GetSessionResponse
-	4,  // 70: sadoku.preview.v1.PreviewService.GetStatistics:output_type -> sadoku.preview.v1.GetStatisticsResponse
-	10, // 71: sadoku.preview.v1.PreviewService.ListDocuments:output_type -> sadoku.preview.v1.ListDocumentsResponse
-	12, // 72: sadoku.preview.v1.PreviewService.CreateDocument:output_type -> sadoku.preview.v1.DocumentSummary
-	12, // 73: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:output_type -> sadoku.preview.v1.DocumentSummary
-	27, // 74: sadoku.preview.v1.PreviewService.GetDocument:output_type -> sadoku.preview.v1.GetDocumentResponse
-	18, // 75: sadoku.preview.v1.PreviewService.GetTableLayouts:output_type -> sadoku.preview.v1.GetTableLayoutsResponse
-	16, // 76: sadoku.preview.v1.PreviewService.UpdateTableLayout:output_type -> sadoku.preview.v1.TableLayout
-	23, // 77: sadoku.preview.v1.PreviewService.ListDocumentRevisions:output_type -> sadoku.preview.v1.ListDocumentRevisionsResponse
-	21, // 78: sadoku.preview.v1.PreviewService.GetDocumentRevision:output_type -> sadoku.preview.v1.DocumentRevision
-	26, // 79: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:output_type -> sadoku.preview.v1.RestoreDocumentRevisionResponse
-	29, // 80: sadoku.preview.v1.PreviewService.GetDirectoryStatus:output_type -> sadoku.preview.v1.GetDirectoryStatusResponse
-	32, // 81: sadoku.preview.v1.PreviewService.GetSettings:output_type -> sadoku.preview.v1.Settings
-	32, // 82: sadoku.preview.v1.PreviewService.UpdateSettings:output_type -> sadoku.preview.v1.Settings
-	35, // 83: sadoku.preview.v1.PreviewService.GetGitHubAccount:output_type -> sadoku.preview.v1.GetGitHubAccountResponse
-	38, // 84: sadoku.preview.v1.PreviewService.ListTags:output_type -> sadoku.preview.v1.ListTagsResponse
-	7,  // 85: sadoku.preview.v1.PreviewService.UpdateTag:output_type -> sadoku.preview.v1.Tag
-	40, // 86: sadoku.preview.v1.PreviewService.DeleteTag:output_type -> sadoku.preview.v1.DeleteTagResponse
-	44, // 87: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:output_type -> sadoku.preview.v1.ReplaceDocumentTagsResponse
-	47, // 88: sadoku.preview.v1.PreviewService.ListGlobalInstructions:output_type -> sadoku.preview.v1.ListGlobalInstructionsResponse
-	45, // 89: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
-	45, // 90: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
-	51, // 91: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:output_type -> sadoku.preview.v1.DeleteGlobalInstructionResponse
-	53, // 92: sadoku.preview.v1.PreviewService.ListInstructions:output_type -> sadoku.preview.v1.ListInstructionsResponse
-	45, // 93: sadoku.preview.v1.PreviewService.CreateInstruction:output_type -> sadoku.preview.v1.Instruction
-	45, // 94: sadoku.preview.v1.PreviewService.UpdateInstruction:output_type -> sadoku.preview.v1.Instruction
-	57, // 95: sadoku.preview.v1.PreviewService.DeleteInstruction:output_type -> sadoku.preview.v1.DeleteInstructionResponse
-	60, // 96: sadoku.preview.v1.PreviewService.ListMemories:output_type -> sadoku.preview.v1.ListMemoriesResponse
-	62, // 97: sadoku.preview.v1.PreviewService.DeleteMemory:output_type -> sadoku.preview.v1.DeleteMemoryResponse
-	67, // 98: sadoku.preview.v1.PreviewService.ListComments:output_type -> sadoku.preview.v1.CommentsDocument
-	65, // 99: sadoku.preview.v1.PreviewService.CreateComment:output_type -> sadoku.preview.v1.Comment
-	65, // 100: sadoku.preview.v1.PreviewService.UpdateComment:output_type -> sadoku.preview.v1.Comment
-	71, // 101: sadoku.preview.v1.PreviewService.DeleteComment:output_type -> sadoku.preview.v1.DeleteCommentResponse
-	65, // 102: sadoku.preview.v1.PreviewService.SetCommentResolution:output_type -> sadoku.preview.v1.Comment
-	65, // 103: sadoku.preview.v1.PreviewService.CreateReply:output_type -> sadoku.preview.v1.Comment
-	65, // 104: sadoku.preview.v1.PreviewService.UpdateReply:output_type -> sadoku.preview.v1.Comment
-	76, // 105: sadoku.preview.v1.PreviewService.DeleteReply:output_type -> sadoku.preview.v1.DeleteReplyResponse
-	78, // 106: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:output_type -> sadoku.preview.v1.ExportCommentToGitHubResponse
-	80, // 107: sadoku.preview.v1.PreviewService.ApplySuggestion:output_type -> sadoku.preview.v1.ApplySuggestionResponse
-	83, // 108: sadoku.preview.v1.PreviewService.ReloadDocuments:output_type -> sadoku.preview.v1.ReloadDocumentsResponse
-	86, // 109: sadoku.preview.v1.PreviewService.GetDocumentFilter:output_type -> sadoku.preview.v1.GetDocumentFilterResponse
-	88, // 110: sadoku.preview.v1.PreviewService.SaveDocumentFilter:output_type -> sadoku.preview.v1.SaveDocumentFilterResponse
-	90, // 111: sadoku.preview.v1.PreviewService.DeleteDocumentFilter:output_type -> sadoku.preview.v1.DeleteDocumentFilterResponse
-	69, // [69:112] is the sub-list for method output_type
-	26, // [26:69] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	84, // 24: sadoku.preview.v1.ListDocumentSyncHistoryResponse.events:type_name -> sadoku.preview.v1.DocumentSyncEvent
+	7,  // 25: sadoku.preview.v1.DocumentFilter.tags:type_name -> sadoku.preview.v1.Tag
+	87, // 26: sadoku.preview.v1.GetDocumentFilterResponse.filter:type_name -> sadoku.preview.v1.DocumentFilter
+	0,  // 27: sadoku.preview.v1.PreviewService.GetSession:input_type -> sadoku.preview.v1.GetSessionRequest
+	3,  // 28: sadoku.preview.v1.PreviewService.GetStatistics:input_type -> sadoku.preview.v1.GetStatisticsRequest
+	9,  // 29: sadoku.preview.v1.PreviewService.ListDocuments:input_type -> sadoku.preview.v1.ListDocumentsRequest
+	11, // 30: sadoku.preview.v1.PreviewService.CreateDocument:input_type -> sadoku.preview.v1.CreateDocumentRequest
+	13, // 31: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:input_type -> sadoku.preview.v1.UpdateDocumentTitleRequest
+	14, // 32: sadoku.preview.v1.PreviewService.GetDocument:input_type -> sadoku.preview.v1.GetDocumentRequest
+	17, // 33: sadoku.preview.v1.PreviewService.GetTableLayouts:input_type -> sadoku.preview.v1.GetTableLayoutsRequest
+	19, // 34: sadoku.preview.v1.PreviewService.UpdateTableLayout:input_type -> sadoku.preview.v1.UpdateTableLayoutRequest
+	22, // 35: sadoku.preview.v1.PreviewService.ListDocumentRevisions:input_type -> sadoku.preview.v1.ListDocumentRevisionsRequest
+	24, // 36: sadoku.preview.v1.PreviewService.GetDocumentRevision:input_type -> sadoku.preview.v1.GetDocumentRevisionRequest
+	25, // 37: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:input_type -> sadoku.preview.v1.RestoreDocumentRevisionRequest
+	28, // 38: sadoku.preview.v1.PreviewService.GetDirectoryStatus:input_type -> sadoku.preview.v1.GetDirectoryStatusRequest
+	31, // 39: sadoku.preview.v1.PreviewService.GetSettings:input_type -> sadoku.preview.v1.GetSettingsRequest
+	33, // 40: sadoku.preview.v1.PreviewService.UpdateSettings:input_type -> sadoku.preview.v1.UpdateSettingsRequest
+	34, // 41: sadoku.preview.v1.PreviewService.GetGitHubAccount:input_type -> sadoku.preview.v1.GetGitHubAccountRequest
+	37, // 42: sadoku.preview.v1.PreviewService.ListTags:input_type -> sadoku.preview.v1.ListTagsRequest
+	41, // 43: sadoku.preview.v1.PreviewService.UpdateTag:input_type -> sadoku.preview.v1.UpdateTagRequest
+	39, // 44: sadoku.preview.v1.PreviewService.DeleteTag:input_type -> sadoku.preview.v1.DeleteTagRequest
+	43, // 45: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:input_type -> sadoku.preview.v1.ReplaceDocumentTagsRequest
+	46, // 46: sadoku.preview.v1.PreviewService.ListGlobalInstructions:input_type -> sadoku.preview.v1.ListGlobalInstructionsRequest
+	48, // 47: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:input_type -> sadoku.preview.v1.CreateGlobalInstructionRequest
+	49, // 48: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:input_type -> sadoku.preview.v1.UpdateGlobalInstructionRequest
+	50, // 49: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:input_type -> sadoku.preview.v1.DeleteGlobalInstructionRequest
+	52, // 50: sadoku.preview.v1.PreviewService.ListInstructions:input_type -> sadoku.preview.v1.ListInstructionsRequest
+	54, // 51: sadoku.preview.v1.PreviewService.CreateInstruction:input_type -> sadoku.preview.v1.CreateInstructionRequest
+	55, // 52: sadoku.preview.v1.PreviewService.UpdateInstruction:input_type -> sadoku.preview.v1.UpdateInstructionRequest
+	56, // 53: sadoku.preview.v1.PreviewService.DeleteInstruction:input_type -> sadoku.preview.v1.DeleteInstructionRequest
+	59, // 54: sadoku.preview.v1.PreviewService.ListMemories:input_type -> sadoku.preview.v1.ListMemoriesRequest
+	61, // 55: sadoku.preview.v1.PreviewService.DeleteMemory:input_type -> sadoku.preview.v1.DeleteMemoryRequest
+	66, // 56: sadoku.preview.v1.PreviewService.ListComments:input_type -> sadoku.preview.v1.ListCommentsRequest
+	68, // 57: sadoku.preview.v1.PreviewService.CreateComment:input_type -> sadoku.preview.v1.CreateCommentRequest
+	69, // 58: sadoku.preview.v1.PreviewService.UpdateComment:input_type -> sadoku.preview.v1.UpdateCommentRequest
+	70, // 59: sadoku.preview.v1.PreviewService.DeleteComment:input_type -> sadoku.preview.v1.DeleteCommentRequest
+	72, // 60: sadoku.preview.v1.PreviewService.SetCommentResolution:input_type -> sadoku.preview.v1.SetCommentResolutionRequest
+	73, // 61: sadoku.preview.v1.PreviewService.CreateReply:input_type -> sadoku.preview.v1.CreateReplyRequest
+	74, // 62: sadoku.preview.v1.PreviewService.UpdateReply:input_type -> sadoku.preview.v1.UpdateReplyRequest
+	75, // 63: sadoku.preview.v1.PreviewService.DeleteReply:input_type -> sadoku.preview.v1.DeleteReplyRequest
+	77, // 64: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:input_type -> sadoku.preview.v1.ExportCommentToGitHubRequest
+	79, // 65: sadoku.preview.v1.PreviewService.ApplySuggestion:input_type -> sadoku.preview.v1.ApplySuggestionRequest
+	82, // 66: sadoku.preview.v1.PreviewService.ReloadDocuments:input_type -> sadoku.preview.v1.ReloadDocumentsRequest
+	85, // 67: sadoku.preview.v1.PreviewService.ListDocumentSyncHistory:input_type -> sadoku.preview.v1.ListDocumentSyncHistoryRequest
+	88, // 68: sadoku.preview.v1.PreviewService.GetDocumentFilter:input_type -> sadoku.preview.v1.GetDocumentFilterRequest
+	90, // 69: sadoku.preview.v1.PreviewService.SaveDocumentFilter:input_type -> sadoku.preview.v1.SaveDocumentFilterRequest
+	92, // 70: sadoku.preview.v1.PreviewService.DeleteDocumentFilter:input_type -> sadoku.preview.v1.DeleteDocumentFilterRequest
+	1,  // 71: sadoku.preview.v1.PreviewService.GetSession:output_type -> sadoku.preview.v1.GetSessionResponse
+	4,  // 72: sadoku.preview.v1.PreviewService.GetStatistics:output_type -> sadoku.preview.v1.GetStatisticsResponse
+	10, // 73: sadoku.preview.v1.PreviewService.ListDocuments:output_type -> sadoku.preview.v1.ListDocumentsResponse
+	12, // 74: sadoku.preview.v1.PreviewService.CreateDocument:output_type -> sadoku.preview.v1.DocumentSummary
+	12, // 75: sadoku.preview.v1.PreviewService.UpdateDocumentTitle:output_type -> sadoku.preview.v1.DocumentSummary
+	27, // 76: sadoku.preview.v1.PreviewService.GetDocument:output_type -> sadoku.preview.v1.GetDocumentResponse
+	18, // 77: sadoku.preview.v1.PreviewService.GetTableLayouts:output_type -> sadoku.preview.v1.GetTableLayoutsResponse
+	16, // 78: sadoku.preview.v1.PreviewService.UpdateTableLayout:output_type -> sadoku.preview.v1.TableLayout
+	23, // 79: sadoku.preview.v1.PreviewService.ListDocumentRevisions:output_type -> sadoku.preview.v1.ListDocumentRevisionsResponse
+	21, // 80: sadoku.preview.v1.PreviewService.GetDocumentRevision:output_type -> sadoku.preview.v1.DocumentRevision
+	26, // 81: sadoku.preview.v1.PreviewService.RestoreDocumentRevision:output_type -> sadoku.preview.v1.RestoreDocumentRevisionResponse
+	29, // 82: sadoku.preview.v1.PreviewService.GetDirectoryStatus:output_type -> sadoku.preview.v1.GetDirectoryStatusResponse
+	32, // 83: sadoku.preview.v1.PreviewService.GetSettings:output_type -> sadoku.preview.v1.Settings
+	32, // 84: sadoku.preview.v1.PreviewService.UpdateSettings:output_type -> sadoku.preview.v1.Settings
+	35, // 85: sadoku.preview.v1.PreviewService.GetGitHubAccount:output_type -> sadoku.preview.v1.GetGitHubAccountResponse
+	38, // 86: sadoku.preview.v1.PreviewService.ListTags:output_type -> sadoku.preview.v1.ListTagsResponse
+	7,  // 87: sadoku.preview.v1.PreviewService.UpdateTag:output_type -> sadoku.preview.v1.Tag
+	40, // 88: sadoku.preview.v1.PreviewService.DeleteTag:output_type -> sadoku.preview.v1.DeleteTagResponse
+	44, // 89: sadoku.preview.v1.PreviewService.ReplaceDocumentTags:output_type -> sadoku.preview.v1.ReplaceDocumentTagsResponse
+	47, // 90: sadoku.preview.v1.PreviewService.ListGlobalInstructions:output_type -> sadoku.preview.v1.ListGlobalInstructionsResponse
+	45, // 91: sadoku.preview.v1.PreviewService.CreateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
+	45, // 92: sadoku.preview.v1.PreviewService.UpdateGlobalInstruction:output_type -> sadoku.preview.v1.Instruction
+	51, // 93: sadoku.preview.v1.PreviewService.DeleteGlobalInstruction:output_type -> sadoku.preview.v1.DeleteGlobalInstructionResponse
+	53, // 94: sadoku.preview.v1.PreviewService.ListInstructions:output_type -> sadoku.preview.v1.ListInstructionsResponse
+	45, // 95: sadoku.preview.v1.PreviewService.CreateInstruction:output_type -> sadoku.preview.v1.Instruction
+	45, // 96: sadoku.preview.v1.PreviewService.UpdateInstruction:output_type -> sadoku.preview.v1.Instruction
+	57, // 97: sadoku.preview.v1.PreviewService.DeleteInstruction:output_type -> sadoku.preview.v1.DeleteInstructionResponse
+	60, // 98: sadoku.preview.v1.PreviewService.ListMemories:output_type -> sadoku.preview.v1.ListMemoriesResponse
+	62, // 99: sadoku.preview.v1.PreviewService.DeleteMemory:output_type -> sadoku.preview.v1.DeleteMemoryResponse
+	67, // 100: sadoku.preview.v1.PreviewService.ListComments:output_type -> sadoku.preview.v1.CommentsDocument
+	65, // 101: sadoku.preview.v1.PreviewService.CreateComment:output_type -> sadoku.preview.v1.Comment
+	65, // 102: sadoku.preview.v1.PreviewService.UpdateComment:output_type -> sadoku.preview.v1.Comment
+	71, // 103: sadoku.preview.v1.PreviewService.DeleteComment:output_type -> sadoku.preview.v1.DeleteCommentResponse
+	65, // 104: sadoku.preview.v1.PreviewService.SetCommentResolution:output_type -> sadoku.preview.v1.Comment
+	65, // 105: sadoku.preview.v1.PreviewService.CreateReply:output_type -> sadoku.preview.v1.Comment
+	65, // 106: sadoku.preview.v1.PreviewService.UpdateReply:output_type -> sadoku.preview.v1.Comment
+	76, // 107: sadoku.preview.v1.PreviewService.DeleteReply:output_type -> sadoku.preview.v1.DeleteReplyResponse
+	78, // 108: sadoku.preview.v1.PreviewService.ExportCommentToGitHub:output_type -> sadoku.preview.v1.ExportCommentToGitHubResponse
+	80, // 109: sadoku.preview.v1.PreviewService.ApplySuggestion:output_type -> sadoku.preview.v1.ApplySuggestionResponse
+	83, // 110: sadoku.preview.v1.PreviewService.ReloadDocuments:output_type -> sadoku.preview.v1.ReloadDocumentsResponse
+	86, // 111: sadoku.preview.v1.PreviewService.ListDocumentSyncHistory:output_type -> sadoku.preview.v1.ListDocumentSyncHistoryResponse
+	89, // 112: sadoku.preview.v1.PreviewService.GetDocumentFilter:output_type -> sadoku.preview.v1.GetDocumentFilterResponse
+	91, // 113: sadoku.preview.v1.PreviewService.SaveDocumentFilter:output_type -> sadoku.preview.v1.SaveDocumentFilterResponse
+	93, // 114: sadoku.preview.v1.PreviewService.DeleteDocumentFilter:output_type -> sadoku.preview.v1.DeleteDocumentFilterResponse
+	71, // [71:115] is the sub-list for method output_type
+	27, // [27:71] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_sadoku_preview_v1_preview_proto_init() }
@@ -5889,7 +6071,7 @@ func file_sadoku_preview_v1_preview_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sadoku_preview_v1_preview_proto_rawDesc), len(file_sadoku_preview_v1_preview_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   91,
+			NumMessages:   94,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

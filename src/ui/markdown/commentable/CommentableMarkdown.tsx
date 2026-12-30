@@ -14,6 +14,7 @@ import {
   sharedMarkdownRemarkPlugins,
 } from "../markdownRenderers";
 import { createCommentableMarkdownComponents } from "./commentableMarkdownComponents";
+import { DocumentMarkdownImage } from "../renderers/image";
 
 const headingLinkOptions: AutolinkOptions = {
   behavior: "wrap",
@@ -48,6 +49,7 @@ export const CommentableMarkdown = ({
     }
     return {
       ...markdownComponents,
+      img: DocumentMarkdownImage,
       "revision-addition": ({ children }: { children?: ReactNode }) => (
         <DocumentDiffBlock kind="addition">{children}</DocumentDiffBlock>
       ),

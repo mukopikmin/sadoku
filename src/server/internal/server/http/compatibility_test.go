@@ -85,6 +85,9 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 		case "ReloadDocuments":
 			// Added after the legacy capture and covered by TestReloadDocuments.
 			continue
+		case "ListDocumentSyncHistory":
+			// Covered by TestPreviewShowsSavedSyncHistoryForItsDocument.
+			continue
 		case "GetDocumentFilter", "SaveDocumentFilter", "DeleteDocumentFilter":
 			// Added after the legacy capture and covered by TestDocumentFilterLifecycle.
 			continue

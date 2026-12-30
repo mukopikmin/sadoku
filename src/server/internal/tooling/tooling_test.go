@@ -37,6 +37,38 @@ func readTestFile(t *testing.T, path string) string {
 	}
 	return string(data)
 }
+func TestGoNoticesUseDistributionTarget(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "-buildvcs=false")
+	writeTestFile(t, "src/server/go.mod", `module example.org/server
+go 1.23
+require example.org/win v1.0.0
+replace example.org/win => ./win
+`, 0644)
+	writeTestFile(t, "src/server/win/go.mod", "module example.org/win\n", 0644)
+	writeTestFile(t, "src/server/win/win.go", "package win\n", 0644)
+	writeTestFile(t, "src/server/win/LICENSE", "MIT License", 0644)
+	writeTestFile(t, "src/server/cmd/sadoku/main.go", "package main\nfunc main() {}\n", 0644)
+	writeTestFile(t, "src/server/cmd/sadoku/extra_windows_amd64.go", `//go:build cgo && sqlite_omit_load_extension
+
+package main
+import _ "example.org/win"
+`, 0644)
+
+	for _, target := range targets {
+		notices, err := goNotices(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		included := strings.Contains(renderNotices(notices), "| example.org/win | v1.0.0 | MIT |")
+		if included != (target.ID == "windows-x64") {
+			t.Errorf("%s: Windows dependency included = %t", target.ID, included)
+		}
+	}
+}
+
 func TestNpmNotices(t *testing.T) {
 	notices, err := npmNotices("testdata/notices/package-lock.json", "testdata/notices/node_modules")
 	if err != nil {
@@ -207,10 +239,18 @@ func TestReleaseInstaller(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
-		name, os, arch, version string
-		args                    []string
-		corrupt, fail           bool
-	}{{"linux", "Linux", "x86_64", "1.2.3", nil, false, false}, {"mac-nightly", "Darwin", "arm64", "nightly", []string{"--nightly"}, false, false}, {"checksum", "Linux", "x86_64", "1.2.3", nil, true, true}, {"unsupported", "Linux", "aarch64", "1.2.3", nil, false, true}, {"bad-argument", "Linux", "x86_64", "1.2.3", []string{"--version"}, false, true}} {
+		name, os, arch, target, version string
+		args                            []string
+		corrupt, fail                   bool
+	}{
+		{"linux", "Linux", "x86_64", "linux-x64", "1.2.3", nil, false, false},
+		{"linux-arm64", "Linux", "aarch64", "linux-arm64", "1.2.3", nil, false, false},
+		{"linux-arm64-nightly", "Linux", "arm64", "linux-arm64", "nightly", []string{"--nightly"}, false, false},
+		{"mac-nightly", "Darwin", "arm64", "darwin-arm64", "nightly", []string{"--nightly"}, false, false},
+		{"checksum", "Linux", "aarch64", "linux-arm64", "1.2.3", nil, true, true},
+		{"unsupported", "Linux", "armv7l", "linux-x64", "1.2.3", nil, false, true},
+		{"bad-argument", "Linux", "x86_64", "linux-x64", "1.2.3", []string{"--version"}, false, true},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			bin := filepath.Join(dir, "bin")
@@ -230,11 +270,7 @@ done
 cp "$FAKE_RELEASE_DIR/${url##*/}" "$output"
 `, 0755)
 			writeTestFile(t, filepath.Join(bin, "uname"), "#!/bin/sh\ncase \"$1\" in\n-s) echo \"$FAKE_UNAME_S\" ;;\n-m) echo \"$FAKE_UNAME_M\" ;;\nesac\n", 0755)
-			id := "linux-x64"
-			if tc.os == "Darwin" {
-				id = "darwin-arm64"
-			}
-			root := archiveRoot(tc.version, id)
+			root := archiveRoot(tc.version, tc.target)
 			path := filepath.Join(dir, root+".tar.gz")
 			f, err := os.Create(path)
 			if err != nil {

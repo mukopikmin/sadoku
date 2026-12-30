@@ -8,6 +8,7 @@ import {
   Stack,
 } from "@chakra-ui/react";
 import { CornerDownRight, Ellipsis } from "lucide-react";
+import type { RefObject } from "react";
 import { useReplyItem } from "./useReplyItem";
 import { ConfirmDialog } from "../ConfirmDialog";
 import type { CommentReply } from "../../models/comment";
@@ -23,6 +24,7 @@ export type ReplyItemProps = {
   allowSuggestion?: boolean;
   commentId: number;
   disabled: boolean;
+  menuContainer?: RefObject<HTMLElement | null>;
   onDelete: (commentId: number, replyId: number) => Promise<void>;
   onUpdate: (commentId: number, replyId: number, body: string) => Promise<void>;
   reportError: ReportCommentActionError;
@@ -35,6 +37,7 @@ export const ReplyItem = ({
   allowSuggestion = false,
   commentId,
   disabled,
+  menuContainer,
   onDelete,
   onUpdate,
   reportError,
@@ -88,7 +91,9 @@ export const ReplyItem = ({
       )}
       {!isEditing && (
         <Flex position="absolute" right="1" top="1">
-          <Menu.Root>
+          <Menu.Root
+            positioning={menuContainer ? { hideWhenDetached: true } : undefined}
+          >
             <Menu.Trigger asChild>
               <IconButton
                 aria-label="More actions for reply"
@@ -99,7 +104,7 @@ export const ReplyItem = ({
                 <Ellipsis aria-hidden="true" />
               </IconButton>
             </Menu.Trigger>
-            <Portal>
+            <Portal container={menuContainer}>
               <Menu.Positioner>
                 <Menu.Content>
                   <Menu.Item
