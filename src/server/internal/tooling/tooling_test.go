@@ -239,10 +239,18 @@ func TestReleaseInstaller(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
-		name, os, arch, version string
-		args                    []string
-		corrupt, fail           bool
-	}{{"linux", "Linux", "x86_64", "1.2.3", nil, false, false}, {"mac-nightly", "Darwin", "arm64", "nightly", []string{"--nightly"}, false, false}, {"checksum", "Linux", "x86_64", "1.2.3", nil, true, true}, {"unsupported", "Linux", "aarch64", "1.2.3", nil, false, true}, {"bad-argument", "Linux", "x86_64", "1.2.3", []string{"--version"}, false, true}} {
+		name, os, arch, target, version string
+		args                            []string
+		corrupt, fail                   bool
+	}{
+		{"linux", "Linux", "x86_64", "linux-x64", "1.2.3", nil, false, false},
+		{"linux-arm64", "Linux", "aarch64", "linux-arm64", "1.2.3", nil, false, false},
+		{"linux-arm64-nightly", "Linux", "arm64", "linux-arm64", "nightly", []string{"--nightly"}, false, false},
+		{"mac-nightly", "Darwin", "arm64", "darwin-arm64", "nightly", []string{"--nightly"}, false, false},
+		{"checksum", "Linux", "aarch64", "linux-arm64", "1.2.3", nil, true, true},
+		{"unsupported", "Linux", "armv7l", "linux-x64", "1.2.3", nil, false, true},
+		{"bad-argument", "Linux", "x86_64", "linux-x64", "1.2.3", []string{"--version"}, false, true},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			bin := filepath.Join(dir, "bin")
@@ -262,11 +270,7 @@ done
 cp "$FAKE_RELEASE_DIR/${url##*/}" "$output"
 `, 0755)
 			writeTestFile(t, filepath.Join(bin, "uname"), "#!/bin/sh\ncase \"$1\" in\n-s) echo \"$FAKE_UNAME_S\" ;;\n-m) echo \"$FAKE_UNAME_M\" ;;\nesac\n", 0755)
-			id := "linux-x64"
-			if tc.os == "Darwin" {
-				id = "darwin-arm64"
-			}
-			root := archiveRoot(tc.version, id)
+			root := archiveRoot(tc.version, tc.target)
 			path := filepath.Join(dir, root+".tar.gz")
 			f, err := os.Create(path)
 			if err != nil {
