@@ -196,41 +196,19 @@ func (s *Session) CreateDocument(ctx context.Context, directory, filename, title
 	if !s.CanCreate || (s.directoryStatus != nil && s.directoryStatus.State != "ready") {
 		return model.Document{}, usecase.Fail("failed_precondition", "File creation is unavailable in this preview.")
 	}
-	name, title, err := model.NormalizeNewDocument(directory, filename, titleInput)
+	file, err := usecase.CreateDocumentFile(s.Root, directory, filename, titleInput)
 	if err != nil {
-		return model.Document{}, usecase.FromModelError(err)
-	}
-	settings, _, err := config.Read()
-	if err != nil {
-		return model.Document{}, err
-	}
-	if !model.HasMarkdownExtension(name, settings.MarkdownExtensions) {
-		return model.Document{}, usecase.Fail("invalid_argument", "Use a configured Markdown file extension.")
-	}
-	path := filepath.Join(s.Root, filepath.FromSlash(directory), name)
-	if err := createLocalDocument(s.Root, directory, name); err != nil {
 		return model.Document{}, err
 	}
 	if s.createdPaths == nil {
 		s.createdPaths = make(map[string]struct{})
 	}
-	s.createdPaths[path] = struct{}{}
+	s.createdPaths[file.FilePath] = struct{}{}
 
-	doc, err := s.Repositories.Documents.Ensure(ctx, path)
+	doc, err := usecase.RegisterCreatedDocument(ctx, s.Repositories.Documents, s.Repositories.Revisions, file)
 	if err != nil {
-		return model.Document{}, createdDocumentRegistrationFailure()
+		return model.Document{}, err
 	}
-	doc.DisplayTitle = title
-	if err = s.Repositories.Documents.SetTitle(ctx, doc.ID, doc.DisplayTitle); err != nil {
-		return model.Document{}, createdDocumentRegistrationFailure()
-	}
-	if err = s.Repositories.Revisions.InitializeSnapshot(ctx, doc.ID, ""); err != nil {
-		return model.Document{}, createdDocumentRegistrationFailure()
-	}
-	rel, _ := filepath.Rel(s.Root, path)
-	doc.RelativePath = filepath.ToSlash(rel)
-	doc.Title = name
-	doc.Tags = []model.Tag{}
 	found := false
 	for i, d := range s.Documents {
 		if d.ID == doc.ID {
@@ -241,14 +219,11 @@ func (s *Session) CreateDocument(ctx context.Context, directory, filename, title
 	if !found {
 		s.Documents = append(s.Documents, doc)
 	}
-	s.Sources[doc.ID] = path
+	s.Sources[doc.ID] = file.FilePath
 	sortDocuments(s.Documents)
 	return doc, nil
 }
 
-func createdDocumentRegistrationFailure() error {
-	return usecase.Fail("internal", "The file was created, but could not be added to the preview. Reload the document list to load it.")
-}
 func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID int64, expectedMarkdown *string) error {
 	if usecase.PositiveID(id) == nil && usecase.PositiveID(revisionID) == nil {
 		if _, busy := s.restoring.LoadOrStore(id, struct{}{}); busy {
