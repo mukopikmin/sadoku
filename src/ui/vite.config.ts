@@ -45,6 +45,7 @@ export default defineConfig(({ command }) => ({
         test: {
           name: "dom",
           environment: "jsdom",
+          testTimeout: 20_000,
           include: ["test/**/*.test.tsx"],
         },
       },

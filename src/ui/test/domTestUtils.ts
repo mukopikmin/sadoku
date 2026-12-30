@@ -1,7 +1,13 @@
 /// <reference types="node" />
 
 import { Blob as NodeBlob } from "node:buffer";
-import { cleanup as testingLibraryCleanup } from "@testing-library/react";
+import {
+  cleanup as testingLibraryCleanup,
+  configure,
+} from "@testing-library/react";
+
+// Allow async rendering and query updates to settle on slower CI runners.
+configure({ asyncUtilTimeout: 5_000 });
 
 // Use a desktop default even when jsdom implements matchMedia.
 // Responsive tests can override this mock.
