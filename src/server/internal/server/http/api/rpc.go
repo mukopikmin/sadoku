@@ -7,20 +7,17 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/mukopikmin/sadoku/internal/server/config"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
-
-type Service struct{ Session *session.Session }
 
 func invoke(ctx context.Context, s *Service, operation string, in, out proto.Message) error {
 	b, err := protojson.Marshal(in)
 	if err != nil {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	input, err := session.DecodeInput(b)
+	input, err := decodeInput(b)
 	if err != nil {
 		return rpcError(err)
 	}
@@ -44,7 +41,7 @@ func invoke(ctx context.Context, s *Service, operation string, in, out proto.Mes
 			input.InlineComments = current.InlineComments
 		}
 	}
-	result, err := s.Session.Invoke(ctx, operation, input)
+	result, err := s.Invoke(ctx, operation, input)
 	if err != nil {
 		return rpcError(err)
 	}

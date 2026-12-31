@@ -9,7 +9,7 @@ import (
 	pb "github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1"
 	"github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1/previewv1connect"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 )
 
 func TestDocumentFilterLifecycle(t *testing.T) {
@@ -74,8 +74,7 @@ func TestDocumentFilterLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = reopened.Close() })
-	repo := &repository.Repository{DB: reopened, Path: path}
-	persisted, err := repo.DocumentFilter(ctx)
+	persisted, err := query.New(reopened).DocumentFilter(ctx)
 	if err != nil || persisted == nil || persisted.Query != "docs/" || len(persisted.Tags) != 2 {
 		t.Fatalf("reopen: %v, %v", persisted, err)
 	}

@@ -9,7 +9,7 @@ import (
 
 func (r *router) documentImage(w http.ResponseWriter, req *http.Request) {
 	notFound := func() { textError(w, "Image not found.", http.StatusNotFound) }
-	file, err := r.session.OpenDocumentImage(int64(restParameters(req).DocumentID), req.URL.Query().Get("path"))
+	file, err := r.service.Session.OpenDocumentImage(int64(restParameters(req).DocumentID), req.URL.Query().Get("path"))
 	if err != nil {
 		notFound()
 		return

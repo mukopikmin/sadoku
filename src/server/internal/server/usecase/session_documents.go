@@ -1,0 +1,292 @@
+package usecase
+
+import (
+	"context"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/mukopikmin/sadoku/internal/server/config"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+)
+
+type DocumentPreview struct {
+	model.Document
+	FileURL, Markdown               string
+	RevisionID                      int64
+	CanRestore                      bool
+	PreviousMarkdown, GitHubHeadSHA *string
+}
+
+// DocumentSnapshot captures preview membership and order under the session lock.
+// The caller owns the slice and can load metadata after releasing the lock.
+func (s *Session) DocumentSnapshot(includeCommentProgress bool) ([]model.Document, []model.CommentTarget) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	docs := append([]model.Document{}, s.Documents...)
+	if !includeCommentProgress {
+		return docs, nil
+	}
+	targets := make([]model.CommentTarget, len(docs))
+	for i, doc := range docs {
+		targets[i] = model.CommentTarget{DocumentID: doc.ID, StorageID: doc.ID}
+		if s.GitHub != nil {
+			targets[i].StorageID = s.CommentIDs[doc.ID]
+			if targets[i].StorageID == 0 {
+				targets[i].Source, _, _ = Source(s.Sources[doc.ID])
+			}
+		}
+	}
+	return docs, targets
+}
+
+func (s *Session) UpdateDocumentTitle(ctx context.Context, id int64, titleInput string) (model.Document, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	doc, err := s.Find(id)
+	if err != nil {
+		return model.Document{}, err
+	}
+	value, err := model.NormalizeDisplayTitle(titleInput)
+	if err != nil {
+		return model.Document{}, FromModelError(err)
+	}
+	if err = s.Repositories.Documents.SetTitle(ctx, id, value); err != nil {
+		return model.Document{}, err
+	}
+	doc.DisplayTitle = value
+	for i := range s.Documents {
+		if s.Documents[i].ID == id {
+			s.Documents[i] = doc
+		}
+	}
+	doc.Tags, err = s.Repositories.Tags.Tags(ctx, id)
+	return doc, err
+}
+
+func (s *Session) GetDocument(ctx context.Context, id int64) (DocumentPreview, error) {
+	return s.getDocument(ctx, id, false)
+}
+
+func (s *Session) GetDocumentWithRevision(ctx context.Context, id int64) (DocumentPreview, error) {
+	return s.getDocument(ctx, id, true)
+}
+
+func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID bool) (DocumentPreview, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	doc, err := s.Find(id)
+	if err != nil {
+		return DocumentPreview{}, err
+	}
+	source := s.Sources[id]
+	githubHead := ""
+	if s.GitHub != nil {
+		githubHead = s.GitHub.HeadSHA
+	}
+	markdown, err := s.readOutsideLock(ctx, source)
+	if current, findErr := s.Find(id); findErr == nil && s.Sources[id] == source {
+		doc.DisplayTitle = current.DisplayTitle
+	}
+	if os.IsNotExist(err) {
+		doc.Deleted = true
+		snapshot, _, e := s.Repositories.Revisions.Snapshot(ctx, id)
+		if e != nil {
+			return DocumentPreview{}, e
+		}
+		if snapshot == nil {
+			return DocumentPreview{}, Fail("not_found", "Saved Markdown snapshot not found.")
+		}
+		markdown = *snapshot
+		err = nil
+	}
+	if err != nil {
+		return DocumentPreview{}, err
+	}
+	if !doc.Deleted {
+		// A request may reach the document before the background queue does.
+		// Preserve the first successfully displayed content, as the old loader did.
+		if err = s.Repositories.Revisions.InitializeSnapshot(ctx, id, markdown); err != nil {
+			return DocumentPreview{}, err
+		}
+	}
+	var current, previous *string
+	storageID, _, err := s.commentStorage(ctx, id, false)
+	if err != nil {
+		return DocumentPreview{}, err
+	}
+	if storageID != 0 {
+		current, previous, err = s.Repositories.Revisions.Snapshot(ctx, storageID)
+	}
+	if err != nil {
+		return DocumentPreview{}, err
+	}
+	if current != nil && *current != markdown {
+		previous = current
+	}
+	tags, err := s.Repositories.Tags.Tags(ctx, id)
+	if err != nil {
+		return DocumentPreview{}, err
+	}
+	_, _, remote := Source(source)
+	fileURL := source
+	if !remote {
+		path := filepath.ToSlash(fileURL)
+		if strings.HasPrefix(path, "//") {
+			host, rest, _ := strings.Cut(strings.TrimPrefix(path, "//"), "/")
+			fileURL = (&url.URL{Scheme: "file", Host: host, Path: "/" + rest}).String()
+		} else {
+			if filepath.VolumeName(fileURL) != "" {
+				path = "/" + path
+			}
+			fileURL = (&url.URL{Scheme: "file", Path: path}).String()
+		}
+	}
+	doc.Tags = tags
+	result := DocumentPreview{Document: doc, FileURL: fileURL, Markdown: markdown, CanRestore: !remote && s.GitHub == nil}
+	if includeRevisionID {
+		revisionID, err := s.Repositories.Revisions.CaptureRevision(ctx, id, markdown)
+		if err != nil {
+			return DocumentPreview{}, err
+		}
+		result.RevisionID = revisionID
+	}
+	if previous != nil && *previous != markdown {
+		result.PreviousMarkdown = previous
+	}
+	if s.GitHub != nil {
+		result.GitHubHeadSHA = &githubHead
+	}
+	return result, nil
+}
+
+func (s *Session) ListDocumentRevisions(ctx context.Context, documentID int64) ([]model.Revision, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	if _, err := s.Find(documentID); err != nil {
+		return nil, err
+	}
+	return s.Repositories.Revisions.Revisions(ctx, documentID)
+}
+
+func (s *Session) ListDocumentSyncHistory(ctx context.Context, documentID, beforeID int64) ([]model.DocumentSyncEvent, int64, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	if _, err := s.Find(documentID); err != nil {
+		return nil, 0, err
+	}
+	return s.Repositories.Revisions.DocumentSyncHistory(ctx, documentID, beforeID)
+}
+
+func (s *Session) GetDocumentRevision(ctx context.Context, documentID, revisionID int64) (model.Revision, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	if _, err := s.Find(documentID); err != nil {
+		return model.Revision{}, err
+	}
+	return s.Repositories.Revisions.Revision(ctx, documentID, revisionID)
+}
+
+func (s *Session) CreateDocument(ctx context.Context, directory, filename, titleInput string) (model.Document, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	if !s.CanCreate || (s.directoryStatus != nil && s.directoryStatus.State != "ready") {
+		return model.Document{}, Fail("failed_precondition", "File creation is unavailable in this preview.")
+	}
+	file, err := CreateDocumentFile(s.Root, directory, filename, titleInput)
+	if err != nil {
+		return model.Document{}, err
+	}
+	if s.createdPaths == nil {
+		s.createdPaths = make(map[string]struct{})
+	}
+	s.createdPaths[file.FilePath] = struct{}{}
+
+	doc, err := RegisterCreatedDocument(ctx, s.Repositories.Documents, s.Repositories.Revisions, file)
+	if err != nil {
+		return model.Document{}, err
+	}
+	found := false
+	for i, d := range s.Documents {
+		if d.ID == doc.ID {
+			s.Documents[i] = doc
+			found = true
+		}
+	}
+	if !found {
+		s.Documents = append(s.Documents, doc)
+	}
+	s.Sources[doc.ID] = file.FilePath
+	sortDocuments(s.Documents)
+	return doc, nil
+}
+
+func (s *Session) RestoreDocumentRevision(ctx context.Context, id, revisionID int64, expectedMarkdown *string) error {
+	if PositiveID(id) == nil && PositiveID(revisionID) == nil {
+		if _, busy := s.restoring.LoadOrStore(id, struct{}{}); busy {
+			return Fail("aborted", "A restore is already in progress.")
+		}
+		defer s.restoring.Delete(id)
+	}
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	doc, err := s.Find(id)
+	if err != nil {
+		return err
+	}
+	_, _, remote := Source(s.Sources[doc.ID])
+	if remote || s.GitHub != nil {
+		return Fail("failed_precondition", "Only local files can be restored.")
+	}
+	revision, err := s.Repositories.Revisions.Revision(ctx, doc.ID, revisionID)
+	if err != nil {
+		return err
+	}
+	destination, err := ResolveLocal(s.Root, doc.FilePath, true)
+	if err != nil {
+		return err
+	}
+	contents, err := os.ReadFile(destination)
+	exists := err == nil
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if (expectedMarkdown == nil && exists) || (expectedMarkdown != nil && (!exists || *expectedMarkdown != decodeText(contents, false))) {
+		return Fail("aborted", "The file has changed. Reload the document before restoring.")
+	}
+	if exists {
+		if err = s.Repositories.Revisions.RecordRevision(ctx, doc.ID, decodeText(contents, false)); err != nil {
+			return err
+		}
+	}
+	// Check again after archiving and before atomically replacing the file.
+	if err = SafeLocal(s.Root, doc.FilePath, true); err != nil {
+		return err
+	}
+	latest, readErr := os.ReadFile(destination)
+	if (readErr == nil) != exists || (exists && decodeText(latest, false) != decodeText(contents, false)) {
+		return Fail("aborted", "The file has changed. Reload the document before restoring.")
+	}
+	mode := os.FileMode(0600)
+	if info, e := os.Stat(destination); e == nil {
+		mode = info.Mode().Perm()
+	}
+	if err = config.AtomicWrite(destination, []byte(revision.Markdown), mode); err != nil {
+		return err
+	}
+	for i := range s.Documents {
+		if s.Documents[i].ID == doc.ID {
+			s.Documents[i].Deleted = false
+		}
+	}
+	comments, err := s.Repositories.Comments.ReadComments(ctx, doc.ID)
+	if err != nil {
+		return err
+	}
+	comments = model.ResolveComments(comments, revision.Markdown)
+	if err = s.Repositories.Comments.SaveComments(ctx, doc.ID, comments); err != nil {
+		return err
+	}
+	return s.Repositories.Revisions.RecordRevision(ctx, doc.ID, revision.Markdown)
+}

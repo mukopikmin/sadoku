@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Service) GetDocumentFilter(ctx context.Context, _ *connect.Request[pb.GetDocumentFilterRequest]) (*connect.Response[pb.GetDocumentFilterResponse], error) {
-	filter, err := s.Session.Repository.DocumentFilter(ctx)
+	filter, err := s.Queries.DocumentFilter(ctx)
 	if err != nil {
 		return nil, rpcError(err)
 	}
@@ -33,14 +33,14 @@ func (s *Service) SaveDocumentFilter(ctx context.Context, req *connect.Request[p
 		}
 		tagIDs[i] = int64(tagID)
 	}
-	if err := usecase.SaveDocumentFilter(ctx, s.Session.Repository, req.Msg.Query, tagIDs); err != nil {
+	if err := s.DocumentFilters.Save(ctx, req.Msg.Query, tagIDs); err != nil {
 		return nil, rpcError(err)
 	}
 	return documentResponse(&pb.SaveDocumentFilterResponse{}), nil
 }
 
 func (s *Service) DeleteDocumentFilter(ctx context.Context, _ *connect.Request[pb.DeleteDocumentFilterRequest]) (*connect.Response[pb.DeleteDocumentFilterResponse], error) {
-	if err := s.Session.Repository.DeleteDocumentFilter(ctx); err != nil {
+	if err := s.DocumentFilters.Delete(ctx); err != nil {
 		return nil, rpcError(err)
 	}
 	return documentResponse(&pb.DeleteDocumentFilterResponse{}), nil

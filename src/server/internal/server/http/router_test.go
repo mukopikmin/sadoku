@@ -19,11 +19,36 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
-func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
+func testRepositories(repo *repository.Repository) usecase.SessionRepositories {
+	return usecase.SessionRepositories{
+		Documents:            repo,
+		Revisions:            repo,
+		Comments:             repo,
+		CommentNotifications: repo,
+		TableLayouts:         repo,
+		Tags:                 repo,
+	}
+}
+
+func testService(s *usecase.Session, repo *repository.Repository) *api.Service {
+	return &api.Service{
+		Session:            s,
+		Tags:               usecase.NewTags(repo),
+		Instructions:       usecase.NewDocumentInstructions(repo),
+		Memories:           usecase.NewMemories(repo),
+		GlobalInstructions: usecase.NewGlobalInstructions(repo),
+		DocumentFilters:    usecase.NewDocumentFilters(repo),
+		Queries:            query.New(repo.DB),
+	}
+}
+
+func setup(t *testing.T) (*usecase.Session, *httptest.Server, string) {
 	t.Helper()
 	directory := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(directory, "config"))
@@ -44,12 +69,12 @@ func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	repo := &repository.Repository{DB: database, Path: path}
-	s, err := session.New(context.Background(), docs, repo, config.Defaults())
+	s, err := usecase.NewSession(context.Background(), docs, testRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.Prepare(context.Background(), config.Defaults())
-	handler, err := httpadapter.New(s, httpadapter.Options{TrustForwardedPrefix: true})
+	handler, err := httpadapter.New(testService(s, repo), httpadapter.Options{TrustForwardedPrefix: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -409,7 +434,7 @@ func TestHTTPAssetsAndValidation(t *testing.T) {
 
 func TestNoSyncDisablesEvents(t *testing.T) {
 	s, _, _ := setup(t)
-	handler, err := httpadapter.New(s, httpadapter.Options{NoSync: true, OnStreamOpen: func() { t.Fatal("opened stream") }})
+	handler, err := httpadapter.New(&api.Service{Session: s}, httpadapter.Options{NoSync: true, OnStreamOpen: func() { t.Fatal("opened stream") }})
 	if err != nil {
 		t.Fatal(err)
 	}
