@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 )
 
 func TestTagReplacementIsAtomic(t *testing.T) {
@@ -24,14 +25,14 @@ func TestTagReplacementIsAtomic(t *testing.T) {
 	if _, err = r.ReplaceTagReferences(t.Context(), two.ID, []model.TagReference{{ID: tagID}}); err != nil {
 		t.Fatal(err)
 	}
-	all, err := r.Tags(t.Context(), 0)
+	all, err := query.New(r.DB).ListTags(t.Context())
 	if err != nil || len(all) != 1 || all[0].DocumentCount != 2 {
 		t.Fatalf("tag count %+v %v", all, err)
 	}
 	if _, err = r.ReplaceTagReferences(t.Context(), one.ID, []model.TagReference{{Name: "must rollback"}, {ID: 9999}}); err == nil {
 		t.Fatal("accepted nonexistent tag")
 	}
-	all, err = r.Tags(t.Context(), 0)
+	all, err = query.New(r.DB).ListTags(t.Context())
 	if err != nil || len(all) != 1 || all[0].ID != tagID || all[0].DocumentCount != 2 {
 		t.Fatalf("failed replacement changed tags or links: %+v %v", all, err)
 	}

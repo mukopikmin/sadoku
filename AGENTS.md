@@ -69,15 +69,45 @@ These instructions apply to the entire repository.
 
 ## Go server and proxy
 
-- Keep the production server and CLI in Go. Keep `src/server/cmd/sadoku/main.go`
-  thin and compose the application in `src/server/internal/server/app.go`. Keep
-  command dispatch and browser launch in `cli/`, routing and adaptation in
-  `http/` and `http/api/`, session preparation and state in `session/`, and persistence in `repository/`
-  and `db/`, under `src/server/internal/server/`. Keep operation workflows and
-  persistence ports in `usecase/`. Keep shared types and rules in `model/`,
-  which depends only on the standard library. Keep domain operations as functions
-  and plain data, use the standard library for runtime facilities, and
-  use chi for routing. Do not reintroduce the TypeScript server or its tests.
+### Server architecture
+
+Keep the production server and CLI in Go. Keep `src/server/cmd/sadoku/main.go`
+thin and compose the application in `src/server/internal/server/app.go`. Use the
+standard library for runtime facilities and chi for routing. Do not reintroduce
+the TypeScript server or its tests.
+
+Under `src/server/internal/server/`, keep `usecase/` and `query/` at the same
+layer. Neither package imports the other in production code. In both packages,
+group related entry points in files by feature, such as documents or tags.
+
+- Keep shared domain data and business rules in `model/` as plain data and
+  functions. This package depends only on the standard library.
+- Keep workflows and the preview `Session`, including its state and preparation,
+  in `usecase/`. Put new operations that change application state here, even
+  when they look like reads. For example, `Session.ListComments` can save
+  updated comment positions.
+- Define narrow repository interfaces by model in `usecase/`, such as
+  `DocumentRepository` and `RevisionRepository`. Compose dependencies there
+  only as needed by a workflow. Keep the fields of `SessionRepositories` typed
+  by their individual interfaces.
+- Implement model persistence in `repository/`, including reads needed by
+  workflows. One concrete repository can satisfy several interfaces. Keep
+  database setup and migrations in `db/`.
+- Put read-only SQL and query-specific result types in `query/`. Queries can
+  join and aggregate across models. Reuse shared model types where they fit.
+- Keep command dispatch and browser launch in `cli/` and routing and protocol
+  adaptation in `http/` and `http/api/`. Call queries directly for pure reads
+  and use cases for workflows. Do not define composite repository interfaces
+  in these adapters.
+
+For preview document lists, the HTTP handler gets the ordered documents and
+comment storage identities from `Session.DocumentSnapshot`, then passes them
+to `Query.PreviewDocuments` to load tags and optional comment progress in
+batches. This keeps session decisions in the use case and SQL outside the
+session lock.
+
+### Build, test and runtime requirements
+
 - For server changes run `make check-go-format`, `make lint-go`, `make vet`, and
   `make test-server`. For proxy changes run `make proxy-check-format`,
   `make proxy-lint`, and `make proxy-test`. Use the CI golangci-lint version in

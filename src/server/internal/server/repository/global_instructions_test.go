@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 )
 
 func TestGlobalInstructionsRemainIndependentOfDocuments(t *testing.T) {
@@ -35,14 +36,14 @@ func TestGlobalInstructionsRemainIndependentOfDocuments(t *testing.T) {
 	if _, err := r.DB.ExecContext(t.Context(), "DELETE FROM comment_document WHERE id=?", doc.ID); err != nil {
 		t.Fatal(err)
 	}
-	notes, err = r.GlobalInstructions(t.Context())
+	notes, err = query.New(r.DB).ListGlobalInstructions(t.Context())
 	if err != nil || len(notes) != 1 || notes[0].Content != global.Content {
 		t.Fatalf("global lost on document delete: %+v %v", notes, err)
 	}
 	if err := r.DeleteGlobalInstruction(t.Context(), global.ID); err != nil {
 		t.Fatal(err)
 	}
-	notes, err = r.GlobalInstructions(t.Context())
+	notes, err = query.New(r.DB).ListGlobalInstructions(t.Context())
 	if err != nil || len(notes) != 0 {
 		t.Fatalf("delete: %+v %v", notes, err)
 	}
@@ -85,7 +86,7 @@ func TestSavingInstructionReplacesOnlyItsScope(t *testing.T) {
 	for _, docID := range []int64{0, one.ID, two.ID} {
 		var notes []model.Note
 		if docID == 0 {
-			notes, err = r.GlobalInstructions(t.Context())
+			notes, err = query.New(r.DB).ListGlobalInstructions(t.Context())
 		} else {
 			notes, err = r.Notes(t.Context(), "instruction", docID)
 		}

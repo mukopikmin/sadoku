@@ -16,7 +16,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1/previewv1connect"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func restRequest(ctx context.Context, t *testing.T, serverURL, method, path, body, contentType string, status int) []byte {
@@ -105,11 +105,11 @@ func TestRESTSettingsRejectInvalidBodiesWithoutChangingStoredSettings(t *testing
 
 func TestRESTTagConflictsAndPartialUpdates(t *testing.T) {
 	s, server, _ := setup(t)
-	one, err := s.Repository.SaveTag(t.Context(), model.Tag{Name: "One", BackgroundColor: "#123456"})
+	one, err := s.Repositories.Tags.SaveTag(t.Context(), model.Tag{Name: "One", BackgroundColor: "#123456"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.Repository.SaveTag(t.Context(), model.Tag{Name: "Two", BackgroundColor: "#abcdef"}); err != nil {
+	if _, err = s.Repositories.Tags.SaveTag(t.Context(), model.Tag{Name: "Two", BackgroundColor: "#abcdef"}); err != nil {
 		t.Fatal(err)
 	}
 	path := fmt.Sprintf("/__sadoku/tags/%d", one.ID)
@@ -142,7 +142,7 @@ func TestRESTGitHubExportReturnsStructuredFailures(t *testing.T) {
 	}
 	check(path, `{}`, "text/plain", 404, "export_unavailable")
 	s.Mu.Lock()
-	s.GitHub = &session.Pull{HeadSHA: sha}
+	s.GitHub = &usecase.Pull{HeadSHA: sha}
 	s.Mu.Unlock()
 	check("/__sadoku/documents/999/comments/1/github", body, "application/json", 404, "export_document_not_found")
 	check(fmt.Sprintf("/__sadoku/documents/%d/comments/0/github", id), body, "application/json", 404, "export_comment_not_found")
@@ -183,7 +183,7 @@ func TestConnectGitHubExportPreservesErrorCodes(t *testing.T) {
 			}
 			check(&pb.ExportCommentToGitHubRequest{DocumentId: id}, connect.CodeNotFound, "export_unavailable")
 			s.Mu.Lock()
-			s.GitHub = &session.Pull{HeadSHA: strings.Repeat("a", 40)}
+			s.GitHub = &usecase.Pull{HeadSHA: strings.Repeat("a", 40)}
 			s.Mu.Unlock()
 			check(&pb.ExportCommentToGitHubRequest{DocumentId: 999}, connect.CodeNotFound, "export_document_not_found")
 			check(&pb.ExportCommentToGitHubRequest{DocumentId: id}, connect.CodeInvalidArgument, "export_invalid_request")
