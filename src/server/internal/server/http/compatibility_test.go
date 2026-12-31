@@ -125,7 +125,7 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 			}
 			defer func() { _ = database.Close() }()
 			repo := &repository.Repository{DB: database, Path: filepath.Join(directory, "comments", "sadoku.sqlite3")}
-			s, err := session.New(context.Background(), source, repo, config.Defaults())
+			s, err := session.New(context.Background(), source, testRepositories(repo), config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -138,7 +138,7 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			handler, err := httpadapter.New(s, httpadapter.Options{TrustForwardedPrefix: true})
+			handler, err := httpadapter.New(testService(s, repo), httpadapter.Options{TrustForwardedPrefix: true})
 			if err != nil {
 				t.Fatal(err)
 			}

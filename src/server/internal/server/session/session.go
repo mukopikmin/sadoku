@@ -30,7 +30,7 @@ type Session struct {
 	CanCreate       bool
 	PullRequest     any
 	GitHub          *Pull
-	Repository      usecase.Repository
+	Repositories    Repositories
 	invalidations   map[chan struct{}]struct{}
 	exporting       atomic.Bool
 	restoring       sync.Map
@@ -117,8 +117,8 @@ func decodeText(data []byte, remote bool) string {
 	text, _ := decoder.Bytes(data)
 	return string(text)
 }
-func New(ctx context.Context, input string, repo usecase.Repository, settings config.Settings) (*Session, error) {
-	s := &Session{Repository: repo, Sources: map[int64]string{}, Documents: []model.Document{}}
+func New(ctx context.Context, input string, repositories Repositories, settings config.Settings) (*Session, error) {
+	s := &Session{Repositories: repositories, Sources: map[int64]string{}, Documents: []model.Document{}}
 	if pull := ParsePull(input); pull != nil {
 		if err := s.preparePull(ctx, pull, settings); err != nil {
 			return nil, err
@@ -132,7 +132,7 @@ func New(ctx context.Context, input string, repo usecase.Repository, settings co
 	}
 	if remote || !info.IsDir() {
 		s.Root = filepath.Dir(identity)
-		d, err := repo.Ensure(ctx, identity)
+		d, err := repositories.Documents.Ensure(ctx, identity)
 		if err != nil {
 			return nil, err
 		}
@@ -244,12 +244,12 @@ func (s *Session) commentStorage(ctx context.Context, id int64, create bool) (in
 	if mapped := s.CommentIDs[id]; mapped != 0 {
 		return mapped, identity, nil
 	}
-	document, found, err := s.Repository.FindDocument(ctx, identity)
+	document, found, err := s.Repositories.Documents.FindDocument(ctx, identity)
 	if err != nil {
 		return 0, identity, err
 	}
 	if !found && create {
-		document, err = s.Repository.Ensure(ctx, identity)
+		document, err = s.Repositories.Documents.Ensure(ctx, identity)
 		found = err == nil
 	}
 	if found {
@@ -277,7 +277,7 @@ func (s *Session) commentAccess(id int64) usecase.CommentAccess {
 			return markdown, err
 		},
 		MatchesRevision: func(ctx context.Context, revisionID int64, markdown string) (bool, error) {
-			return s.Repository.MatchesRevision(ctx, id, revisionID, markdown)
+			return s.Repositories.Revisions.MatchesRevision(ctx, id, revisionID, markdown)
 		},
 		Save: func(ctx context.Context, comments model.Comments) error {
 			return s.saveComments(ctx, id, comments)
@@ -287,7 +287,7 @@ func (s *Session) commentAccess(id int64) usecase.CommentAccess {
 			if err != nil {
 				return err
 			}
-			return s.Repository.SaveCommentEdits(ctx, storageID, version, snapshot, edits)
+			return s.Repositories.Comments.SaveCommentEdits(ctx, storageID, version, snapshot, edits)
 		},
 	}
 }
@@ -300,7 +300,7 @@ func (s *Session) readComments(ctx context.Context, id int64) (model.Comments, e
 	if storageID == 0 {
 		return model.Comments{FilePath: identity, Comments: []model.Comment{}}, nil
 	}
-	return s.Repository.ReadComments(ctx, storageID)
+	return s.Repositories.Comments.ReadComments(ctx, storageID)
 }
 
 func (s *Session) saveComments(ctx context.Context, id int64, comments model.Comments) error {
@@ -308,5 +308,5 @@ func (s *Session) saveComments(ctx context.Context, id int64, comments model.Com
 	if err != nil {
 		return err
 	}
-	return s.Repository.SaveComments(ctx, storageID, comments)
+	return s.Repositories.Comments.SaveComments(ctx, storageID, comments)
 }

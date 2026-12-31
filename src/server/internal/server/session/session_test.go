@@ -12,6 +12,10 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 )
 
+func documentRepositories(repo *repository.Repository) Repositories {
+	return Repositories{Documents: repo, Revisions: repo, Comments: repo, Tags: repo}
+}
+
 func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) {
 	root := t.TempDir()
 	docs := filepath.Join(root, "docs")
@@ -32,7 +36,8 @@ func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) 
 	}
 	settings := config.Defaults()
 	settings.MaxDepth = 1
-	s, err := New(context.Background(), docs, repo, settings)
+	repositories := Repositories{Documents: repo, Revisions: repo}
+	s, err := New(context.Background(), docs, repositories, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +53,7 @@ func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) 
 	if err = os.Remove(filepath.Join(docs, "a.md")); err != nil {
 		t.Fatal(err)
 	}
-	s, err = New(context.Background(), docs, repo, settings)
+	s, err = New(context.Background(), docs, repositories, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +72,7 @@ func TestDirectoryDiscoveryHonorsLimitsAndRetainsDeletedSnapshots(t *testing.T) 
 		t.Fatal("deleted document disappeared from the session")
 	}
 	settings.MaxFiles = 1
-	s, err = New(context.Background(), docs, repo, settings)
+	s, err = New(context.Background(), docs, repositories, settings)
 	if err != nil {
 		t.Fatal(err)
 	}

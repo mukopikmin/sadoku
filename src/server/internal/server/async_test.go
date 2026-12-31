@@ -19,6 +19,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/cli"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
@@ -114,7 +115,8 @@ func TestServerStartsBeforeRemoteSnapshotFetchAndCancelsIt(t *testing.T) {
 }
 
 type gatedDirectoryRepository struct {
-	usecase.Repository
+	usecase.DocumentRepository
+	statistics                                     func(context.Context, bool) (model.DatabaseStatistics, error)
 	registrationStarted, register, listed, publish chan struct{}
 	fail                                           error
 	statisticsStarted, statisticsRelease           chan struct{}
@@ -125,7 +127,7 @@ func (r *gatedDirectoryRepository) Statistics(ctx context.Context, includeDetail
 		close(r.statisticsStarted)
 		<-r.statisticsRelease
 	}
-	return r.Repository.Statistics(ctx, includeDetails)
+	return r.statistics(ctx, includeDetails)
 }
 func (r *gatedDirectoryRepository) EnsureMany(ctx context.Context, paths []string) ([]model.RegisteredDocument, error) {
 	close(r.registrationStarted)
@@ -137,7 +139,7 @@ func (r *gatedDirectoryRepository) EnsureMany(ctx context.Context, paths []strin
 	if r.fail != nil {
 		return nil, r.fail
 	}
-	return r.Repository.EnsureMany(ctx, paths)
+	return r.DocumentRepository.EnsureMany(ctx, paths)
 }
 func (r *gatedDirectoryRepository) Documents(ctx context.Context) ([]model.Document, error) {
 	close(r.listed)
@@ -146,7 +148,7 @@ func (r *gatedDirectoryRepository) Documents(ctx context.Context) ([]model.Docum
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	return r.Repository.Documents(ctx)
+	return r.DocumentRepository.Documents(ctx)
 }
 func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing.T) {
 	for _, outcome := range []string{"ready", "error", "cancelled"} {
@@ -169,11 +171,22 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = database.Close() })
-			repo := &gatedDirectoryRepository{Repository: &repository.Repository{DB: database, Path: path}, registrationStarted: make(chan struct{}), register: make(chan struct{}), listed: make(chan struct{}), publish: make(chan struct{})}
+			base := &repository.Repository{DB: database, Path: path}
+			repo := &gatedDirectoryRepository{
+				DocumentRepository: base, statistics: base.Statistics,
+				registrationStarted: make(chan struct{}), register: make(chan struct{}),
+				listed: make(chan struct{}), publish: make(chan struct{}),
+			}
 			if outcome == "error" {
 				repo.fail = errors.New("registration failed")
 			}
-			s, err := session.New(context.Background(), docs, repo, config.Defaults())
+			repositories := session.Repositories{
+				Documents: repo,
+				Revisions: base,
+				Comments:  base,
+				Tags:      base,
+			}
+			s, err := session.New(context.Background(), docs, repositories, config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -185,7 +198,7 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 				return "", ctx.Err()
 			}
 			url, stop := startAsyncTest(t, func(ctx context.Context, out io.Writer) error {
-				return startSession(ctx, cli.StartOptions{Source: docs, Host: "127.0.0.1", KeepAlive: true}, out, s, config.Defaults())
+				return startSession(ctx, cli.StartOptions{Source: docs, Host: "127.0.0.1", KeepAlive: true}, out, &api.Service{Session: s, Statistics: repo.Statistics}, config.Defaults())
 			})
 			awaitSignal(t, repo.registrationStarted)
 			client := previewv1connect.NewPreviewServiceClient(&http.Client{Timeout: 3 * time.Second}, url, connect.WithProtoJSON())
@@ -229,11 +242,11 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 			}
 			if outcome == "cancelled" {
 				stop()
-				result, err := s.Invoke(context.Background(), "GetDirectoryStatus", session.Input{})
+				got, err := s.DirectoryStatus()
 				if err != nil {
 					t.Fatal(err)
 				}
-				got := result.(session.DirectoryStatus)
+
 				if got.State != "error" || got.Error == nil || got.Error.Name != "AbortError" {
 					t.Fatalf("cancellation: %+v", got)
 				}

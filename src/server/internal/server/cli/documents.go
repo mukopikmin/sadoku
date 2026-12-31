@@ -8,6 +8,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
@@ -82,8 +83,11 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repos
 		} else if found {
 			return fmt.Errorf("Document is already registered: %d. Use `sadoku document update %d` to change its attributes.", existing.ID, existing.ID)
 		}
-		s := &session.Session{Root: filepath.Dir(path), CanCreate: true, Repository: repo, Sources: map[int64]string{}}
-		doc, err = s.CreateDocument(ctx, "", filename, c.value("title"))
+		file, err := usecase.CreateDocumentFile(filepath.Dir(path), "", filename, c.value("title"))
+		if err != nil {
+			return documentError(err)
+		}
+		doc, err = usecase.RegisterCreatedDocument(ctx, repo, repo, file)
 		if err != nil {
 			return documentError(err)
 		}

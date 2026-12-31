@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
@@ -58,12 +58,12 @@ func (r *router) registerREST(m chi.Router) {
 	bind("DELETE", "/documents/{documentID}/comments/{commentID}/replies/{replyID}", "DeleteReply", 204)
 }
 
-func restParameters(req *http.Request) session.Input {
-	id := func(name string) session.ID {
+func restParameters(req *http.Request) api.Input {
+	id := func(name string) api.ID {
 		n, _ := parseRESTResourceID(chi.URLParam(req, name))
-		return session.ID(n)
+		return api.ID(n)
 	}
-	return session.Input{
+	return api.Input{
 		DocumentID: id("documentID"), ID: id("tagID"),
 		InstructionID: id("instructionID"), MemoryID: id("memoryID"),
 		CommentID: id("commentID"), ReplyID: id("replyID"),

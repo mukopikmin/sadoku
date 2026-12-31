@@ -19,7 +19,13 @@ import (
 
 const maxSuggestionTargetBytes = 32 << 20
 
-func (s *Session) applySuggestion(ctx context.Context, doc model.Document, commentID int64, replacement *string) (any, error) {
+func (s *Session) ApplySuggestion(ctx context.Context, documentID, commentID int64, replacement *string) (any, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	doc, err := s.Find(documentID)
+	if err != nil {
+		return nil, err
+	}
 	source := s.Sources[doc.ID]
 	_, _, remote := Source(source)
 	if remote || s.GitHub != nil || doc.Deleted {
@@ -82,7 +88,7 @@ func (s *Session) applySuggestion(ctx context.Context, doc model.Document, comme
 		// Finish the resolution or restore the file once the suggestion is written.
 		resolveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		err = s.Repository.SaveCommentEdits(resolveCtx, doc.ID, comments.Version, nil, []model.CommentEdit{resolution})
+		err = s.Repositories.Comments.SaveCommentEdits(resolveCtx, doc.ID, comments.Version, nil, []model.CommentEdit{resolution})
 		var notificationErr *u.CommentNotificationError
 		if err != nil && !errors.As(err, &notificationErr) {
 			if _, restoreErr := replaceSuggestionTarget(root, name, updatedInfo, []byte(updated), contents); restoreErr != nil {
