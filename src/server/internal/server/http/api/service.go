@@ -9,13 +9,12 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 // Service shares preview operations between the REST and Connect handlers.
 type Service struct {
-	Session            *session.Session
+	Session            *usecase.Session
 	Tags               usecase.Tags
 	Instructions       usecase.DocumentNotes
 	Memories           usecase.DocumentNotes
@@ -87,7 +86,7 @@ func (s *Service) Invoke(ctx context.Context, operation string, in Input) (any, 
 		}
 		return in.Settings, nil
 	case "GetGitHubAccount":
-		return session.GitHubAccount(ctx)
+		return usecase.GitHubAccount(ctx)
 	case "ListTags":
 		tags, err := s.Tags.List(ctx)
 		return map[string]any{"tags": tags}, err
@@ -121,7 +120,7 @@ func (s *Service) Invoke(ctx context.Context, operation string, in Input) (any, 
 		}
 		return s.Session.ChangeComment(ctx, id, operation, input)
 	case "ExportCommentToGitHub":
-		return s.Session.ExportCommentToGitHub(ctx, session.ExportInput{
+		return s.Session.ExportCommentToGitHub(ctx, usecase.ExportInput{
 			DocumentID: id, CommentID: int64(in.CommentID), Body: in.Body, StartLine: in.StartLine, EndLine: in.EndLine,
 			CreatedAt: in.CreatedAt, HeadSHA: in.HeadSHA, DisplayedMarkdown: in.DisplayedMarkdown,
 		})

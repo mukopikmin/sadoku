@@ -20,7 +20,6 @@ import (
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
@@ -39,7 +38,7 @@ func Start(ctx context.Context, options cli.StartOptions, out io.Writer) error {
 }
 
 func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Writer, settings config.Settings) error {
-	_, source, _ := session.Source(options.Source)
+	_, source, _ := usecase.Source(options.Source)
 	if options.MaxDepth != nil {
 		settings.MaxDepth = *options.MaxDepth
 	}
@@ -57,7 +56,7 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 	}
 	defer func() { _ = database.Close() }()
 	repo := &repository.Repository{DB: database, Path: path}
-	s, err := session.New(ctx, options.Source, session.Repositories{
+	s, err := usecase.NewSession(ctx, options.Source, usecase.SessionRepositories{
 		Documents:            repo,
 		Revisions:            repo,
 		Comments:             repo,
@@ -84,7 +83,7 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 
 func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, service *api.Service, settings config.Settings) error {
 	s := service.Session
-	_, source, _ := session.Source(options.Source)
+	_, source, _ := usecase.Source(options.Source)
 	if s.GitHub != nil {
 		source = s.GitHub.URL
 	}

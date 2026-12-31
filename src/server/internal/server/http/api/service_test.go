@@ -10,7 +10,6 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
@@ -81,7 +80,7 @@ func TestGlobalOperationsWithoutPreview(t *testing.T) {
 }
 
 func TestDocumentOperationsRequirePreviewMembership(t *testing.T) {
-	service := &Service{Session: &session.Session{}}
+	service := &Service{Session: &usecase.Session{}}
 	for _, op := range []string{"ListInstructions", "CreateInstruction", "UpdateInstruction", "DeleteInstruction", "ListMemories", "DeleteMemory", "ReplaceDocumentTags"} {
 		t.Run(op, func(t *testing.T) {
 			_, err := service.Invoke(t.Context(), op, Input{DocumentID: 1, Content: "Example", InstructionID: 1, MemoryID: 1})

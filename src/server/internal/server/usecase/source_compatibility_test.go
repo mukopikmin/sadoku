@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"
@@ -47,11 +47,11 @@ func TestLegacySourceTranscripts(t *testing.T) {
 	}
 	for _, test := range fixture.Cases {
 		t.Run(test.Input, func(t *testing.T) {
-			identity, fetch, remote := Source(test.Input)
+			identity, fetch, remote := usecase.Source(test.Input)
 			if remote != test.Remote || (remote && (identity != test.Identity || fetch != test.Fetch)) {
 				t.Errorf("source: got (%q,%q,%v); want (%q,%q,%v)", identity, fetch, remote, test.Identity, test.Fetch, test.Remote)
 			}
-			pull := ParsePull(test.Input)
+			pull := usecase.ParsePull(test.Input)
 			if (pull == nil) != (test.Pull == nil) {
 				t.Fatalf("pull recognition: %+v; want %+v", pull, test.Pull)
 			}
@@ -60,7 +60,7 @@ func TestLegacySourceTranscripts(t *testing.T) {
 			}
 			if test.Title != nil {
 				repo := new(sourceRepository)
-				s, err := New(context.Background(), test.Input, Repositories{Documents: repo}, config.Defaults())
+				s, err := usecase.NewSession(context.Background(), test.Input, usecase.SessionRepositories{Documents: repo}, config.Defaults())
 				if err != nil {
 					t.Fatal(err)
 				}

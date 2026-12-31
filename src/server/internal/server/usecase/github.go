@@ -1,4 +1,4 @@
-package session
+package usecase
 
 import (
 	"bytes"
@@ -19,7 +19,6 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/jsoncompat"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	whatwg "github.com/nlnwa/whatwg-url/url"
 )
 
@@ -269,7 +268,7 @@ func exportFailure(code string) error {
 	if code == "export_failed" {
 		kind = "internal"
 	}
-	return usecase.Fail(kind, `{"error":{"code":"`+code+`"}}`)
+	return Fail(kind, `{"error":{"code":"`+code+`"}}`)
 }
 
 type review struct {
@@ -380,7 +379,7 @@ func (s *Session) exportComment(ctx context.Context, doc model.Document, in Expo
 			pending = rev
 		}
 	}
-	if pending != nil && (pending.NodeID == "" || pending.CommitID == nil || usecase.PositiveID(pending.ID) != nil) {
+	if pending != nil && (pending.NodeID == "" || pending.CommitID == nil || PositiveID(pending.ID) != nil) {
 		return nil, fmt.Errorf("GitHub returned an invalid pending review")
 	}
 	var existing *remoteComment
@@ -583,7 +582,7 @@ func (s *Session) Monitor(ctx context.Context, settings config.Settings, logErro
 		}
 		pull.HeadSHA = latest.Head.SHA
 		pull.Details.Head.SHA = latest.Head.SHA
-		next := &Session{Repositories: Repositories{Documents: s.Repositories.Documents}, Sources: map[int64]string{}, Documents: []model.Document{}}
+		next := &Session{Repositories: SessionRepositories{Documents: s.Repositories.Documents}, Sources: map[int64]string{}, Documents: []model.Document{}}
 		if err := next.preparePullSnapshot(ctx, &pull, settings); err != nil {
 			if ctx.Err() == nil {
 				logError(err)

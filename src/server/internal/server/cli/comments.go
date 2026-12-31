@@ -11,7 +11,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
@@ -33,7 +33,7 @@ func commentError(err error, in model.CommentInput) error {
 	return err
 }
 func readCLI(ctx context.Context, source string) (string, error) {
-	markdown, err := session.ReadMarkdown(ctx, source)
+	markdown, err := usecase.ReadMarkdown(ctx, source)
 	if errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("No such file or directory (os error 2): readfile '%s'", source)
 	}
@@ -48,7 +48,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repo *reposito
 	id := doc.ID
 	source := doc.FilePath
 	if c.has("source") {
-		_, source, _ = session.Source(c.value("source"))
+		_, source, _ = usecase.Source(c.value("source"))
 	}
 	comments, err := repo.ReadComments(ctx, id)
 	if err != nil {

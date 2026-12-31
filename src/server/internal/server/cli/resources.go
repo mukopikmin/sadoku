@@ -7,7 +7,6 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
@@ -63,7 +62,7 @@ func (c *commandLine) selectDocument(ctx context.Context, repo *repository.Repos
 			}
 		}
 	} else {
-		identity, _, _ := session.Source(source)
+		identity, _, _ := usecase.Source(source)
 		for i := range docs {
 			if docs[i].FilePath == identity {
 				selected = &docs[i]
@@ -81,7 +80,7 @@ func (c *commandLine) selectDocument(ctx context.Context, repo *repository.Repos
 		if hasDocument {
 			return nil, fmt.Errorf("Document not found: %d", id)
 		}
-		identity, _, _ := session.Source(source)
+		identity, _, _ := usecase.Source(source)
 		if comment {
 			return nil, fmt.Errorf("Document is not registered: %s. Pass --ensure-document to register it.", identity)
 		}

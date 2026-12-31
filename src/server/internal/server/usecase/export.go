@@ -1,4 +1,4 @@
-package session
+package usecase
 
 import (
 	"context"
@@ -8,14 +8,13 @@ import (
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 // Capture the request's immutable source and release Mu during GitHub I/O.
 // Local edits and head monitoring must remain available while export is pending.
 func (s *Session) exportOutsideLock(ctx context.Context, doc model.Document, in ExportInput) (any, error) {
 	pull := *s.GitHub
-	view := &Session{Repositories: Repositories{Documents: s.Repositories.Documents, Comments: s.Repositories.Comments}, Sources: maps.Clone(s.Sources), CommentIDs: maps.Clone(s.CommentIDs), GitHub: &pull, ReadRemote: s.ReadRemote}
+	view := &Session{Repositories: SessionRepositories{Documents: s.Repositories.Documents, Comments: s.Repositories.Comments}, Sources: maps.Clone(s.Sources), CommentIDs: maps.Clone(s.CommentIDs), GitHub: &pull, ReadRemote: s.ReadRemote}
 	assertTarget := func() error {
 		s.Mu.Lock()
 		defer s.Mu.Unlock()
@@ -51,15 +50,15 @@ func (s *Session) ExportCommentToGitHub(ctx context.Context, in ExportInput) (an
 		return nil, exportFailure("export_document_not_found")
 	}
 	if s.GitHub == nil {
-		return nil, usecase.Fail("not_found", `{"error":{"code":"export_unavailable"}}`)
+		return nil, Fail("not_found", `{"error":{"code":"export_unavailable"}}`)
 	}
 	in.Body = model.TrimSpace(in.Body)
 	if in.Body == "" || in.StartLine < 1 || in.EndLine < in.StartLine || in.CreatedAt == "" || !regexp.MustCompile(`^[a-f0-9]{40,64}$`).MatchString(in.HeadSHA) {
-		return nil, usecase.Fail("invalid_argument", `{"error":{"code":"export_invalid_request"}}`)
+		return nil, Fail("invalid_argument", `{"error":{"code":"export_invalid_request"}}`)
 	}
 	result, err := s.exportOutsideLock(ctx, doc, in)
 	if err != nil {
-		var failure *usecase.Failure
+		var failure *Failure
 		if errors.As(err, &failure) && strings.HasPrefix(failure.Message, `{"error":{"code":"export_`) {
 			return nil, err
 		}

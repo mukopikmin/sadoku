@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"

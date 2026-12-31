@@ -1,11 +1,10 @@
-package session
+package usecase
 
 import (
 	"context"
 	"os"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func (s *Session) ListTableLayouts(ctx context.Context, id int64, displayed string, tables []model.TablePosition) ([]model.TableLayout, error) {
@@ -15,7 +14,7 @@ func (s *Session) ListTableLayouts(ctx context.Context, id int64, displayed stri
 	if err != nil {
 		return nil, err
 	}
-	return usecase.ListTableLayouts(ctx, s.Repositories.TableLayouts, storageID, markdown, tables)
+	return ListTableLayouts(ctx, s.Repositories.TableLayouts, storageID, markdown, tables)
 }
 
 func (s *Session) UpdateTableLayout(ctx context.Context, id int64, displayed, tableID string, widths []float64) (model.TableLayout, error) {
@@ -47,7 +46,7 @@ func (s *Session) tableSource(ctx context.Context, id int64, displayed string) (
 		return 0, "", err
 	}
 	if markdown != displayed {
-		return 0, "", usecase.Fail("aborted", "The document changed. Reload it before changing column widths.")
+		return 0, "", Fail("aborted", "The document changed. Reload it before changing column widths.")
 	}
 	storageID, _, err := s.commentStorage(ctx, id, true)
 	if err != nil {

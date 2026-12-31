@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"
@@ -12,17 +12,19 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func TestMarkdownFetchTransportFailureAndCancellation(t *testing.T) {
 	remote := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	remote.Close()
-	if _, err := ReadMarkdown(context.Background(), remote.URL); err == nil || err.Error() != "fetch failed" {
+	if _, err := usecase.ReadMarkdown(context.Background(), remote.URL); err == nil || err.Error() != "fetch failed" {
 		t.Fatalf("transport error: %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := ReadMarkdown(ctx, remote.URL); !errors.Is(err, context.Canceled) {
+	if _, err := usecase.ReadMarkdown(ctx, remote.URL); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled read: %v", err)
 	}
 }
@@ -65,7 +67,7 @@ func TestLegacyMarkdownReadTranscripts(t *testing.T) {
 				_, _ = fmt.Fprint(w, "# Title")
 			}))
 			defer remote.Close()
-			text, err := ReadMarkdown(context.Background(), remote.URL+"/"+strconv.Itoa(test.Redirects))
+			text, err := usecase.ReadMarkdown(context.Background(), remote.URL+"/"+strconv.Itoa(test.Redirects))
 			if test.Error != "" {
 				if err == nil || err.Error() != test.Error {
 					t.Fatalf("redirect limit: %v; want %q", err, test.Error)
@@ -81,7 +83,7 @@ func TestLegacyMarkdownReadTranscripts(t *testing.T) {
 		}))
 		defer remote.Close()
 		source := strings.Replace(remote.URL, "http://", "http://user:pass@", 1)
-		text, err := ReadMarkdown(context.Background(), source)
+		text, err := usecase.ReadMarkdown(context.Background(), source)
 		if err != nil || text != fixture.Credentials {
 			t.Fatalf("credentials: %q %v; want %q", text, err, fixture.Credentials)
 		}
@@ -100,13 +102,13 @@ func TestLegacyMarkdownReadTranscripts(t *testing.T) {
 			if err := os.WriteFile(path, data, 0600); err != nil {
 				t.Fatal(err)
 			}
-			text, err := ReadMarkdown(context.Background(), path)
+			text, err := usecase.ReadMarkdown(context.Background(), path)
 			if err != nil || text != test.Local {
 				t.Errorf("local: %q %v; want %q", text, err, test.Local)
 			}
 			remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(data) }))
 			defer remote.Close()
-			text, err = ReadMarkdown(context.Background(), remote.URL+"/readme.md")
+			text, err = usecase.ReadMarkdown(context.Background(), remote.URL+"/readme.md")
 			if err != nil || text != test.Remote {
 				t.Errorf("remote: %q %v; want %q", text, err, test.Remote)
 			}
@@ -119,7 +121,7 @@ func TestLegacyMarkdownReadTranscripts(t *testing.T) {
 				_, _ = fmt.Fprint(w, "# Title\nBody\n")
 			}))
 			defer remote.Close()
-			text, err := ReadMarkdown(context.Background(), remote.URL+"/readme.md")
+			text, err := usecase.ReadMarkdown(context.Background(), remote.URL+"/readme.md")
 			if test.Error != "" {
 				if err == nil || err.Error() != test.Error {
 					t.Fatalf("fetch error: %v; want %q", err, test.Error)

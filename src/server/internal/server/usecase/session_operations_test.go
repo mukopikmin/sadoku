@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"
@@ -58,29 +58,39 @@ func TestCreationReportsTheSavedFileWhenRegistrationFails(t *testing.T) {
 			}
 			defer func() { _ = database.Close() }()
 			repo := &repository.Repository{DB: database}
-			repositories := Repositories{Documents: repo, Revisions: repo}
-			s, err := New(context.Background(), root, repositories, config.Defaults())
+			repositories := usecase.SessionRepositories{Documents: repo, Revisions: repo}
+			settings := config.Defaults()
+			settings.MaxDepth = 0
+			if err := os.Mkdir(filepath.Join(root, "nested"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			s, err := usecase.NewSession(context.Background(), root, repositories, settings)
 			if err != nil {
 				t.Fatal(err)
 			}
-			s.Prepare(context.Background(), config.Defaults())
+			s.Prepare(context.Background(), settings)
 			failingRepository := failedRegistration{s.Repositories.Documents, s.Repositories.Revisions, stage}
 			s.Repositories.Documents = failingRepository
 			s.Repositories.Revisions = failingRepository
-			_, err = s.CreateDocument(context.Background(), "", "saved", "Title")
+			_, err = s.CreateDocument(context.Background(), "nested", "saved", "Title")
 			var failure *usecase.Failure
 			if !errors.As(err, &failure) || failure.Kind != "internal" || failure.Message != "The file was created, but could not be added to the preview. Reload the document list to load it." {
 				t.Fatalf("registration failure: %v", err)
 			}
-			contents, err := os.ReadFile(filepath.Join(root, "saved.md"))
+			contents, err := os.ReadFile(filepath.Join(root, "nested", "saved.md"))
 			if err != nil || len(contents) != 0 {
 				t.Fatalf("created file was lost: %q %v", contents, err)
 			}
 			if len(s.Documents) != 0 {
 				t.Fatal("partially registered document was published")
 			}
-			if _, ok := s.createdPaths[filepath.Join(root, "saved.md")]; !ok {
-				t.Fatal("created file was not tracked for reload")
+			// The file is outside the discovery depth. Reload must still recover it.
+			s.Repositories = repositories
+			if err := s.ReloadDocuments(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			if len(s.Documents) != 1 || s.Documents[0].RelativePath != "nested/saved.md" {
+				t.Fatalf("created file was not recovered on reload: %+v", s.Documents)
 			}
 		})
 	}
@@ -104,7 +114,7 @@ func TestConcurrentRestoreReportsBusyAndClearsAfterCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	repo := directoryRepository(t)
-	s, err := New(context.Background(), file, documentRepositories(repo), config.Defaults())
+	s, err := usecase.NewSession(context.Background(), file, documentRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -305,7 +315,7 @@ func TestCreateCommentRebasesExistingAnchors(t *testing.T) {
 	if err := os.WriteFile(file, []byte("Heading\nOld body\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := New(t.Context(), file, documentRepositories(directoryRepository(t)), config.Defaults())
+	s, err := usecase.NewSession(t.Context(), file, documentRepositories(directoryRepository(t)), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}

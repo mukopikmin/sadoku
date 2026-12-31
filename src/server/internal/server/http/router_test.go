@@ -21,12 +21,11 @@ import (
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
-func testRepositories(repo *repository.Repository) session.Repositories {
-	return session.Repositories{
+func testRepositories(repo *repository.Repository) usecase.SessionRepositories {
+	return usecase.SessionRepositories{
 		Documents:            repo,
 		Revisions:            repo,
 		Comments:             repo,
@@ -36,7 +35,7 @@ func testRepositories(repo *repository.Repository) session.Repositories {
 	}
 }
 
-func testService(s *session.Session, repo *repository.Repository) *api.Service {
+func testService(s *usecase.Session, repo *repository.Repository) *api.Service {
 	return &api.Service{
 		Session:            s,
 		Tags:               usecase.NewTags(repo),
@@ -47,7 +46,7 @@ func testService(s *session.Session, repo *repository.Repository) *api.Service {
 	}
 }
 
-func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
+func setup(t *testing.T) (*usecase.Session, *httptest.Server, string) {
 	t.Helper()
 	directory := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(directory, "config"))
@@ -68,7 +67,7 @@ func setup(t *testing.T) (*session.Session, *httptest.Server, string) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	repo := &repository.Repository{DB: database, Path: path}
-	s, err := session.New(context.Background(), docs, testRepositories(repo), config.Defaults())
+	s, err := usecase.NewSession(context.Background(), docs, testRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}

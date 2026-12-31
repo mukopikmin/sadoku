@@ -1,4 +1,4 @@
-package session
+package usecase
 
 import (
 	"context"
@@ -16,7 +16,6 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	whatwg "github.com/nlnwa/whatwg-url/url"
 	"golang.org/x/text/encoding/unicode"
 )
@@ -30,7 +29,7 @@ type Session struct {
 	CanCreate       bool
 	PullRequest     any
 	GitHub          *Pull
-	Repositories    Repositories
+	Repositories    SessionRepositories
 	invalidations   map[chan struct{}]struct{}
 	exporting       atomic.Bool
 	restoring       sync.Map
@@ -117,7 +116,7 @@ func decodeText(data []byte, remote bool) string {
 	text, _ := decoder.Bytes(data)
 	return string(text)
 }
-func New(ctx context.Context, input string, repositories Repositories, settings config.Settings) (*Session, error) {
+func NewSession(ctx context.Context, input string, repositories SessionRepositories, settings config.Settings) (*Session, error) {
 	s := &Session{Repositories: repositories, Sources: map[int64]string{}, Documents: []model.Document{}}
 	if pull := ParsePull(input); pull != nil {
 		if err := s.preparePull(ctx, pull, settings); err != nil {
@@ -153,25 +152,25 @@ func New(ctx context.Context, input string, repositories Repositories, settings 
 	return s, nil
 }
 
-func Within(root, path string) bool {
+func within(root, path string) bool {
 	rel, err := filepath.Rel(root, path)
 	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
 func (s *Session) Find(id int64) (model.Document, error) {
-	if err := usecase.PositiveID(id); err != nil {
-		return model.Document{}, usecase.Fail("not_found", "Document not found.")
+	if err := PositiveID(id); err != nil {
+		return model.Document{}, Fail("not_found", "Document not found.")
 	}
 	for _, d := range s.Documents {
 		if d.ID == id {
 			return d, nil
 		}
 	}
-	return model.Document{}, usecase.Fail("not_found", "Document not found.")
+	return model.Document{}, Fail("not_found", "Document not found.")
 }
 func (s *Session) Read(ctx context.Context, id int64) (string, error) {
 	source, ok := s.Sources[id]
 	if !ok {
-		return "", usecase.Fail("not_found", "Document not found.")
+		return "", Fail("not_found", "Document not found.")
 	}
 	if s.ReadRemote != nil {
 		return s.ReadRemote(ctx, source)
@@ -193,8 +192,8 @@ func (s *Session) readOutsideLock(ctx context.Context, source string) (string, e
 
 // ResolveLocal canonicalizes the selected root and rejects symbolic links below it.
 func ResolveLocal(root, path string, allowMissing bool) (string, error) {
-	if !Within(root, path) {
-		return "", usecase.Fail("failed_precondition", "Choose a local file inside the open folder without symbolic links.")
+	if !within(root, path) {
+		return "", Fail("failed_precondition", "Choose a local file inside the open folder without symbolic links.")
 	}
 	realRoot, err := filepath.EvalSymlinks(root)
 	if err != nil {
@@ -217,7 +216,7 @@ func ResolveLocal(root, path string, allowMissing bool) (string, error) {
 			return "", err
 		}
 		if info.Mode()&os.ModeSymlink != 0 || (i < len(parts)-1 && !info.IsDir()) || (i == len(parts)-1 && !info.Mode().IsRegular()) {
-			return "", usecase.Fail("failed_precondition", "Choose a local file inside the open folder without symbolic links.")
+			return "", Fail("failed_precondition", "Choose a local file inside the open folder without symbolic links.")
 		}
 	}
 	return destination, nil
@@ -263,8 +262,8 @@ func (s *Session) commentStorage(ctx context.Context, id int64, create bool) (in
 }
 
 // commentAccess is used with Mu held. Markdown reads temporarily release it.
-func (s *Session) commentAccess(id int64) usecase.CommentAccess {
-	return usecase.CommentAccess{
+func (s *Session) commentAccess(id int64) CommentAccess {
+	return CommentAccess{
 		Read: func(ctx context.Context) (model.Comments, error) {
 			return s.readComments(ctx, id)
 		},
@@ -272,7 +271,7 @@ func (s *Session) commentAccess(id int64) usecase.CommentAccess {
 			source := s.Sources[id]
 			markdown, err := s.readOutsideLock(ctx, source)
 			if s.Sources[id] != source {
-				return "", usecase.Fail("aborted", "The document changed. Reload it and try again.")
+				return "", Fail("aborted", "The document changed. Reload it and try again.")
 			}
 			return markdown, err
 		},

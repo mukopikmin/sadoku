@@ -1,4 +1,4 @@
-package session
+package usecase_test
 
 import (
 	"context"
@@ -19,6 +19,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 // Run the real gh subprocess boundary with deterministic, local responses.
@@ -126,7 +127,7 @@ func TestLegacyGitHubPullFailureTranscripts(t *testing.T) {
 			if test.MaxFiles != 0 {
 				settings.MaxFiles = test.MaxFiles
 			}
-			s, err := New(context.Background(), "https://github.com/owner/repo/pull/1", f.s.Repositories, settings)
+			s, err := usecase.NewSession(context.Background(), "https://github.com/owner/repo/pull/1", f.s.Repositories, settings)
 			if test.Expected.Error != "" {
 				if err == nil || err.Error() != test.Expected.Error {
 					t.Errorf("pull error: %v; want %q", err, test.Expected.Error)
@@ -163,8 +164,8 @@ func TestLegacyGitHubPullFailureTranscripts(t *testing.T) {
 }
 
 type githubFixture struct {
-	s                           *Session
-	in                          ExportInput
+	s                           *usecase.Session
+	in                          usecase.ExportInput
 	responses                   map[string]any
 	directory, endpoint, marker string
 }
@@ -173,7 +174,7 @@ func TestGitHubMarkdownDecodesResponseText(t *testing.T) {
 	f := newGitHubFixture(t)
 	f.responses["repos/owner/repo/contents/readme.md?ref="+f.in.HeadSHA] = map[string]any{"__raw": "\ufeffTitle\nBody\n"}
 	f.write(t)
-	s, err := New(context.Background(), f.s.GitHub.URL, f.s.Repositories, config.Defaults())
+	s, err := usecase.NewSession(context.Background(), f.s.GitHub.URL, f.s.Repositories, config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +186,7 @@ func TestGitHubMarkdownDecodesResponseText(t *testing.T) {
 
 func TestMissingGitHubCLIReportsInstallGuidance(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	_, err := New(context.Background(), "https://github.com/owner/repo/pull/1", Repositories{}, config.Defaults())
+	_, err := usecase.NewSession(context.Background(), "https://github.com/owner/repo/pull/1", usecase.SessionRepositories{}, config.Defaults())
 	want := "GitHub pull request previews require the GitHub CLI. Install gh, then run `gh auth login --hostname github.com`."
 	if err == nil || err.Error() != want {
 		t.Fatalf("missing gh: %v; want %q", err, want)
@@ -219,7 +220,7 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 	f := &githubFixture{directory: root, endpoint: "repos/owner/repo/pulls/1"}
 	sha := strings.Repeat("a", 40)
 	pullURL := "https://github.com/owner/repo/pull/1"
-	f.in = ExportInput{CommentID: 1, HeadSHA: sha, DisplayedMarkdown: "Title\nBody\n", CreatedAt: "2026-10-25T00:00:00.000Z", Body: "Review", StartLine: 2, EndLine: 2}
+	f.in = usecase.ExportInput{CommentID: 1, HeadSHA: sha, DisplayedMarkdown: "Title\nBody\n", CreatedAt: "2026-10-25T00:00:00.000Z", Body: "Review", StartLine: 2, EndLine: 2}
 	key, _ := json.Marshal([]any{pullURL, "readme.md", 1, f.in.CreatedAt})
 	f.marker = fmt.Sprintf("<!-- sadoku-comment:%x -->", sha256.Sum256(key))
 	f.responses = map[string]any{
@@ -234,7 +235,11 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 		"on PullRequestReview{":                      map[string]any{"data": map[string]any{"node": map[string]any{"state": "PENDING", "commit": map[string]any{"oid": sha}, "author": map[string]any{"login": "viewer"}}}},
 	}
 	f.write(t)
-	f.s, err = New(context.Background(), pullURL, documentRepositories(repo), config.Defaults())
+	storage, err := repo.Ensure(t.Context(), "https://api.github.com/repos/owner/repo/contents/readme.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.s, err = usecase.NewSession(context.Background(), pullURL, documentRepositories(repo), config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +249,7 @@ func newGitHubFixture(t *testing.T) *githubFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = f.s.saveComments(t.Context(), f.in.DocumentID, comments); err != nil {
+	if err = repo.SaveComments(t.Context(), storage.ID, comments); err != nil {
 		t.Fatal(err)
 	}
 	return f
@@ -303,7 +308,7 @@ func TestGitHubExportReusesPendingReviewsAndSurvivesRestart(t *testing.T) {
 	}
 	f.pending(t, "Earlier body\n\n"+f.marker)
 	f.write(t)
-	restarted, err := New(context.Background(), f.s.GitHub.URL, f.s.Repositories, config.Defaults())
+	restarted, err := usecase.NewSession(context.Background(), f.s.GitHub.URL, f.s.Repositories, config.Defaults())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -561,7 +566,7 @@ func TestLegacyGitHubExportTranscripts(t *testing.T) {
 	for _, test := range fixture.Cases {
 		t.Run(test.Name, func(t *testing.T) {
 			f := newGitHubFixture(t)
-			f.s.GitHub = ParsePull(test.Source)
+			f.s.GitHub = usecase.ParsePull(test.Source)
 			f.s.GitHub.HeadSHA = f.in.HeadSHA
 			f.s.Documents[0].RelativePath = test.Path
 			for key, value := range test.Responses {
@@ -647,7 +652,7 @@ func TestGitHubRequestsKeepTheirSourceAndRecheckSessionChanges(t *testing.T) {
 				return f.in.DisplayedMarkdown, nil
 			}
 			type response struct {
-				value DocumentPreview
+				value usecase.DocumentPreview
 				err   error
 			}
 			done := make(chan response, 1)

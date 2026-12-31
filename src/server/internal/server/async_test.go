@@ -22,7 +22,6 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
@@ -180,13 +179,13 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 			if outcome == "error" {
 				repo.fail = errors.New("registration failed")
 			}
-			repositories := session.Repositories{
+			repositories := usecase.SessionRepositories{
 				Documents: repo,
 				Revisions: base,
 				Comments:  base,
 				Tags:      base,
 			}
-			s, err := session.New(context.Background(), docs, repositories, config.Defaults())
+			s, err := usecase.NewSession(context.Background(), docs, repositories, config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}
