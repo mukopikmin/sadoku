@@ -113,10 +113,15 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "ListDocuments":
 		docs := append([]u.Document{}, s.Documents...)
 		for i := range docs {
+			stored, _, err := r.FindDocument(ctx, docs[i].FilePath)
+			if err != nil {
+				return nil, err
+			}
 			tags, err := r.Tags(ctx, docs[i].ID)
 			if err != nil {
 				return nil, err
 			}
+			docs[i].DisplayTitle = stored.DisplayTitle
 			docs[i].Tags = tags
 		}
 		return map[string]any{"documents": docs}, nil
@@ -199,11 +204,6 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 			return nil, err
 		}
 		doc.DisplayTitle = value
-		for i := range s.Documents {
-			if s.Documents[i].ID == id {
-				s.Documents[i] = doc
-			}
-		}
 		doc.Tags, err = r.Tags(ctx, id)
 		return doc, err
 	case "GetTableLayouts", "UpdateTableLayout":
@@ -215,9 +215,6 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 			githubHead = s.GitHub.HeadSHA
 		}
 		markdown, err := s.readOutsideLock(ctx, source)
-		if current, findErr := s.Find(id); findErr == nil && s.Sources[id] == source {
-			doc.DisplayTitle = current.DisplayTitle
-		}
 		if os.IsNotExist(err) {
 			doc.Deleted = true
 			snapshot, _, e := r.Snapshot(ctx, id)
@@ -254,6 +251,10 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 		if current != nil && *current != markdown {
 			previous = current
 		}
+		stored, _, err := r.FindDocument(ctx, doc.FilePath)
+		if err != nil {
+			return nil, err
+		}
 		tags, err := r.Tags(ctx, id)
 		if err != nil {
 			return nil, err
@@ -273,8 +274,8 @@ func (s *Session) Invoke(ctx context.Context, operation string, in Input) (any, 
 			}
 		}
 		result := map[string]any{"id": doc.ID, "relativePath": doc.RelativePath, "fileUrl": fileURL, "markdown": markdown, "title": doc.Title, "deleted": doc.Deleted, "tags": tags, "canRestore": !remote && s.GitHub == nil}
-		if doc.DisplayTitle != nil {
-			result["displayTitle"] = *doc.DisplayTitle
+		if stored.DisplayTitle != nil {
+			result["displayTitle"] = *stored.DisplayTitle
 		}
 		if previous != nil && *previous != markdown {
 			result["previousMarkdown"] = *previous
