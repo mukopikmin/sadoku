@@ -20,10 +20,6 @@ type Tags struct{ repo TagRepository }
 
 func NewTags(repo TagRepository) Tags { return Tags{repo: repo} }
 
-func (t Tags) List(ctx context.Context) ([]model.Tag, error) {
-	return t.repo.Tags(ctx, 0)
-}
-
 func (t Tags) Create(ctx context.Context, name string) (model.Tag, error) {
 	name, err := model.NormalizeTagName(name)
 	if err != nil {

@@ -73,8 +73,13 @@ func documentSummaryResponse(doc model.Document, err error) (*connect.Response[p
 	return documentResponse(summary), nil
 }
 
+func (s *Service) PreviewDocuments(ctx context.Context, includeCommentProgress bool) ([]model.Document, error) {
+	docs, targets := s.Session.DocumentSnapshot(includeCommentProgress)
+	return s.Queries.PreviewDocuments(ctx, docs, targets)
+}
+
 func (s *Service) ListDocuments(ctx context.Context, req *connect.Request[pb.ListDocumentsRequest]) (*connect.Response[pb.ListDocumentsResponse], error) {
-	docs, err := s.Session.ListDocuments(ctx, req.Msg.GetIncludeCommentProgress())
+	docs, err := s.PreviewDocuments(ctx, req.Msg.GetIncludeCommentProgress())
 	if err != nil {
 		return nil, rpcError(err)
 	}

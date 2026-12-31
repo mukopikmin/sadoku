@@ -13,7 +13,7 @@ type NoteRepository interface {
 }
 
 type GlobalInstructionRepository interface {
-	GlobalInstructions(context.Context) ([]model.Note, error)
+	ClearGlobalInstruction(context.Context) error
 	SaveGlobalInstruction(context.Context, model.Note) (model.Note, error)
 	DeleteGlobalInstruction(context.Context, int64) error
 }
@@ -63,10 +63,6 @@ type GlobalInstructions struct{ repo GlobalInstructionRepository }
 
 func NewGlobalInstructions(repo GlobalInstructionRepository) GlobalInstructions {
 	return GlobalInstructions{repo: repo}
-}
-
-func (g GlobalInstructions) List(ctx context.Context) ([]model.Note, error) {
-	return g.repo.GlobalInstructions(ctx)
 }
 
 func (g GlobalInstructions) Create(ctx context.Context, content string) (model.Note, error) {

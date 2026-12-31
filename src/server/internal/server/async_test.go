@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -21,6 +20,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
@@ -115,19 +115,10 @@ func TestServerStartsBeforeRemoteSnapshotFetchAndCancelsIt(t *testing.T) {
 
 type gatedDirectoryRepository struct {
 	usecase.DocumentRepository
-	statistics                                     func(context.Context, bool) (model.DatabaseStatistics, error)
 	registrationStarted, register, listed, publish chan struct{}
 	fail                                           error
-	statisticsStarted, statisticsRelease           chan struct{}
 }
 
-func (r *gatedDirectoryRepository) Statistics(ctx context.Context, includeDetails bool) (model.DatabaseStatistics, error) {
-	if r.statisticsStarted != nil {
-		close(r.statisticsStarted)
-		<-r.statisticsRelease
-	}
-	return r.statistics(ctx, includeDetails)
-}
 func (r *gatedDirectoryRepository) EnsureMany(ctx context.Context, paths []string) ([]model.RegisteredDocument, error) {
 	close(r.registrationStarted)
 	select {
@@ -172,7 +163,7 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 			t.Cleanup(func() { _ = database.Close() })
 			base := &repository.Repository{DB: database, Path: path}
 			repo := &gatedDirectoryRepository{
-				DocumentRepository: base, statistics: base.Statistics,
+				DocumentRepository:  base,
 				registrationStarted: make(chan struct{}), register: make(chan struct{}),
 				listed: make(chan struct{}), publish: make(chan struct{}),
 			}
@@ -197,7 +188,7 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 				return "", ctx.Err()
 			}
 			url, stop := startAsyncTest(t, func(ctx context.Context, out io.Writer) error {
-				return startSession(ctx, cli.StartOptions{Source: docs, Host: "127.0.0.1", KeepAlive: true}, out, &api.Service{Session: s, Statistics: repo.Statistics}, config.Defaults())
+				return startSession(ctx, cli.StartOptions{Source: docs, Host: "127.0.0.1", KeepAlive: true}, out, &api.Service{Session: s, Queries: query.New(database)}, config.Defaults())
 			})
 			awaitSignal(t, repo.registrationStarted)
 			client := previewv1connect.NewPreviewServiceClient(&http.Client{Timeout: 3 * time.Second}, url, connect.WithProtoJSON())
@@ -215,16 +206,24 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 			if outcome == "ready" {
 				// Simulate a slow independent query while directory work is blocked.
 				// Progress RPCs must remain available even though this RPC has not returned.
-				repo.statisticsStarted = make(chan struct{})
-				repo.statisticsRelease = make(chan struct{})
-				var releaseOnce sync.Once
-				releaseStatistics = func() { releaseOnce.Do(func() { close(repo.statisticsRelease) }) }
+				conn, err := database.Conn(t.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				releaseStatistics = func() { _ = conn.Close() }
 				t.Cleanup(releaseStatistics)
+				waits := database.Stats().WaitCount
 				go func() {
 					_, err := client.GetStatistics(context.Background(), connect.NewRequest(&pb.GetStatisticsRequest{}))
 					statisticsDone <- err
 				}()
-				awaitSignal(t, repo.statisticsStarted)
+				deadline := time.Now().Add(5 * time.Second)
+				for database.Stats().WaitCount == waits {
+					if time.Now().After(deadline) {
+						t.Fatal("statistics query did not wait for the database")
+					}
+					time.Sleep(time.Millisecond)
+				}
 			}
 			loading := status()
 			if loading.State != "loading" || loading.Detected != 2 || loading.Registered != 0 {
@@ -251,6 +250,12 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 				}
 				return
 			}
+			if outcome == "ready" {
+				releaseStatistics()
+				if err := <-statisticsDone; err != nil {
+					t.Fatal(err)
+				}
+			}
 			close(repo.register)
 			if outcome == "ready" {
 				awaitSignal(t, repo.listed)
@@ -269,10 +274,6 @@ func TestDirectoryPreparationServesProgressReadyErrorsAndCancellation(t *testing
 					t.Fatalf("ready list: %v %v", list, err)
 				}
 
-				releaseStatistics()
-				if err := <-statisticsDone; err != nil {
-					t.Fatal(err)
-				}
 				stop()
 				awaitSignal(t, snapshotCancelled)
 			} else {

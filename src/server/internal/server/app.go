@@ -19,6 +19,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
@@ -76,7 +77,7 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 		Instructions:       usecase.NewDocumentInstructions(repo),
 		Memories:           usecase.NewMemories(repo),
 		GlobalInstructions: usecase.NewGlobalInstructions(repo),
-		Statistics:         repo.Statistics,
+		Queries:            query.New(database),
 	}
 	return startSession(ctx, options, out, service, settings)
 }

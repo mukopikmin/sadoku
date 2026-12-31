@@ -74,7 +74,9 @@ These instructions apply to the entire repository.
   command dispatch and browser launch in `cli/`, routing and adaptation in
   `http/` and `http/api/`, and persistence in `repository/` and `db/` under
   `src/server/internal/server/`. Keep preview session state and preparation,
-  operation workflows, and persistence ports together in `usecase/`.
+  operation workflows, and persistence ports together in `usecase/`. Group
+  read-only SQL and its result types by feature in `query/`. CLI and HTTP
+  handlers call queries directly for reads that need no operation workflow.
   Keep shared types and rules in `model/`,
   which depends only on the standard library. Keep domain operations as functions
   and plain data, use the standard library for runtime facilities, and

@@ -13,6 +13,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
@@ -85,7 +86,8 @@ func TestPullPreservesCanonicalCommentsAndCreatesOnlyPendingReviews(t *testing.T
 	if len(got.Comments) != 1 || got.Comments[0].Body != "Review" {
 		t.Fatal(got)
 	}
-	summaries, err := s.ListDocuments(t.Context(), true)
+	docs, targets := s.DocumentSnapshot(true)
+	summaries, err := query.New(database).PreviewDocuments(t.Context(), docs, targets)
 	if err != nil {
 		t.Fatal(err)
 	}

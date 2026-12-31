@@ -16,6 +16,14 @@ type Document struct {
 	CommentProgress *CommentProgress `json:"commentProgress,omitempty"`
 }
 
+// CommentTarget identifies a preview document's comment storage by ID
+// or, before a GitHub source is registered, by its canonical path.
+type CommentTarget struct {
+	DocumentID int64
+	StorageID  int64
+	Source     string
+}
+
 type CommentProgress struct {
 	Total    int64 `json:"total"`
 	Resolved int64 `json:"resolved"`

@@ -9,6 +9,7 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
@@ -19,7 +20,7 @@ type Service struct {
 	Instructions       usecase.DocumentNotes
 	Memories           usecase.DocumentNotes
 	GlobalInstructions usecase.GlobalInstructions
-	Statistics         func(context.Context, bool) (model.DatabaseStatistics, error)
+	Queries            *query.Query
 }
 
 // ID accepts both numeric REST IDs and the protobuf JSON representation of uint64.
@@ -73,7 +74,7 @@ func (s *Service) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "GetDirectoryStatus":
 		return s.Session.DirectoryStatus()
 	case "GetStatistics":
-		return s.Statistics(ctx, in.IncludeDetails)
+		return s.Queries.Statistics(ctx, in.IncludeDetails)
 	case "GetSettings":
 		settings, _, err := config.Read()
 		return settings, err
@@ -88,14 +89,14 @@ func (s *Service) Invoke(ctx context.Context, operation string, in Input) (any, 
 	case "GetGitHubAccount":
 		return usecase.GitHubAccount(ctx)
 	case "ListTags":
-		tags, err := s.Tags.List(ctx)
+		tags, err := s.Queries.ListTags(ctx)
 		return map[string]any{"tags": tags}, err
 	case "UpdateTag":
 		return s.Tags.Update(ctx, int64(in.ID), model.TagPatch{Name: &in.Name, BackgroundColor: &in.BackgroundColor})
 	case "DeleteTag":
 		return struct{}{}, s.Tags.Delete(ctx, int64(in.ID))
 	case "ListGlobalInstructions":
-		notes, err := s.GlobalInstructions.List(ctx)
+		notes, err := s.Queries.ListGlobalInstructions(ctx)
 		return map[string]any{"instructions": notes}, err
 	case "CreateGlobalInstruction":
 		return s.GlobalInstructions.Create(ctx, in.Content)

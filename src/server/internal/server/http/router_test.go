@@ -20,6 +20,7 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
@@ -42,7 +43,7 @@ func testService(s *usecase.Session, repo *repository.Repository) *api.Service {
 		Instructions:       usecase.NewDocumentInstructions(repo),
 		Memories:           usecase.NewMemories(repo),
 		GlobalInstructions: usecase.NewGlobalInstructions(repo),
-		Statistics:         repo.Statistics,
+		Queries:            query.New(repo.DB),
 	}
 }
 
