@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [linux-x64, windows-x64, darwin-arm64]
+        target: [linux-x64, linux-arm64, windows-x64, darwin-arm64]
     defaults:
       run:
         shell: bash
@@ -72,20 +72,26 @@ jobs:
       - name: Install dependencies
         run: make deps
 
-      - name: Install Zig for cross-compilation
+      - name: Setup Zig for cross-compilation
         if: matrix.target != 'linux-x64'
+        uses: mukopikmin/setup-zig-cross-compilation@95313bf1a32a51bc017313118e1dde25a5708981 # v0.2.0
+        with:
+          language: c
+          target: ${{ matrix.target }}
+          zig-version: '0.15.2'
+          set-env: 'false'
+
+      - name: Install Linux arm64 emulator
+        if: matrix.target == 'linux-arm64'
         run: |
-          cat > "$RUNNER_TEMP/zig.txt" <<'REQ'
-          ziglang==0.15.2 --hash=sha256:806316453d1ede7174ed3fefb8e5348154629089c3bb5fe812dfd0e172fac130
-          REQ
-          python3 -m pip install --target "$RUNNER_TEMP/toolchain" --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/zig.txt"
-          echo "$RUNNER_TEMP/toolchain/ziglang" >> "$GITHUB_PATH"
-          echo "CC=$GITHUB_WORKSPACE/scripts/zig_cc.sh" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y qemu-user
 
       - name: Build platform archive
         env:
           VERSION: ${{ inputs.version }}
           BINARY_VERSION: ${{ inputs.binary-version || inputs.version }}
+          CC: ${{ matrix.target == 'linux-x64' && 'gcc' || format('{0}/scripts/zig_cc.sh', github.workspace) }}
         run: make dist VERSION="$VERSION" BINARY_VERSION="$BINARY_VERSION" TARGET="$TARGET"
 
       - name: Verify packaged binary
@@ -107,20 +113,32 @@ jobs:
           grep -F 'CGO_ENABLED=1' "$RUNNER_TEMP/build-info"
           grep -F 'github.com/mattn/go-sqlite3' "$RUNNER_TEMP/build-info"
 
-      - name: Smoke test packaged SQLite
-        if: matrix.target == 'linux-x64'
+      - name: Smoke test packaged Linux binaries
+        if: startsWith(matrix.target, 'linux-')
+        env:
+          BINARY_VERSION: ${{ inputs.binary-version || inputs.version }}
         run: |
           set -euo pipefail
           package_dir="$RUNNER_TEMP/sadoku-package"
-          binary="$package_dir/sadoku"
+          sadoku=("$package_dir/sadoku")
+          if [[ "$TARGET" == linux-arm64 ]]; then
+            sadoku=(qemu-aarch64 "${sadoku[@]}")
+          fi
           export SADOKU_COMMENTS_DIR="${package_dir}/comments"
           file="${package_dir}/smoke.md"
           printf '# Release smoke test\n' > "${file}"
-          "${binary}" --version
-          "${binary}" document add "${file}" > /dev/null
-          "${binary}" comment add --source "${file}" --start-line 1 --body 'Packaged SQLite works' > /dev/null
-          "${binary}" comment list --source "${file}" > "${package_dir}/comments.json"
+          version="$("${sadoku[@]}" --version)"
+          printf '%s\n' "$version"
+          test "$version" = "sadoku $BINARY_VERSION"
+          "${sadoku[@]}" document add "${file}" > /dev/null
+          "${sadoku[@]}" comment add --source "${file}" --start-line 1 --body 'Packaged SQLite works' > /dev/null
+          "${sadoku[@]}" comment list --source "${file}" > "${package_dir}/comments.json"
           node -e 'const x = require(process.argv[1]); if (x.comments.length !== 1 || x.comments[0].body !== "Packaged SQLite works") process.exit(1)' "${package_dir}/comments.json"
+          "${sadoku[@]}" completion bash > "$package_dir/sadoku.bash"
+          test -s "$package_dir/sadoku.bash"
+          bash -n "$package_dir/sadoku.bash"
+          "${sadoku[@]}" completion zsh > "$package_dir/_sadoku"
+          grep -Fx '#compdef sadoku' "$package_dir/_sadoku"
 
       - name: Upload platform archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -149,7 +167,7 @@ jobs:
           mkdir dist
           find platform-artifacts -type f \( -name '*.tar.gz' -o -name '*.zip' -o -name '*.sha256' \) -exec cp '{}' dist/ \;
           cat platform-artifacts/*/checksums.txt | LC_ALL=C sort > dist/checksums.txt
-          test "$(wc -l < dist/checksums.txt)" -eq 3
+          test "$(wc -l < dist/checksums.txt)" -eq 4
           (cd dist && sha256sum --check checksums.txt)
 
       - name: Upload release artifacts

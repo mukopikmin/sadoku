@@ -2,7 +2,11 @@ import { Flex, IconButton, Link, Menu, Portal } from "@chakra-ui/react";
 import { Ellipsis } from "lucide-react";
 import type { RefObject } from "react";
 import { useCommentMenu } from "./useCommentMenu";
-import type { Comment, GitHubCommentExport } from "../../models/comment";
+import {
+  canExportCommentToGitHub,
+  type Comment,
+  type GitHubCommentExport,
+} from "../../models/comment";
 import { ConfirmDialog } from "../ConfirmDialog";
 import type {
   ReportCommentActionError,
@@ -73,17 +77,15 @@ export const CommentActionMenu = ({
                 >
                   Copy comment
                 </Menu.Item>
-                {onExport &&
-                  comment.author.type === "human" &&
-                  comment.state === "active" && (
-                    <Menu.Item
-                      value="github"
-                      disabled={disabled}
-                      onClick={() => void menu.exportToGitHub()}
-                    >
-                      Save to GitHub review
-                    </Menu.Item>
-                  )}
+                {onExport && canExportCommentToGitHub(comment) && (
+                  <Menu.Item
+                    value="github"
+                    disabled={disabled}
+                    onClick={() => void menu.exportToGitHub()}
+                  >
+                    Save to GitHub review
+                  </Menu.Item>
+                )}
                 <Menu.Item value="edit" disabled={disabled} onClick={onEdit}>
                   Edit
                 </Menu.Item>
