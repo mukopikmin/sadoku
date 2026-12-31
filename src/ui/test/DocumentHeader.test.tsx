@@ -14,6 +14,13 @@ const titleComponent = DocumentTitle as typeof DocumentTitle & {
 const tocComponent = TableOfContents as typeof TableOfContents & {
   type: FunctionComponent<ComponentProps<typeof TableOfContents>>;
 };
+const documentTools = {
+  diff: { state: { status: "unavailable" as const }, onToggle: () => {} },
+  memoryCount: 0,
+  onOpenInstructions: () => {},
+  onOpenMemories: () => {},
+  onOpenRevisions: () => {},
+};
 
 afterEach(() => {
   cleanup();
@@ -30,6 +37,7 @@ it("updates view controls without rendering the title or table of contents again
   ) => (
     <>
       <DocumentHeader
+        {...documentTools}
         documentId={1}
         title={title}
         onOpenTags={() => {}}
@@ -47,10 +55,6 @@ it("updates view controls without rendering the title or table of contents again
         documentId={1}
         staleComments={[]}
         markdown={markdown}
-        memoryCount={0}
-        onOpenInstructions={() => {}}
-        onOpenMemories={() => {}}
-        onOpenRevisions={() => {}}
       />
     </>
   );
@@ -92,6 +96,7 @@ it("shows tags below the title and keeps the editor available without tags", () 
   const onOpenTags = vi.fn();
   const header = (tags: ComponentProps<typeof DocumentHeader>["tags"]) => (
     <DocumentHeader
+      {...documentTools}
       documentId={1}
       title="Guide"
       tags={tags}
@@ -121,4 +126,40 @@ it("shows tags below the title and keeps the editor available without tags", () 
   expect(screen.queryByText("documentation")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add tags" }));
   expect(onOpenTags).toHaveBeenCalledTimes(2);
+});
+
+it("renders accessible document tools with stable names, badges, and tooltips", async () => {
+  const onOpenInstructions = vi.fn();
+  const onOpenMemories = vi.fn();
+  const onOpenRevisions = vi.fn();
+  render(
+    <DocumentHeader
+      diff={documentTools.diff}
+      documentId={1}
+      memoryCount={12}
+      onOpenInstructions={onOpenInstructions}
+      onOpenMemories={onOpenMemories}
+      onOpenRevisions={onOpenRevisions}
+      onOpenTags={() => {}}
+      tags={[]}
+    />,
+  );
+
+  const tools = within(screen.getByRole("group", { name: "Document tools" }));
+  const instructions = tools.getByRole("button", { name: "Instructions" });
+  const memories = tools.getByRole("button", { name: "Memories" });
+  expect(instructions.textContent).toBe("");
+  expect(memories.textContent).toBe("12");
+  expect(instructions.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  expect(memories.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+
+  fireEvent.pointerEnter(memories);
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Memories");
+  fireEvent.pointerLeave(memories);
+  fireEvent.click(instructions);
+  fireEvent.click(memories);
+  fireEvent.click(tools.getByRole("button", { name: "Revisions" }));
+  expect(onOpenInstructions).toHaveBeenCalledOnce();
+  expect(onOpenMemories).toHaveBeenCalledOnce();
+  expect(onOpenRevisions).toHaveBeenCalledOnce();
 });

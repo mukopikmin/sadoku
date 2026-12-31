@@ -369,6 +369,9 @@ describe("App", () => {
       const titleActions = within(
         screen.getByRole("region", { name: "Document header" }),
       ).getByRole("group", { name: "Document title actions" });
+      const documentTools = within(titleActions).getByRole("group", {
+        name: "Document tools",
+      });
       expect(
         within(titleActions).getByRole("button", {
           name: displayTitle ? "Edit title" : "Set title",
@@ -406,6 +409,12 @@ describe("App", () => {
       documentBottom = 64;
       fireEvent.scroll(window);
       await header.findByRole("tab", { name: "Preview" });
+      expect(
+        within(titleActions).getByRole("group", { name: "Document tools" }),
+      ).toBe(documentTools);
+      expect(
+        header.queryByRole("group", { name: "Document tools" }),
+      ).toBeNull();
       fireEvent.click(tocButton);
       expect(
         header.getByRole("link", { name: "guide.md" }).getAttribute("href"),
@@ -1003,7 +1012,7 @@ describe("App", () => {
       }),
     );
 
-    const { container } = render(<App />);
+    render(<App />);
     expect(screen.queryByRole("button", { name: "Instructions" })).toBeNull();
 
     fireEvent.click(await screen.findByRole("treeitem", { name: "first.md" }));
@@ -1013,13 +1022,6 @@ describe("App", () => {
     expect(screen.getByRole("main").lastElementChild).toBe(
       screen.getByTestId("action-bar-spacer"),
     );
-    const firstInstructionsButton = within(firstActionBar).getByRole("button", {
-      name: "Instructions",
-    });
-    expect(
-      firstInstructionsButton.querySelector("svg")?.getAttribute("aria-hidden"),
-    ).toBe("true");
-    expect(firstInstructionsButton.textContent).toBe("");
     expect(instructionRequests).toEqual([]);
     const documentHeader = screen.getByRole("region", {
       name: "Document header",
@@ -1027,6 +1029,20 @@ describe("App", () => {
     const titleActions = within(documentHeader).getByRole("group", {
       name: "Document title actions",
     });
+    const documentTools = within(titleActions).getByRole("group", {
+      name: "Document tools",
+    });
+    for (const name of [
+      "Instructions",
+      "Memories",
+      "Revisions",
+      "Changes since previous snapshot",
+    ]) {
+      expect(
+        within(documentTools).getByRole("button", { name }),
+      ).not.toBeNull();
+      expect(within(firstActionBar).queryByRole("button", { name })).toBeNull();
+    }
     expect(
       within(titleActions).getByRole("button", { name: "Set title" }),
     ).not.toBeNull();
@@ -1036,9 +1052,6 @@ describe("App", () => {
     expect(
       tableOfContentsButton.querySelector("svg")?.getAttribute("aria-hidden"),
     ).toBe("true");
-    expect(
-      container.querySelector("header")?.contains(firstInstructionsButton),
-    ).toBe(false);
 
     fireEvent.click(
       screen.getByRole("tab", {
@@ -1057,6 +1070,15 @@ describe("App", () => {
           .getAttribute("aria-selected"),
       ).toBe("true");
       expect(screen.queryByTestId("action-bar-spacer")).toBeNull();
+      expect(
+        within(titleActions).getByRole("group", { name: "Document tools" }),
+      ).toBe(documentTools);
+      expect(
+        within(documentTools).getByRole("button", { name: "Instructions" }),
+      ).not.toBeNull();
+      expect(
+        within(documentTools).getByRole("button", { name: "Revisions" }),
+      ).not.toBeNull();
       expect(screen.getByRole("region", { name: "Document header" })).toBe(
         documentHeader,
       );

@@ -106,9 +106,14 @@ export const DocumentPreviewPage = ({
         />
       )}
       <DocumentHeader
+        diff={diff}
         documentId={documentId}
         headerRef={documentHeaderRef}
+        memoryCount={memoryCount}
         title={document.displayTitle}
+        onOpenInstructions={onOpenInstructions}
+        onOpenMemories={onOpenMemories}
+        onOpenRevisions={() => setRevisionsOpen(true)}
         onOpenTags={onOpenTags}
         tags={document.tags}
         trailingAction={
@@ -197,11 +202,6 @@ export const DocumentPreviewPage = ({
             documentId={documentId}
             key={documentId}
             markdown={document.markdown}
-            diff={diff}
-            memoryCount={memoryCount}
-            onOpenInstructions={onOpenInstructions}
-            onOpenMemories={onOpenMemories}
-            onOpenRevisions={() => setRevisionsOpen(true)}
             staleComments={staleComments}
           />
         </>

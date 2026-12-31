@@ -50,10 +50,6 @@ describe("DocumentActionBar", () => {
         documentId={1}
         staleComments={[]}
         markdown="# Introduction"
-        memoryCount={0}
-        onOpenInstructions={() => {}}
-        onOpenMemories={() => {}}
-        onOpenRevisions={() => {}}
       />,
     );
     const bar = screen.getByRole("dialog", { name: "Document actions" });
@@ -71,44 +67,6 @@ describe("DocumentActionBar", () => {
     unmount();
     expect(measurements.size).toBe(0);
   });
-
-  it("renders accessible icon actions with stable names, badges, and tooltips", async () => {
-    const onOpenInstructions = vi.fn();
-    const onOpenMemories = vi.fn();
-    const onOpenRevisions = vi.fn();
-    render(
-      <DocumentActionBar
-        documentId={1}
-        staleComments={[]}
-        markdown="# Introduction"
-        memoryCount={12}
-        onOpenInstructions={onOpenInstructions}
-        onOpenMemories={onOpenMemories}
-        onOpenRevisions={onOpenRevisions}
-      />,
-    );
-
-    expect(screen.queryByRole("button", { name: "Tags" })).toBeNull();
-    const instructions = screen.getByRole("button", { name: "Instructions" });
-    const memories = screen.getByRole("button", { name: "Memories" });
-    expect(screen.queryByRole("button", { name: /HTML comments/ })).toBeNull();
-    expect(instructions.textContent).toBe("");
-    expect(memories.textContent).toBe("12");
-    expect(
-      instructions.querySelector('svg[aria-hidden="true"]'),
-    ).not.toBeNull();
-    expect(memories.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-
-    fireEvent.pointerEnter(memories);
-    expect((await screen.findByRole("tooltip")).textContent).toBe("Memories");
-    fireEvent.pointerLeave(memories);
-    fireEvent.click(instructions);
-    fireEvent.click(memories);
-    fireEvent.click(screen.getByRole("button", { name: "Revisions" }));
-    expect(onOpenInstructions).toHaveBeenCalledOnce();
-    expect(onOpenMemories).toHaveBeenCalledOnce();
-    expect(onOpenRevisions).toHaveBeenCalledOnce();
-  });
 });
 
 it("keeps a single table of contents and its open state when the bar updates", async () => {
@@ -117,10 +75,12 @@ it("keeps a single table of contents and its open state when the bar updates", a
       documentId={1}
       staleComments={[]}
       markdown="# Introduction"
-      memoryCount={count}
-      onOpenInstructions={() => {}}
-      onOpenMemories={() => {}}
-      onOpenRevisions={() => {}}
+      commentNavigation={{
+        count,
+        position: null,
+        previous: null,
+        next: null,
+      }}
     />
   );
   const { rerender } = render(bar(0));
@@ -161,10 +121,6 @@ it("keeps the stale comments dialog open through menus and refresh and restores 
     <DocumentActionBar
       documentId={1}
       markdown="# Introduction"
-      memoryCount={0}
-      onOpenInstructions={() => {}}
-      onOpenMemories={() => {}}
-      onOpenRevisions={() => {}}
       staleComments={staleComments}
     />
   );

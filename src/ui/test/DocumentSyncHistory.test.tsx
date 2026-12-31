@@ -27,15 +27,7 @@ const page = (events: { id: bigint; url: string }[], nextBeforeId = 0n) =>
   );
 
 const actionBar = (documentId: number) => (
-  <DocumentActionBar
-    documentId={documentId}
-    markdown=""
-    memoryCount={0}
-    onOpenInstructions={() => {}}
-    onOpenMemories={() => {}}
-    onOpenRevisions={() => {}}
-    staleComments={[]}
-  />
+  <DocumentActionBar documentId={documentId} markdown="" staleComments={[]} />
 );
 
 const openHistory = () => {
