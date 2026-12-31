@@ -7,20 +7,17 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/mukopikmin/sadoku/internal/server/config"
-	"github.com/mukopikmin/sadoku/internal/server/session"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
-
-type Service struct{ Session *session.Session }
 
 func invoke(ctx context.Context, s *Service, operation string, in, out proto.Message) error {
 	b, err := protojson.Marshal(in)
 	if err != nil {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	input, err := session.DecodeInput(b)
+	input, err := decodeInput(b)
 	if err != nil {
 		return rpcError(err)
 	}
@@ -33,14 +30,18 @@ func invoke(ctx context.Context, s *Service, operation string, in, out proto.Mes
 		if err := json.Unmarshal(b, &fields); err != nil {
 			return rpcError(err)
 		}
-		if _, ok := fields["showHtmlComments"]; !ok {
-			input.ShowHTMLComments = current.ShowHTMLComments
+		// The preview sends these preferences only when the user edits them.
+		if _, ok := fields["wideLayout"]; !ok {
+			input.WideLayout = current.WideLayout
 		}
-		if _, ok := fields["showHighlightBoundaries"]; !ok {
-			input.ShowHighlightBoundaries = current.ShowHighlightBoundaries
+		if _, ok := fields["wideTables"]; !ok {
+			input.WideTables = current.WideTables
+		}
+		if _, ok := fields["inlineComments"]; !ok {
+			input.InlineComments = current.InlineComments
 		}
 	}
-	result, err := s.Session.Invoke(ctx, operation, input)
+	result, err := s.Invoke(ctx, operation, input)
 	if err != nil {
 		return rpcError(err)
 	}
@@ -54,7 +55,7 @@ func invoke(ctx context.Context, s *Service, operation string, in, out proto.Mes
 	return nil
 }
 func rpcError(err error) error {
-	var failure *u.Failure
+	var failure *usecase.Failure
 	if errors.As(err, &failure) {
 		code := connect.CodeInternal
 		switch failure.Kind {

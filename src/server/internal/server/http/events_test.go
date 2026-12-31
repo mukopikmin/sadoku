@@ -15,6 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
+	pb "github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1"
+	"github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1/previewv1connect"
 	"github.com/mukopikmin/sadoku/internal/server/cli"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 )
@@ -168,6 +171,19 @@ func TestSSEWatchesAtomicSavesAndRecreatedFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestSSEInvalidatesDocumentProgress(t *testing.T) {
+	_, server, _ := setup(t)
+	events, _ := eventStream(t, server.URL, "/__sadoku/events")
+	client := previewv1connect.NewPreviewServiceClient(server.Client(), server.URL)
+	if _, err := client.CreateComment(t.Context(), connect.NewRequest(&pb.CreateCommentRequest{
+		DocumentId: 1, StartLine: 3, EndLine: 3, Body: "Review",
+	})); err != nil {
+		t.Fatal(err)
+	}
+	expectEvent(t, events, "documents")
+}
+
 func TestSSEIgnoresUnrelatedFilesAndReadAccess(t *testing.T) {
 	_, server, file := setup(t)
 	events, _ := eventStream(t, server.URL, "/__sadoku/documents/1/events")
@@ -196,15 +212,15 @@ func TestCommentNotificationWriterProcess(t *testing.T) {
 func TestSSECommentsFromAnotherCLIProcessAreScoped(t *testing.T) {
 	s, server, file := setup(t)
 	events, _ := eventStream(t, server.URL, "/__sadoku/documents/1/events")
-	other, err := s.Repository.Ensure(t.Context(), filepath.Join(filepath.Dir(file), "other.md"))
+	other, err := s.Repositories.Documents.Ensure(t.Context(), filepath.Join(filepath.Dir(file), "other.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	comments, err := s.Repository.ReadComments(t.Context(), other.ID)
+	comments, err := s.Repositories.Comments.ReadComments(t.Context(), other.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = s.Repository.SaveComments(t.Context(), other.ID, comments); err != nil {
+	if err = s.Repositories.Comments.SaveComments(t.Context(), other.ID, comments); err != nil {
 		t.Fatal(err)
 	}
 	expectNoEvent(t, events)
@@ -220,7 +236,7 @@ func TestSSECommentsFromAnotherCLIProcessAreScoped(t *testing.T) {
 		t.Fatalf("CLI: %v\n%s", err, output)
 	}
 	expectEvent(t, events, "comments")
-	saved, err := s.Repository.ReadComments(t.Context(), 1)
+	saved, err := s.Repositories.Comments.ReadComments(t.Context(), 1)
 	if err != nil || len(saved.Comments) != 1 || saved.Comments[0].Body != "from another process" {
 		t.Fatalf("committed comments: %+v %v", saved, err)
 	}

@@ -17,9 +17,9 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
-	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 // Responses captured from the final TypeScript backend at the fixture's
@@ -79,6 +79,15 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 		case "GetTableLayouts", "UpdateTableLayout":
 			// New RPCs are covered by TestTableLayoutWorkflowAcrossClientsAndEdits.
 			continue
+		case "ApplySuggestion":
+			// This RPC was added after the capture and is covered by TestApplySuggestion.
+			continue
+		case "ReloadDocuments":
+			// Added after the legacy capture and covered by TestReloadDocuments.
+			continue
+		case "ListDocumentSyncHistory":
+			// Covered by TestPreviewShowsSavedSyncHistoryForItsDocument.
+			continue
 		}
 		if !covered[string(methods.Get(i).Name())] {
 			t.Errorf("missing legacy RPC transcript: %s", methods.Get(i).Name())
@@ -115,8 +124,8 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = database.Close() }()
-			repo := &storage.Repository{DB: database, Path: filepath.Join(directory, "comments", "sadoku.sqlite3")}
-			s, err := session.New(context.Background(), source, repo, config.Defaults())
+			repo := &repository.Repository{DB: database, Path: filepath.Join(directory, "comments", "sadoku.sqlite3")}
+			s, err := usecase.NewSession(context.Background(), source, testRepositories(repo), config.Defaults())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -125,11 +134,11 @@ func TestLegacyHTTPTranscripts(t *testing.T) {
 				if profile.GitHubResponses != nil {
 					break
 				}
-				if _, err := repo.SaveNote(t.Context(), "memory", u.Note{DocumentID: int64(id + 1), Content: content}); err != nil {
+				if _, err := repo.SaveNote(t.Context(), "memory", model.Note{DocumentID: int64(id + 1), Content: content}); err != nil {
 					t.Fatal(err)
 				}
 			}
-			handler, err := httpadapter.New(s, httpadapter.Options{TrustForwardedPrefix: true})
+			handler, err := httpadapter.New(testService(s, repo), httpadapter.Options{TrustForwardedPrefix: true})
 			if err != nil {
 				t.Fatal(err)
 			}

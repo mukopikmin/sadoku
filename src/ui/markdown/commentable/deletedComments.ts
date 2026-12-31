@@ -41,6 +41,13 @@ export const groupDeletedComments = (
           Math.abs(left - comment.startLine) -
           Math.abs(right - comment.startLine),
       )[0];
+      // Persisted deletions refer to the last known coordinates. On a later
+      // diff neither a reused line number nor another copy proves identity.
+      if (
+        comment.currentSource?.state === "deleted" &&
+        startLine !== comment.startLine
+      )
+        continue;
       if (startLine !== undefined) {
         range = { startLine, endLine: startLine + sourceLines.length - 1 };
       }

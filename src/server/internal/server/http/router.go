@@ -18,8 +18,8 @@ import (
 	"github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1/previewv1connect"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/http/api"
-	"github.com/mukopikmin/sadoku/internal/server/session"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/mukopikmin/sadoku/internal/ui"
 )
 
@@ -34,7 +34,7 @@ type entry struct {
 	CSS, Assets []string
 }
 type router struct {
-	session   *session.Session
+	service   *api.Service
 	options   Options
 	assets    fs.FS
 	manifest  map[string]entry
@@ -42,7 +42,7 @@ type router struct {
 	immutable map[string]bool
 }
 
-func New(s *session.Session, options Options) (http.Handler, error) {
+func New(service *api.Service, options Options) (http.Handler, error) {
 	assets, err := fs.Sub(ui.Assets, "dist")
 	if err != nil {
 		return nil, err
@@ -51,7 +51,7 @@ func New(s *session.Session, options Options) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &router{session: s, options: options, assets: assets, manifest: map[string]entry{}, mux: chi.NewRouter(), immutable: map[string]bool{}}
+	r := &router{service: service, options: options, assets: assets, manifest: map[string]entry{}, mux: chi.NewRouter(), immutable: map[string]bool{}}
 	if err = json.Unmarshal(b, &r.manifest); err != nil {
 		return nil, err
 	}
@@ -67,7 +67,7 @@ func New(s *session.Session, options Options) (http.Handler, error) {
 			}
 		}
 	}
-	servicePath, handler := previewv1connect.NewPreviewServiceHandler(&api.Service{Session: s}, connect.WithReadMaxBytes(32<<20), connect.WithRequireConnectProtocolHeader())
+	servicePath, handler := previewv1connect.NewPreviewServiceHandler(service, connect.WithReadMaxBytes(32<<20), connect.WithRequireConnectProtocolHeader())
 	// Match decoded paths, as the previous net/http router did.
 	r.mux.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -90,7 +90,7 @@ func (r *router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	if r.options.TrustForwardedPrefix {
 		prefix := req.Header.Get("X-Forwarded-Prefix")
 		if prefix != "" && (len(prefix) > 2048 || !prefixPattern.MatchString(prefix)) {
-			respondError(w, u.Fail("invalid_argument", "Invalid public base path."))
+			respondError(w, usecase.Fail("invalid_argument", "Invalid public base path."))
 			return
 		}
 	}
@@ -125,7 +125,7 @@ func textError(w http.ResponseWriter, message string, status int) {
 	_, _ = io.WriteString(w, message)
 }
 func respondError(w http.ResponseWriter, err error) {
-	var failure *u.Failure
+	var failure *usecase.Failure
 	status, message := 500, "Internal Server Error"
 	if errors.As(err, &failure) {
 		message = failure.Message
@@ -201,17 +201,18 @@ func (r *router) asset(w http.ResponseWriter, req *http.Request) {
 }
 func (r *router) rest(w http.ResponseWriter, req *http.Request, operation string, status int) {
 	input := restParameters(req)
+	var tagPatch model.TagPatch
 	method := req.Method
 	export := operation == "ExportCommentToGitHub"
 	if export {
-		if r.session.ExportInProgress() {
+		if r.service.Session.ExportInProgress() {
 			githubExportError(w, "export_busy", 0)
 			return
 		}
-		r.session.Mu.Lock()
-		_, findErr := r.session.Find(int64(input.DocumentID))
-		available := r.session.GitHub != nil
-		r.session.Mu.Unlock()
+		r.service.Session.Mu.Lock()
+		_, findErr := r.service.Session.Find(int64(input.DocumentID))
+		available := r.service.Session.GitHub != nil
+		r.service.Session.Mu.Unlock()
 		if findErr != nil {
 			githubExportError(w, "export_document_not_found", 0)
 			return
@@ -220,7 +221,7 @@ func (r *router) rest(w http.ResponseWriter, req *http.Request, operation string
 			githubExportError(w, "export_unavailable", 404)
 			return
 		}
-		if u.PositiveID(int64(input.CommentID)) != nil {
+		if usecase.PositiveID(int64(input.CommentID)) != nil {
 			githubExportError(w, "export_comment_not_found", 0)
 			return
 		}
@@ -280,7 +281,7 @@ func (r *router) rest(w http.ResponseWriter, req *http.Request, operation string
 					return
 				}
 			}
-			allowed := map[string]bool{"theme": true, "codeWrap": true, "fontScale": true, "maxDepth": true, "maxFiles": true, "excludedDirectories": true, "markdownExtensions": true, "showHtmlComments": true, "showHighlightBoundaries": true}
+			allowed := map[string]bool{"theme": true, "codeWrap": true, "fontScale": true, "maxDepth": true, "maxFiles": true, "excludedDirectories": true, "markdownExtensions": true, "showHtmlComments": true, "showHighlightBoundaries": true, "wideLayout": true, "wideTables": true, "inlineComments": true}
 			for key := range fields {
 				if !allowed[key] {
 					textError(w, invalidSettingsMessage, 400)
@@ -295,33 +296,13 @@ func (r *router) rest(w http.ResponseWriter, req *http.Request, operation string
 			input.Settings = settings
 		}
 		if operation == "UpdateTag" {
-			for _, key := range []string{"name", "backgroundColor"} {
-				if value, ok := fields[key]; ok && string(value) == "null" {
-					textError(w, "Tag values must be strings.", 400)
-					return
-				}
-			}
-			if _, name := fields["name"]; !name {
-				if _, color := fields["backgroundColor"]; !color {
-					textError(w, "Tag name or background color is required.", 400)
-					return
-				}
-			}
-			r.session.Mu.Lock()
-			tags, tagErr := r.session.Repository.Tags(req.Context(), 0)
-			r.session.Mu.Unlock()
-			if tagErr != nil {
-				respondError(w, tagErr)
+			var err error
+			tagPatch, err = decodeTagPatch(fields)
+			if err != nil {
+				respondError(w, err)
 				return
 			}
-			for _, tag := range tags {
-				if tag.ID == int64(input.ID) {
-					input.Name = tag.Name
-					input.BackgroundColor = tag.BackgroundColor
-				}
-			}
-		}
-		if err := decodeRESTInput(operation, fields, &input); err != nil {
+		} else if err := decodeRESTInput(operation, fields, &input); err != nil {
 			message := "Request body must be valid JSON."
 			if operation == "UpdateSettings" {
 				message = invalidSettingsMessage
@@ -330,7 +311,13 @@ func (r *router) rest(w http.ResponseWriter, req *http.Request, operation string
 			return
 		}
 	}
-	result, err := r.session.Invoke(req.Context(), operation, input)
+	var result any
+	var err error
+	if operation == "UpdateTag" {
+		result, err = r.service.Tags.Update(req.Context(), int64(input.ID), tagPatch)
+	} else {
+		result, err = r.service.Invoke(req.Context(), operation, input)
+	}
 	if err != nil {
 		if export {
 			respondGitHubExportError(w, err)
@@ -339,29 +326,15 @@ func (r *router) rest(w http.ResponseWriter, req *http.Request, operation string
 		}
 		return
 	}
-	if operation == "ListDocuments" {
-		documents := result.(map[string]any)["documents"].([]u.Document)
-		summaries := make([]documentSummary, 0, len(documents))
-		for _, document := range documents {
-			summaries = append(summaries, documentSummary{document.ID, document.RelativePath, document.Title, document.DisplayTitle, document.Deleted, publicDocumentTags(document.Tags)})
-		}
-		result = summaries
-	}
-	if operation == "GetDocument" {
-		document := result.(map[string]any)
-		delete(document, "canRestore")
-		delete(document, "previousMarkdown")
-		document["tags"] = publicDocumentTags(document["tags"].([]u.Tag))
-	}
 	if operation == "UpdateTag" {
-		tag := result.(u.Tag)
+		tag := result.(model.Tag)
 		result = map[string]any{"id": tag.ID, "name": tag.Name, "backgroundColor": tag.BackgroundColor, "createdAt": tag.CreatedAt, "updatedAt": tag.UpdatedAt}
 	}
 	if operation == "ListTags" || operation == "ReplaceDocumentTags" {
 		result = result.(map[string]any)["tags"]
 		if operation == "ReplaceDocumentTags" {
 			tags := []map[string]any{}
-			for _, tag := range result.([]u.Tag) {
+			for _, tag := range result.([]model.Tag) {
 				tags = append(tags, map[string]any{"id": tag.ID, "name": tag.Name, "backgroundColor": tag.BackgroundColor, "createdAt": tag.CreatedAt, "updatedAt": tag.UpdatedAt})
 			}
 			result = tags
@@ -385,7 +358,7 @@ type documentSummary struct {
 	Tags         []documentTag `json:"tags"`
 }
 
-func publicDocumentTags(tags []u.Tag) []documentTag {
+func publicDocumentTags(tags []model.Tag) []documentTag {
 	result := make([]documentTag, 0, len(tags))
 	for _, tag := range tags {
 		result = append(result, documentTag{tag.ID, tag.Name, tag.BackgroundColor})

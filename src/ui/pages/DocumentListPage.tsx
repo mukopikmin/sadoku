@@ -1,4 +1,12 @@
-import { Alert, Container, Heading, HStack, Link } from "@chakra-ui/react";
+import {
+  Alert,
+  Button,
+  Container,
+  Heading,
+  HStack,
+  Link,
+} from "@chakra-ui/react";
+import { RefreshCw } from "lucide-react";
 import type { DirectoryStatus } from "../api/directoryStatus";
 import { DocumentTree } from "../components/DocumentTree";
 import type { DocumentSummary } from "../models/document";
@@ -11,6 +19,7 @@ type Props = {
   onSelectDocument: (id: number) => void;
   pullRequest?: PullRequestMetadata;
   onCreateDocument?: (directory: string) => void;
+  reload?: { onClick: () => void; disabled: boolean; pending: boolean };
 };
 export const DocumentListPage = ({
   directoryStatus,
@@ -18,8 +27,14 @@ export const DocumentListPage = ({
   onSelectDocument,
   pullRequest,
   onCreateDocument,
+  reload,
 }: Props) => (
-  <Container as="main" maxW="980px" px="8" pb="16">
+  <Container
+    as="main"
+    maxW="var(--preview-max-width)"
+    px={{ base: "8", md: "var(--preview-page-padding)" }}
+    pb="16"
+  >
     {pullRequest && (
       <>
         <Heading as="h1" fontSize="3xl" fontWeight="semibold" lineHeight="1.25">
@@ -42,8 +57,22 @@ export const DocumentListPage = ({
         )}
       </>
     )}
-    <HStack mb="4" justify="space-between">
+    <HStack mb="4" justify="space-between" flexWrap="wrap">
       <Heading size="md">Documents</Heading>
+      {reload && (
+        <Button
+          disabled={reload.disabled}
+          loading={reload.pending}
+          loadingText="Reloading document list"
+          onClick={reload.onClick}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <RefreshCw aria-hidden="true" />
+          Reload document list
+        </Button>
+      )}
     </HStack>
     {directoryStatus?.state === "loading" ? (
       <Alert.Root status="info">

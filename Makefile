@@ -12,6 +12,8 @@ TARGET ?=
 BINARY_VERSION ?= $(VERSION)
 ARGS ?=
 TYPECHECK_FILES ?=
+# go -C also changes the program's working directory; restore the repository root.
+RUN_FROM_ROOT = "sh -c 'cd ../..; exec \"\$$@\"' sh"
 # The timeout covers an entire package. Windows runners need more time for
 # SQLite migrations and other disk writes, especially with the race detector.
 GO_TEST_TIMEOUT ?= $(if $(filter Windows_NT,$(OS)),10m,120s)
@@ -70,10 +72,10 @@ notices: build-client
 	$(GO) -C src/server run ./cmd/sadoku-tools notices
 
 run: build-client
-	$(GO) -C src/server run ./cmd/sadoku $(ARGS)
+	$(GO) -C src/server run -exec $(RUN_FROM_ROOT) ./cmd/sadoku $(ARGS)
 
 start: build-client
-	$(GO) -C src/server run ./cmd/sadoku start $(ARGS)
+	$(GO) -C src/server run -exec $(RUN_FROM_ROOT) ./cmd/sadoku start $(ARGS)
 
 test: test-server test-client test-actions proxy-test
 
@@ -99,8 +101,10 @@ test-install-with-assets:
 	@set -eu; install_home=$$(mktemp -d); \
 	trap 'rm -rf "$$install_home"' EXIT; \
 	GOMODCACHE="$$($(GO) env GOMODCACHE)" GOCACHE="$$($(GO) env GOCACHE)" \
+	BASH_COMPLETION_USER_DIR="$$install_home/bash-completion" FPATH="$$install_home/zsh" \
 	HOME="$$install_home" $(GO) -C src/server run ./cmd/sadoku-tools install --version 0.0.0-ci; \
-	test "$$("$$install_home/.local/bin/sadoku" --version)" = "sadoku 0.0.0-ci"
+	test "$$("$$install_home/.local/bin/sadoku" --version)" = "sadoku 0.0.0-ci"; \
+	test -s "$$install_home/bash-completion/completions/sadoku"
 
 check: fmt-check lint
 

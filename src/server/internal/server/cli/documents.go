@@ -1,39 +1,36 @@
 package cli
 
 import (
-	"context"
 	"fmt"
-	"io"
 	"path/filepath"
 	"strings"
 
-	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
-	u "github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/mukopikmin/sadoku/internal/server/model"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
+	"github.com/spf13/cobra"
 )
 
 // Nil means omitted; a pointer to nil or an empty slice explicitly clears it.
-func documentAttributes(o Options) (**string, *[]int64, error) {
+func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 	var title **string
-	if text, ok := o.Values["title"]; ok {
-		if strings.ContainsAny(text, "\r\n\x00") {
-			return nil, nil, usageError("--title must be a single line without null characters.")
-		}
-		var value *string
-		if text = u.TrimSpace(text); text != "" {
-			value = &text
+	if c.has("title") {
+		text := c.value("title")
+		value, err := model.NormalizeDisplayTitle(text)
+		if err != nil {
+			return nil, nil, fmt.Errorf("--title must be a single line without null characters.")
 		}
 		title = &value
 	}
 	var tags *[]int64
-	if text, ok := o.Values["tags"]; ok {
+	if c.has("tags") {
+		text := c.value("tags")
 		ids := []int64{}
 		seen := map[int64]bool{}
 		if text != "" {
 			for _, word := range strings.Split(text, ",") {
 				id, err := number(word, "Tag ID", 1)
 				if err != nil {
-					return nil, nil, usageError("--tags must be comma-separated positive safe integer IDs, or an empty string.")
+					return nil, nil, fmt.Errorf("--tags must be comma-separated positive safe integer IDs, or an empty string.")
 				}
 				if !seen[id] {
 					ids = append(ids, id)
@@ -41,28 +38,27 @@ func documentAttributes(o Options) (**string, *[]int64, error) {
 				}
 			}
 		}
-		if len(ids) > 20 {
-			return nil, nil, usageError("A document can have at most 20 tags.")
+		if err := model.ValidateDocumentTagCount(len(ids)); err != nil {
+			return nil, nil, err
 		}
 		tags = &ids
 	}
 	return title, tags, nil
 }
 
-func addDocument(ctx context.Context, repo *storage.Repository, source string, o Options, out io.Writer) error {
-	title, tags, err := documentAttributes(o)
-	if err != nil {
-		return err
-	}
-	identity, path, remote := session.Source(source)
-	var doc u.Document
-	if o.Flags["create"] {
-		if remote || u.TrimSpace(source) == "" || strings.HasSuffix(source, "/") || strings.HasSuffix(source, "\\") || filepath.Base(source) == "." || filepath.Base(source) == ".." {
+func (c *commandLine) addDocument(cmd *cobra.Command, args []string, data commandDatabase) error {
+	ctx, source, out := cmd.Context(), args[0], cmd.OutOrStdout()
+	title, tags := c.title, c.tags
+	identity, path, remote := usecase.Source(source)
+	var doc model.Document
+	var err error
+	if c.on("create") {
+		if remote || model.TrimSpace(source) == "" || strings.HasSuffix(source, "/") || strings.HasSuffix(source, "\\") || filepath.Base(source) == "." || filepath.Base(source) == ".." {
 			return fmt.Errorf("--create requires a local Markdown filename.")
 		}
 		// Check tag references before creating a file that cannot be rolled back.
 		if tags != nil {
-			known, err := repo.Tags(ctx, 0)
+			known, err := data.queries.ListTags(ctx)
 			if err != nil {
 				return err
 			}
@@ -76,34 +72,71 @@ func addDocument(ctx context.Context, repo *storage.Repository, source string, o
 				}
 			}
 		}
-		// Creation adds the default extension before registering the document.
-		filename := filepath.Base(path)
-		if !strings.Contains(filename, ".") {
-			filename += ".md"
+		filename, _, err := model.NormalizeNewDocument("", filepath.Base(source), c.value("title"))
+		if err != nil {
+			return err
 		}
-		if existing, found, err := repo.FindDocument(ctx, filepath.Join(filepath.Dir(path), filename)); err != nil {
+		if existing, found, err := data.repo.FindDocument(ctx, filepath.Join(filepath.Dir(path), filename)); err != nil {
 			return err
 		} else if found {
 			return fmt.Errorf("Document is already registered: %d. Use `sadoku document update %d` to change its attributes.", existing.ID, existing.ID)
 		}
-		s := &session.Session{Root: filepath.Dir(path), CanCreate: true, Repository: repo, Sources: map[int64]string{}}
-		result, err := s.Invoke(ctx, "CreateDocument", session.Input{Filename: filepath.Base(source), Title: o.Values["title"]})
+		file, err := usecase.CreateDocumentFile(filepath.Dir(path), "", filename, c.value("title"))
 		if err != nil {
 			return documentError(err)
 		}
-		doc = result.(u.Document)
+		doc, err = usecase.RegisterCreatedDocument(ctx, data.repo, data.repo, file)
+		if err != nil {
+			return documentError(err)
+		}
 		if tags != nil {
-			doc, err = repo.UpdateDocumentAttributes(ctx, doc.ID, nil, tags)
+			doc, err = data.repo.UpdateDocumentAttributes(ctx, doc.ID, nil, tags)
 			if err != nil {
 				return err
 			}
 		}
 	} else {
-		doc, err = repo.RegisterDocument(ctx, identity, title, tags)
+		doc, err = data.repo.RegisterDocument(ctx, identity, title, tags)
 		if err != nil {
 			return err
 		}
 	}
 	// Preserve add's existing output unless tag state was explicitly requested.
 	return printJSON(out, documentOutput(doc, tags != nil))
+}
+
+func listDocuments(cmd *cobra.Command, _ []string, data commandDatabase) error {
+	ctx := cmd.Context()
+	docs, err := data.queries.ListDocuments(ctx)
+	if err != nil {
+		return err
+	}
+	result := []object{}
+	for _, doc := range docs {
+		result = append(result, documentOutput(doc, true))
+	}
+	return printJSON(cmd.OutOrStdout(), result)
+}
+
+func (c *commandLine) updateDocument(cmd *cobra.Command, _ []string, data commandDatabase) error {
+	doc, err := data.repo.UpdateDocumentAttributes(cmd.Context(), c.ids[0], c.title, c.tags)
+	if err != nil {
+		return err
+	}
+	return printJSON(cmd.OutOrStdout(), documentOutput(doc, true))
+}
+
+func (c *commandLine) inspectDocument(cmd *cobra.Command, _ []string, data commandDatabase) error {
+	id := c.ids[0]
+	if id > maxSafeInteger {
+		return fmt.Errorf("document ID must be an integer >= 1")
+	}
+	doc, found, err := data.queries.InspectDocument(cmd.Context(), id)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("Document not found: %d", id)
+	}
+	return printJSON(cmd.OutOrStdout(), documentOutput(doc, true))
 }

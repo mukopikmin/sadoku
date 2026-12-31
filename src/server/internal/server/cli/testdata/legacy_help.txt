@@ -22,6 +22,10 @@ Usage:
   sadoku comment reply add (--document <id> | --source <file.md|url>) --comment <id> --body <text> [--as-bot] [--request-review]
   sadoku comment reply update <reply-id> (--document <id> | --source <file.md|url>) --comment <id> --body <text>
   sadoku comment reply delete <reply-id> (--document <id> | --source <file.md|url>) --comment <id>
+  sadoku sync list [--document <id>] [--service <name>] [--target <selector>]
+  sadoku sync add --document <id> --service <name> --target <selector> [--destination <id>] --source-hash <hash> --destination-hash <hash>
+  sadoku sync update <record-id> --generation <generation> --source-hash <hash> --destination-hash <hash>
+  sadoku sync delete <record-id> --generation <generation>
   sadoku update [--channel stable|nightly]
 
 Options:

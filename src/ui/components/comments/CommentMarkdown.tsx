@@ -1,6 +1,6 @@
 import { Box } from "@chakra-ui/react";
-import { useRef } from "react";
-import ReactMarkdown from "react-markdown";
+import { useMemo, useRef } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import {
   sharedMarkdownComponents,
   sharedMarkdownRehypePlugins,
@@ -9,17 +9,28 @@ import {
 import { useMermaidRendering } from "../../markdown/useMermaidRendering";
 import { remarkSuggestions } from "../../markdown/remarkSuggestions";
 import { remarkCommentBreaks } from "../../markdown/remarkCommentBreaks";
+import { renderMarkdownPre } from "../../markdown/renderers/pre";
 
 export type CommentMarkdownProps = {
   children: string;
   sourceText?: string;
+  suggestionCommentId?: number;
 };
 
 export const CommentMarkdown = ({
   children,
   sourceText,
+  suggestionCommentId,
 }: CommentMarkdownProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const components = useMemo<Components>(() => {
+    if (suggestionCommentId === undefined) return sharedMarkdownComponents;
+    return {
+      ...sharedMarkdownComponents,
+      pre: ({ children, node: _node, ...props }) =>
+        renderMarkdownPre(props, children, suggestionCommentId),
+    };
+  }, [suggestionCommentId]);
 
   useMermaidRendering(containerRef, [children]);
 
@@ -30,7 +41,7 @@ export const CommentMarkdown = ({
       ref={containerRef}
     >
       <ReactMarkdown
-        components={sharedMarkdownComponents}
+        components={components}
         rehypePlugins={sharedMarkdownRehypePlugins}
         remarkPlugins={[
           ...sharedMarkdownRemarkPlugins,

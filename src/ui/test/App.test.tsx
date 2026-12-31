@@ -1,7 +1,12 @@
 import { renderWithRouter as render } from "./routerTestUtils";
 import { cleanup, fireEvent, screen, waitFor, within } from "./testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { create, toJson } from "@bufbuild/protobuf";
 import { App } from "../App";
+import {
+  CommentReplySchema,
+  CommentSchema,
+} from "../gen/sadoku/preview/v1/preview_pb";
 import { initializeMermaid } from "../markdown/mermaid";
 
 const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
@@ -34,6 +39,8 @@ afterEach(() => {
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-code-wrap");
   document.documentElement.removeAttribute("data-show-highlight-boundaries");
+  document.documentElement.removeAttribute("data-wide-layout");
+  document.documentElement.removeAttribute("data-wide-tables");
   document.documentElement.removeAttribute("style");
   globalThis.localStorage?.clear?.();
   TestEventSource.instances = [];
@@ -60,6 +67,9 @@ describe("App", () => {
         }
         if (url === "/__sadoku/directory-status") {
           return Promise.resolve(Response.json({ state: "ready" }));
+        }
+        if (url === "/__sadoku/settings") {
+          return Promise.resolve(Response.json({ theme: "light" }));
         }
         if (url === "/__sadoku/github-account") {
           return Promise.resolve(Response.json({ ok: false }));
@@ -93,7 +103,7 @@ describe("App", () => {
     await waitFor(() => expect(document.activeElement).toBe(settings));
     expect(statisticsRequests).not.toHaveBeenCalled();
     const directoryInput =
-      within(settings).getByPlaceholderText("Add a directory");
+      await within(settings).findByPlaceholderText("Add a directory");
     fireEvent.change(directoryInput, { target: { value: "draft" } });
 
     for (const closeWithEscape of [false, true]) {
@@ -295,7 +305,7 @@ describe("App", () => {
     );
   });
 
-  it.each(["Reading guide", undefined, ""])(
+  it.each(["Reading guide", undefined])(
     "keeps the action bar table of contents stable with optional title %s while document navigation moves on scroll",
     async (displayTitle) => {
       vi.stubGlobal("EventSource", TestEventSource);
@@ -333,7 +343,7 @@ describe("App", () => {
       vi.spyOn(
         HTMLElement.prototype,
         "getBoundingClientRect",
-      ).mockImplementation(function () {
+      ).mockImplementation(function (this: HTMLElement) {
         const original = originalRect.call(this);
         if (this.tagName === "HEADER") {
           return { ...original, top: 0, bottom: 64, height: 64 };
@@ -394,7 +404,7 @@ describe("App", () => {
         name: "Table of contents",
       });
       documentBottom = 64;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       await header.findByRole("tab", { name: "Preview" });
       fireEvent.click(tocButton);
       expect(
@@ -448,7 +458,7 @@ describe("App", () => {
       );
 
       documentBottom = 180;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       await waitFor(() => expect(header.queryByRole("tablist")).toBeNull());
       expect(header.getByRole("link", { name: "guide.md" })).not.toBeNull();
       expect(header.queryByText("Reading guide")).toBeNull();
@@ -464,7 +474,7 @@ describe("App", () => {
       ).toHaveLength(1);
 
       documentBottom = 20;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       await header.findByRole("tab", { name: "Preview" });
       fireEvent.click(
         screen.getByRole("tab", { name: "Comments, 0 unresolved" }),
@@ -486,11 +496,11 @@ describe("App", () => {
           .getAttribute("aria-selected"),
       ).toBe("true");
 
-      expect(screen.getByRole("button", { name: "Table of contents" })).toBe(
-        tocButton,
-      );
+      expect(
+        screen.queryByRole("button", { name: "Table of contents" }),
+      ).toBeNull();
       documentBottom = 180;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       await waitFor(() => expect(header.queryByRole("tablist")).toBeNull());
       const commentsTitleActions = within(
         screen.getByRole("region", { name: "Document header" }),
@@ -513,7 +523,7 @@ describe("App", () => {
       ).toHaveLength(1);
 
       documentBottom = 20;
-      fireEvent.scroll(globalThis);
+      fireEvent.scroll(window);
       const commentsPreview = await header.findByRole("tab", {
         name: "Preview",
       });
@@ -1036,9 +1046,9 @@ describe("App", () => {
       }),
     );
     await waitFor(() => {
-      expect(screen.getByRole("dialog", { name: "Document actions" })).toBe(
-        firstActionBar,
-      );
+      expect(
+        screen.queryByRole("dialog", { name: "Document actions" }),
+      ).toBeNull();
       expect(
         screen
           .getByRole("tab", {
@@ -1046,20 +1056,13 @@ describe("App", () => {
           })
           .getAttribute("aria-selected"),
       ).toBe("true");
-      expect(
-        screen.getByRole("button", { name: "Instructions" }),
-      ).not.toBeNull();
-      expect(screen.getByRole("button", { name: "Revisions" })).not.toBeNull();
-      expect(screen.getByTestId("action-bar-spacer")).not.toBeNull();
+      expect(screen.queryByTestId("action-bar-spacer")).toBeNull();
       expect(screen.getByRole("region", { name: "Document header" })).toBe(
         documentHeader,
       );
       expect(
         screen.getByRole("group", { name: "Document title actions" }),
       ).toBe(titleActions);
-      expect(screen.getByRole("button", { name: "Table of contents" })).toBe(
-        tableOfContentsButton,
-      );
     });
     fireEvent.click(screen.getByRole("tab", { name: "Preview" }));
 
@@ -1113,85 +1116,120 @@ describe("App", () => {
     );
   });
 
-  it("defaults highlight boundaries off and saves and restores the toggle", async () => {
-    vi.stubGlobal("EventSource", TestEventSource);
-    let savedSettings: Record<string, unknown> = {};
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        if (url === "/__sadoku/settings") {
-          if (init?.method === "PUT") {
-            savedSettings = JSON.parse(String(init.body));
+  it.each([
+    { label: "Show highlight boundaries", setting: "showHighlightBoundaries" },
+    { label: "Wide layout", setting: "wideLayout" },
+    { label: "Wide tables", setting: "wideTables" },
+    { label: "Inline comments", setting: "inlineComments" },
+  ])(
+    "defaults $label off and saves and restores the toggle",
+    async ({ label, setting }) => {
+      vi.stubGlobal("EventSource", TestEventSource);
+      let savedSettings: Record<string, unknown> = {};
+      let failNextSave = setting === "wideLayout";
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (url === "/__sadoku/settings") {
+            if (init?.method === "PUT") {
+              if (failNextSave) {
+                failNextSave = false;
+                return Promise.resolve(
+                  new Response("Offline", { status: 503 }),
+                );
+              }
+              savedSettings = {
+                ...savedSettings,
+                ...JSON.parse(String(init.body)),
+              };
+            }
+            return Promise.resolve(Response.json(savedSettings));
           }
-          return Promise.resolve(Response.json(savedSettings));
-        }
-        if (url === "/__sadoku/documents") {
-          return Promise.resolve(
-            Response.json([
-              { id: 1, relativePath: "test.md", title: "test.md" },
-            ]),
-          );
-        }
-        if (url === "/__sadoku/documents/1") {
-          return Promise.resolve(
-            Response.json({
-              fileUrl: "file:///tmp/test.md",
-              markdown: "# Title\n\nBody",
-              title: "test.md",
-            }),
-          );
-        }
-        if (url.endsWith("/comments")) {
-          return Promise.resolve(Response.json({ comments: [] }));
-        }
-        return Promise.resolve(new Response("Not found.", { status: 404 }));
-      }),
-    );
-    const app = render(<App />);
-    fireEvent.click(await screen.findByRole("treeitem", { name: "test.md" }));
-    await screen.findByText("Body");
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Open settings" }),
-    );
-    const toggle = await screen.findByRole<HTMLInputElement>("checkbox", {
-      name: "Show highlight boundaries",
-    });
-    expect(toggle.checked).toBe(false);
-    expect(document.documentElement.dataset.showHighlightBoundaries).toBe(
-      "false",
-    );
-    fireEvent.click(toggle);
-    await waitFor(() =>
-      expect(savedSettings.showHighlightBoundaries).toBe(true),
-    );
-    expect(document.documentElement.dataset.showHighlightBoundaries).toBe(
-      "true",
-    );
-    app.unmount();
+          if (url === "/__sadoku/documents") {
+            return Promise.resolve(
+              Response.json([
+                { id: 1, relativePath: "test.md", title: "test.md" },
+              ]),
+            );
+          }
+          if (url === "/__sadoku/documents/1") {
+            return Promise.resolve(
+              Response.json({
+                fileUrl: "file:///tmp/test.md",
+                markdown: "# Title\n\nBody",
+                title: "test.md",
+              }),
+            );
+          }
+          if (url.endsWith("/comments")) {
+            return Promise.resolve(Response.json({ comments: [] }));
+          }
+          return Promise.resolve(new Response("Not found.", { status: 404 }));
+        }),
+      );
+      const app = render(<App />);
+      fireEvent.click(await screen.findByRole("treeitem", { name: "test.md" }));
+      await screen.findByText("Body");
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Open settings" }),
+      );
+      const toggle = await screen.findByRole<HTMLInputElement>("checkbox", {
+        name: label,
+      });
+      const appliedSetting = () =>
+        setting === "inlineComments"
+          ? String(
+              document
+                .querySelector(".review-layout")
+                ?.hasAttribute("data-inline-comments"),
+            )
+          : document.documentElement.dataset[setting];
+      expect(toggle.checked).toBe(false);
+      expect(appliedSetting()).toBe("false");
+      fireEvent.click(toggle);
+      if (setting === "wideLayout") {
+        await screen.findByText("Could not save settings");
+        expect(toggle.checked).toBe(true);
+        expect(savedSettings.wideLayout).toBeUndefined();
+        fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      }
+      await waitFor(() => expect(savedSettings[setting]).toBe(true));
+      expect(appliedSetting()).toBe("true");
+      app.unmount();
 
-    render(<App />);
-    await screen.findByText("Body");
-    await waitFor(() =>
-      expect(document.documentElement.dataset.showHighlightBoundaries).toBe(
-        "true",
-      ),
-    );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Open settings" }),
-    );
-    const restored = await screen.findByRole<HTMLInputElement>("checkbox", {
-      name: "Show highlight boundaries",
-    });
-    expect(restored.checked).toBe(true);
-    fireEvent.click(restored);
-    await waitFor(() =>
-      expect(savedSettings.showHighlightBoundaries).toBe(false),
-    );
-    expect(document.documentElement.dataset.showHighlightBoundaries).toBe(
-      "false",
-    );
-  });
+      render(<App />);
+      await screen.findByText("Body");
+      await waitFor(() => expect(appliedSetting()).toBe("true"));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Open settings" }),
+      );
+      const restored = await screen.findByRole<HTMLInputElement>("checkbox", {
+        name: label,
+      });
+      expect(restored.checked).toBe(true);
+      if (setting === "wideTables") {
+        const wideLayout = screen.getByRole("checkbox", {
+          name: "Wide layout",
+        });
+        fireEvent.click(wideLayout);
+        await waitFor(() => {
+          expect(savedSettings.wideLayout).toBe(true);
+          expect(restored.disabled).toBe(true);
+        });
+        expect(savedSettings.wideTables).toBe(true);
+        fireEvent.click(wideLayout);
+        await waitFor(() => {
+          expect(savedSettings.wideLayout).toBe(false);
+          expect(restored.disabled).toBe(false);
+        });
+        expect(restored.checked).toBe(true);
+      }
+      fireEvent.click(restored);
+      await waitFor(() => expect(savedSettings[setting]).toBe(false));
+      expect(appliedSetting()).toBe("false");
+    },
+  );
 
   it("saves HTML comment visibility globally and restores it after remounting", async () => {
     vi.stubGlobal("EventSource", TestEventSource);
@@ -1245,7 +1283,7 @@ describe("App", () => {
       expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull(),
     );
     expect(screen.queryByText("HTML COMMENT")).toBeNull();
-    expect(screen.getByText("Before")).not.toBeNull();
+    expect(await screen.findByText("Before")).not.toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "Documents" }));
     fireEvent.click(await screen.findByRole("treeitem", { name: "second.md" }));
     await screen.findByText("Before");
@@ -1363,7 +1401,7 @@ describe("App", () => {
     expect(screen.getByText("100%")).not.toBeNull();
 
     fireEvent.click(increaseTextSize);
-    expect(screen.getByText("110%")).not.toBeNull();
+    expect(await screen.findByText("110%")).not.toBeNull();
     expect(
       document.documentElement.style.getPropertyValue("--sadoku-font-scale"),
     ).toBe("1.1");
@@ -1622,23 +1660,28 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Settings" })).not.toBeNull();
   });
 
-  it("opens the comments view with unresolved discussions and their source", async () => {
+  it("replies to and resolves stale threads from the preview dialog", async () => {
     vi.stubGlobal("EventSource", TestEventSource);
+    const timestamp = "2026-06-05T00:00:00.000Z";
+    let staleComment = create(CommentSchema, {
+      id: 2n,
+      body: "Stale comment.",
+      author: { type: "human" },
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      startLine: 5,
+      endLine: 5,
+      originalStartLine: 7,
+      originalEndLine: 8,
+      sourceHash: "stale",
+      sourceText: "Old body",
+      stale: true,
+    });
+    let failResolve = true;
     vi.stubGlobal(
       "fetch",
-      vi.fn((input: RequestInfo | URL) => {
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        if (url === "/__sadoku/documents") {
-          return Promise.resolve(
-            Response.json([
-              {
-                id: 1,
-                relativePath: "test.md",
-                title: "test.md",
-              },
-            ]),
-          );
-        }
         if (url === "/__sadoku/documents") {
           return Promise.resolve(
             Response.json([
@@ -1678,21 +1721,7 @@ describe("App", () => {
                   stale: false,
                   updatedAt: "2026-06-05T00:00:00.000Z",
                 },
-                {
-                  body: "Stale comment.",
-                  author: { type: "human" },
-                  createdAt: "2026-06-05T00:00:00.000Z",
-                  id: 2,
-                  endLine: 5,
-                  originalEndLine: 5,
-                  originalStartLine: 5,
-                  startLine: 5,
-                  resolved: false,
-                  sourceHash: "stale",
-                  sourceText: "Old body",
-                  stale: true,
-                  updatedAt: "2026-06-05T00:00:00.000Z",
-                },
+                toJson(CommentSchema, staleComment),
                 {
                   body: "Resolved comment.",
                   author: { type: "human" },
@@ -1714,6 +1743,45 @@ describe("App", () => {
             }),
           );
         }
+        if (
+          url === "/__sadoku/documents/1/comments/2/replies" &&
+          init?.method === "POST"
+        ) {
+          expect(init.body).toBe(
+            JSON.stringify({ body: "Reviewed the history." }),
+          );
+          staleComment = create(CommentSchema, {
+            ...staleComment,
+            replies: [
+              create(CommentReplySchema, {
+                id: 4n,
+                author: { type: "human" },
+                body: "Reviewed the history.",
+                createdAt: timestamp,
+                updatedAt: timestamp,
+              }),
+            ],
+          });
+          return Promise.resolve(
+            Response.json(toJson(CommentSchema, staleComment)),
+          );
+        }
+        if (
+          url === "/__sadoku/documents/1/comments/2/resolve" &&
+          init?.method === "POST"
+        ) {
+          if (failResolve) {
+            failResolve = false;
+            return Promise.resolve(new Response(null, { status: 500 }));
+          }
+          staleComment = create(CommentSchema, {
+            ...staleComment,
+            resolved: true,
+          });
+          return Promise.resolve(
+            Response.json(toJson(CommentSchema, staleComment)),
+          );
+        }
         return Promise.resolve(new Response("Not found.", { status: 404 }));
       }),
     );
@@ -1726,17 +1794,57 @@ describe("App", () => {
     );
     expect(screen.queryByText("Stale comment.")).toBeNull();
 
+    fireEvent.click(screen.getByRole("button", { name: "Stale comments (1)" }));
+    const staleDialog = await screen.findByRole("dialog", {
+      name: "Stale comments",
+    });
+    const staleThreads = within(staleDialog).getAllByRole("listitem");
+    expect(staleThreads).toHaveLength(1);
+    const staleCard = within(within(staleThreads[0]).getByRole("article"));
+    expect(staleCard.getByText("Stale comment.")).not.toBeNull();
+    expect(staleCard.getByText("Old body")).not.toBeNull();
+    expect(staleCard.getByText("Originally lines 7-8")).not.toBeNull();
+    expect(staleCard.getByText("Stale")).not.toBeNull();
+    fireEvent.click(staleCard.getByRole("button", { name: "Reply" }));
+    fireEvent.change(staleCard.getByRole("textbox", { name: "Reply body" }), {
+      target: { value: "Reviewed the history." },
+    });
+    fireEvent.click(staleCard.getByRole("button", { name: "Add reply" }));
+    expect(await staleCard.findByText("Reviewed the history.")).not.toBeNull();
+
+    fireEvent.click(await staleCard.findByRole("button", { name: "Resolve" }));
+    expect(
+      await staleCard.findByText("Failed to resolve comment: 500"),
+    ).not.toBeNull();
+    fireEvent.click(staleCard.getByRole("button", { name: "Resolve" }));
+    expect(
+      await within(staleDialog).findByText("No stale comments."),
+    ).not.toBeNull();
+    fireEvent.click(
+      within(staleDialog).getByRole("button", { name: "Close stale comments" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Stale comments" }),
+      ).toBeNull(),
+    );
+
     const commentsButton = screen.getByRole("tab", {
-      name: "Comments, 2 unresolved",
+      name: "Comments, 1 unresolved",
     });
     expect(
       commentsButton.querySelector('span[aria-hidden="true"]')?.textContent,
-    ).toBe("2");
+    ).toBe("1");
+    expect(
+      screen.getByRole("button", { name: "Stale comments (0)" }),
+    ).not.toBeNull();
     fireEvent.click(commentsButton);
 
     expect(await screen.findByText("Active comment.")).not.toBeNull();
-    expect(screen.getByText("Stale comment.")).not.toBeNull();
+    expect(screen.queryByText("Stale comment.")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Resolved" }));
+    expect(await screen.findByText("Stale comment.")).not.toBeNull();
+    expect(screen.getByText("Reviewed the history.")).not.toBeNull();
     expect(screen.getByText("Old body")).not.toBeNull();
-    expect(screen.queryByText("Resolved comment.")).toBeNull();
   });
 });

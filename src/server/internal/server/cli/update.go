@@ -105,12 +105,14 @@ func Update(ctx context.Context, channel string, out io.Writer) error {
 		}
 	}
 	if channel != "stable" && channel != "nightly" {
-		return usageError("Invalid update channel: %s.", channel)
+		return fmt.Errorf("Invalid update channel: %s.", channel)
 	}
 	target := ""
 	switch runtime.GOOS + "/" + runtime.GOARCH {
 	case "linux/amd64":
 		target = "linux-x64"
+	case "linux/arm64":
+		target = "linux-arm64"
 	case "darwin/arm64":
 		target = "darwin-arm64"
 	case "windows/amd64":
@@ -177,6 +179,11 @@ func Update(ctx context.Context, channel string, out io.Writer) error {
 	_, _ = fmt.Fprintf(out, "Current version: %s\nUpdate channel: %s\nAvailable version: %s\n", Version, channel, version)
 	if !updateIsNewer(channel, Version, version) {
 		_, _ = fmt.Fprintln(out, "No newer version available: "+version)
+		if supportsCompletionInstall {
+			if err := installCompletions(ctx, io.Discard); err != nil {
+				_, _ = fmt.Fprintln(out, "Could not install shell completion:", err)
+			}
+		}
 		return nil
 	}
 	if !confirmUpdate(os.Stdin, out, version, terminalInput(os.Stdin.Fd())) {
@@ -270,7 +277,23 @@ func Update(ctx context.Context, channel string, out io.Writer) error {
 		}
 	}
 	_, _ = fmt.Fprintln(out, "Updated to: "+version)
+	if supportsCompletionInstall {
+		installUpdatedCompletions(ctx, temporaryPath, out)
+	}
 	return nil
+}
+
+func installUpdatedCompletions(ctx context.Context, executable string, out io.Writer) {
+	// Let the verified release install the completion scripts it supports.
+	help, err := exec.CommandContext(ctx, executable, "completion", "install", "--help").Output()
+	if err != nil || !bytes.Contains(help, []byte("  sadoku completion install")) {
+		return
+	}
+	cmd := exec.CommandContext(ctx, executable, "completion", "install")
+	cmd.Stdout, cmd.Stderr = out, out
+	if err := cmd.Run(); err != nil {
+		_, _ = fmt.Fprintln(out, "Could not install shell completion:", err)
+	}
 }
 
 func updateIsNewer(channel, current, target string) bool {

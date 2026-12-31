@@ -67,3 +67,19 @@ describe("deleted comment anchors", () => {
     ).toEqual(new Map([[3, [comment]]]));
   });
 });
+
+it("does not put an earlier deletion on unrelated text at the same coordinates", () => {
+  const comment = stale({
+    startLine: 3,
+    endLine: 3,
+    sourceText: "Apple",
+    currentSource: { state: "deleted" },
+  });
+  const removed = [{ startLine: 3, endLine: 3 }];
+  expect(groupDeletedComments([comment], "Title\n\nOrange", removed).size).toBe(
+    0,
+  );
+  expect(
+    groupDeletedComments([comment], "Title\n\nApple", removed).get(3),
+  ).toEqual([comment]);
+});

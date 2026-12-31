@@ -70,9 +70,13 @@ gcloud run services update "$PROXY_SERVICE" --project "$PROJECT" --region "$REGI
 
 Review the image, service, and environment changes before applying. The deployer
 needs Artifact Registry write, Cloud Run update, and permission to act as the
-runtime service account. No CD is configured. Check IAP login and
-`PUBLIC_ORIGIN/revisions/TAG/` in a browser after deployment. New backend
-revision tags need no proxy updates. Verify tag URLs with
+runtime service account. The
+[proxy deployment workflow](../../.github/workflows/cloud_run_proxy.yml) also
+updates the proxy on `main`. It shares the proxy service variables documented in
+[PR preview configuration](../../docs/pr-preview.md#github-configuration).
+
+Check IAP login and `PUBLIC_ORIGIN/revisions/TAG/` in a browser after deployment.
+New backend revision tags need no proxy updates. Verify tag URLs with
 `gcloud run services describe`.
 
 421 indicates a `PUBLIC_ORIGIN`/Host mismatch. 502 indicates token acquisition,

@@ -1,5 +1,4 @@
 import {
-  Badge,
   Box,
   Flex,
   Icon,
@@ -9,9 +8,11 @@ import {
   Stack,
 } from "@chakra-ui/react";
 import { CornerDownRight, Ellipsis } from "lucide-react";
+import type { RefObject } from "react";
 import { useReplyItem } from "./useReplyItem";
 import { ConfirmDialog } from "../ConfirmDialog";
 import type { CommentReply } from "../../models/comment";
+import { CommentHeader } from "./CommentHeader";
 import { CommentForm } from "./CommentForm";
 import { CommentMarkdown } from "./CommentMarkdown";
 import type {
@@ -20,8 +21,10 @@ import type {
 } from "./useCommentActionState";
 
 export type ReplyItemProps = {
+  allowSuggestion?: boolean;
   commentId: number;
   disabled: boolean;
+  menuContainer?: RefObject<HTMLElement | null>;
   onDelete: (commentId: number, replyId: number) => Promise<void>;
   onUpdate: (commentId: number, replyId: number, body: string) => Promise<void>;
   reportError: ReportCommentActionError;
@@ -31,8 +34,10 @@ export type ReplyItemProps = {
 };
 
 export const ReplyItem = ({
+  allowSuggestion = false,
   commentId,
   disabled,
+  menuContainer,
   onDelete,
   onUpdate,
   reportError,
@@ -82,27 +87,13 @@ export const ReplyItem = ({
         <CornerDownRight aria-hidden="true" />
       </Icon>
       {reply.author.type === "bot" && (
-        <Flex
-          align="center"
-          gap="2"
-          color="fg.muted"
-          fontSize="xs"
-          fontWeight="semibold"
-          pr="8"
-        >
-          <Badge colorPalette="purple" variant="subtle">
-            Bot
-          </Badge>
-          {reply.reviewRequested && (
-            <Badge colorPalette="blue" variant="subtle">
-              Review requested
-            </Badge>
-          )}
-        </Flex>
+        <CommentHeader isBot reviewRequested={reply.reviewRequested} />
       )}
       {!isEditing && (
-        <Flex position="absolute" right="0" top="0">
-          <Menu.Root>
+        <Flex position="absolute" right="1" top="1">
+          <Menu.Root
+            positioning={menuContainer ? { hideWhenDetached: true } : undefined}
+          >
             <Menu.Trigger asChild>
               <IconButton
                 aria-label="More actions for reply"
@@ -113,7 +104,7 @@ export const ReplyItem = ({
                 <Ellipsis aria-hidden="true" />
               </IconButton>
             </Menu.Trigger>
-            <Portal>
+            <Portal container={menuContainer}>
               <Menu.Positioner>
                 <Menu.Content>
                   <Menu.Item
@@ -163,7 +154,10 @@ export const ReplyItem = ({
         />
       ) : (
         <Box pr="8">
-          <CommentMarkdown sourceText={sourceText}>
+          <CommentMarkdown
+            sourceText={sourceText}
+            suggestionCommentId={allowSuggestion ? commentId : undefined}
+          >
             {reply.body}
           </CommentMarkdown>
         </Box>

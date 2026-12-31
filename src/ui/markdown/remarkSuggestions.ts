@@ -14,6 +14,7 @@ export const remarkSuggestions =
         node.data.hProperties["data-code-language-label"] = "suggest";
         node.lang = "diff";
         if (sourceText !== undefined) {
+          node.data.hProperties["data-suggestion-replacement"] = node.value;
           node.value = suggestionDiff(sourceText, node.value);
         }
       }

@@ -57,7 +57,7 @@ func TestDocumentAttributesCLI(t *testing.T) {
 	}
 	assertState(run("document", "add", source, "--title", "Initial", "--tags", "1,2"), "Initial", 1, 2)
 	assertState(run("document", "update", "1", "--title", "  Revised  "), "Revised", 1, 2)
-	assertState(run("document", "update", "1", "--tags", "2,2"), "Revised", 2)
+	assertState(run("document", "update", "1", "--tags", strings.Repeat("2,", 20)+"2"), "Revised", 2)
 	assertState(run("document", "update", "1", "--title", "Both", "--tags", "1"), "Both", 1)
 	for _, args := range [][]string{
 		{"document", "update", "1", "--title", "Must not persist", "--tags", "1,99"},
@@ -94,6 +94,27 @@ func TestDocumentAttributesCLI(t *testing.T) {
 	}
 }
 
+func TestDocumentCreateChecksTheNormalizedRegistrationBeforeWriting(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("SADOKU_COMMENTS_DIR", filepath.Join(root, "comments"))
+	ctx := t.Context()
+	source := filepath.Join(root, "guide.md")
+	if err := Execute(ctx, []string{"document", "add", source, "--create"}, &bytes.Buffer{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(source); err != nil {
+		t.Fatal(err)
+	}
+	padded := filepath.Join(root, "  guide  ")
+	err := Execute(ctx, []string{"document", "add", padded, "--create"}, &bytes.Buffer{}, nil)
+	if err == nil || !strings.Contains(err.Error(), "Document is already registered: 1.") {
+		t.Fatalf("duplicate registration: %v", err)
+	}
+	if _, err := os.Stat(source); !os.IsNotExist(err) {
+		t.Fatalf("duplicate registration wrote a file: %v", err)
+	}
+}
+
 func TestDocumentAttributeValidationBeforeWriting(t *testing.T) {
 	root := t.TempDir()
 	comments := filepath.Join(root, "comments")
@@ -106,6 +127,7 @@ func TestDocumentAttributeValidationBeforeWriting(t *testing.T) {
 		{"document", "update", "9007199254740992", "--title", "X"},
 		{"document", "update", "1", "--create", "--title", "X"},
 		{"document", "update", "1", "--title", "bad\ntitle"},
+		{"document", "update", "1", "--title", "trailing newline\n"},
 		{"document", "inspect", "1", "--tags", "2"},
 		{"tag", "add", "--name", "Tag", "--tags", "1"},
 		{"document", "tag", "add", "1", "--document", "1"},

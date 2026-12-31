@@ -166,26 +166,34 @@ describe("MarkdownPreview heading navigation", () => {
   });
 
   it.each([
-    ["# **Heading** text", "strong"],
-    ["# `Heading` text", "code"],
-    ["# `Heading text`", "code"],
+    ["# Heading text", "Heading text"],
+    ["# **Heading** text", "Heading"],
+    ["# `Heading` text", "Heading"],
+    ["# `Heading text`", "Heading text"],
   ])(
     "preserves selected heading text in %s without following its permalink or selecting a comment line",
-    (markdown, selector) => {
+    (markdown, targetText) => {
       globalThis.history.replaceState(null, "", "/docs/readme");
-      const { container } = renderMarkdown(markdown);
-      const anchor =
-        container.querySelector<HTMLAnchorElement>("a.heading-anchor")!;
+      renderMarkdown(markdown);
+      const heading = within(
+        screen.getByRole("heading", { name: "Heading text" }),
+      );
+      const anchor = heading.getByRole("link");
+      const target = heading.getByText(targetText);
       expect(anchor.draggable).toBe(false);
+      expect(getComputedStyle(anchor).userSelect).toBe("text");
 
       const range = document.createRange();
-      range.selectNodeContents(anchor);
+      const text = target.firstChild;
+      if (!(text instanceof Text)) throw new Error("Expected heading text");
+      range.setStart(text, 1);
+      range.setEnd(text, 4);
       const selection = globalThis.getSelection()!;
       selection.removeAllRanges();
       selection.addRange(range);
 
-      expect(fireEvent.click(anchor.querySelector(selector)!)).toBe(false);
-      expect(selection.toString()).toBe("Heading text");
+      expect(fireEvent.click(target)).toBe(false);
+      expect(selection.toString()).toBe("ead");
       expect(globalThis.location.hash).toBe("");
       expect(screen.queryByLabelText("Add comment on line 1")).toBeNull();
 
@@ -246,7 +254,7 @@ Paragraph
 
     scrollIntoView.mockClear();
     globalThis.history.replaceState(null, "", "/#next");
-    fireEvent(globalThis, new HashChangeEvent("hashchange"));
+    fireEvent(window, new HashChangeEvent("hashchange"));
     expect(scrollIntoView).toHaveBeenCalledOnce();
     expect(scrollIntoView.mock.instances[0]).toBe(
       screen.getByRole("heading", { name: "Next" }),
@@ -254,12 +262,12 @@ Paragraph
 
     scrollIntoView.mockClear();
     globalThis.history.replaceState(null, "", "/#missing");
-    fireEvent(globalThis, new HashChangeEvent("hashchange"));
+    fireEvent(window, new HashChangeEvent("hashchange"));
     expect(scrollIntoView).not.toHaveBeenCalled();
 
     globalThis.history.replaceState(null, "", "/#%E0%A4%A");
     expect(() =>
-      fireEvent(globalThis, new HashChangeEvent("hashchange")),
+      fireEvent(window, new HashChangeEvent("hashchange")),
     ).not.toThrow();
     expect(scrollIntoView).not.toHaveBeenCalled();
     header.remove();

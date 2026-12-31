@@ -1,6 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { CommentActions } from "../api/commentActions";
 import {
+  CommentRevisionConflict,
   createComment,
   createReply,
   deleteComment,
@@ -13,20 +19,29 @@ import {
   updateReply,
 } from "../api/comments";
 import type { Comment, CommentsDocument } from "../models/comment";
-import { commentsQueryKey } from "./previewQueryKeys";
+import {
+  commentsQueryKey,
+  documentsQueryKey,
+  previewDocumentQueryKey,
+} from "./previewQueryKeys";
 import { usePreviewDocumentQuery } from "./useDocuments";
 
 export const useCommentsQuery = (documentId?: number, enabled = true) =>
   useQuery({
     enabled,
-    queryFn: () => loadComments(documentId!),
+    queryFn:
+      documentId === undefined ? skipToken : () => loadComments(documentId),
     queryKey: commentsQueryKey(documentId),
   });
 
-export const useCommentActions = (documentId?: number): CommentActions => {
+export const useCommentActions = (
+  documentId: number,
+  displayedRevisionId?: bigint,
+): CommentActions => {
   const queryClient = useQueryClient();
-  const preview = usePreviewDocumentQuery(documentId, documentId !== undefined);
-  const comments = useCommentsQuery(documentId, documentId !== undefined);
+  const { data: preview } = usePreviewDocumentQuery(documentId);
+  const { data: comments } = useCommentsQuery(documentId);
+  const headSha = preview?.githubHeadSha;
   const exportMutation = useMutation({
     mutationFn: ({
       targetDocumentId,
@@ -50,7 +65,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
 
   const updateComments = (
     updater: (current: Comment[]) => Comment[],
-    targetDocumentId = documentId,
+    targetDocumentId: number,
   ) => {
     queryClient.setQueryData<CommentsDocument>(
       commentsQueryKey(targetDocumentId),
@@ -61,7 +76,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
         },
     );
   };
-  const replaceComment = (updated: Comment, targetDocumentId = documentId) => {
+  const replaceComment = (updated: Comment, targetDocumentId: number) => {
     updateComments(
       (comments) =>
         comments.map((comment) =>
@@ -70,21 +85,45 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       targetDocumentId,
     );
   };
+  const refreshDocumentProgress = () => {
+    void queryClient.invalidateQueries({ queryKey: documentsQueryKey });
+  };
 
   const createCommentMutation = useMutation({
     mutationFn: ({
       body,
       endLine,
       startLine,
+      expectedRevisionId,
       targetDocumentId,
     }: {
       body: string;
       endLine: number;
       startLine: number;
-      targetDocumentId: number | undefined;
-    }) => createComment(startLine, body, endLine, targetDocumentId),
+      targetDocumentId: number;
+      expectedRevisionId?: bigint;
+    }) => {
+      return createComment(
+        startLine,
+        body,
+        endLine,
+        targetDocumentId,
+        expectedRevisionId,
+      );
+    },
+    onError: (error, { targetDocumentId }) => {
+      if (error instanceof CommentRevisionConflict) {
+        void queryClient.invalidateQueries({
+          queryKey: previewDocumentQueryKey(targetDocumentId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: commentsQueryKey(targetDocumentId),
+        });
+      }
+    },
     onSuccess: (created, { targetDocumentId }) => {
       updateComments((comments) => [...comments, created], targetDocumentId);
+      refreshDocumentProgress();
     },
   });
   const updateCommentMutation = useMutation({
@@ -95,7 +134,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
     }: {
       body: string;
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => updateComment(id, body, targetDocumentId),
     onSuccess: (updated, { targetDocumentId }) =>
       replaceComment(updated, targetDocumentId),
@@ -108,7 +147,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
     }: {
       body: string;
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => createReply(id, body, targetDocumentId),
     onSuccess: (updated, { targetDocumentId }) =>
       replaceComment(updated, targetDocumentId),
@@ -119,13 +158,14 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       targetDocumentId,
     }: {
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => deleteComment(id, targetDocumentId),
     onSuccess: (_data, { id, targetDocumentId }) => {
       updateComments(
         (comments) => comments.filter((comment) => comment.id !== id),
         targetDocumentId,
       );
+      refreshDocumentProgress();
     },
   });
   const updateReplyMutation = useMutation({
@@ -138,7 +178,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       body: string;
       commentId: number;
       replyId: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => updateReply(commentId, replyId, body, targetDocumentId),
     onSuccess: (updated, { targetDocumentId }) =>
       replaceComment(updated, targetDocumentId),
@@ -151,7 +191,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
     }: {
       commentId: number;
       replyId: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => deleteReply(commentId, replyId, targetDocumentId),
     onSuccess: (_data, { commentId, replyId, targetDocumentId }) => {
       updateComments(
@@ -176,10 +216,12 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       targetDocumentId,
     }: {
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => resolveComment(id, targetDocumentId),
-    onSuccess: (updated, { targetDocumentId }) =>
-      replaceComment(updated, targetDocumentId),
+    onSuccess: (updated, { targetDocumentId }) => {
+      replaceComment(updated, targetDocumentId);
+      refreshDocumentProgress();
+    },
   });
   const reopenCommentMutation = useMutation({
     mutationFn: ({
@@ -187,27 +229,24 @@ export const useCommentActions = (documentId?: number): CommentActions => {
       targetDocumentId,
     }: {
       id: number;
-      targetDocumentId?: number;
+      targetDocumentId: number;
     }) => reopenComment(id, targetDocumentId),
-    onSuccess: (updated, { targetDocumentId }) =>
-      replaceComment(updated, targetDocumentId),
+    onSuccess: (updated, { targetDocumentId }) => {
+      replaceComment(updated, targetDocumentId);
+      refreshDocumentProgress();
+    },
   });
 
   return {
     onExportComment:
-      preview.data?.githubHeadSha &&
-      preview.data.githubHeadSha === comments.data?.githubHeadSha
+      preview && headSha && headSha === comments?.githubHeadSha
         ? async (id) => {
-            const comment = comments.data?.comments.find(
-              (item) => item.id === id,
-            );
-            if (!comment || documentId === undefined) {
-              throw new Error("Comment not found.");
-            }
+            const comment = comments.comments.find((item) => item.id === id);
+            if (!comment) throw new Error("Comment not found.");
             return await exportMutation.mutateAsync({
               targetDocumentId: documentId,
-              headSha: preview.data!.githubHeadSha!,
-              displayedMarkdown: preview.data!.markdown,
+              headSha,
+              displayedMarkdown: preview.markdown,
               comment,
             });
           }
@@ -217,6 +256,7 @@ export const useCommentActions = (documentId?: number): CommentActions => {
         body,
         endLine,
         startLine,
+        expectedRevisionId: displayedRevisionId,
         targetDocumentId: documentId,
       });
     },

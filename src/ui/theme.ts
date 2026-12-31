@@ -9,6 +9,12 @@ export const sadokuChakraSystem = createSystem(
     globalCss: {
       html: {
         scrollbarGutter: "stable",
+        "--preview-max-width": "980px",
+        "--preview-page-padding": "var(--chakra-spacing-8)",
+      },
+      "html[data-wide-layout='true']": {
+        "--preview-max-width": "100vi",
+        "--preview-page-padding": "var(--chakra-spacing-12)",
       },
       body: {
         bg: "canvas",
@@ -41,6 +47,7 @@ export const sadokuChakraSystem = createSystem(
         fonts: {
           body: { value: bodyFont },
           heading: { value: bodyFont },
+          diff: { value: '"BIZ UDGothic", {fonts.mono}' },
           mono: {
             value:
               '"JetBrains Mono", "Fira Code", "Cascadia Code", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", Menlo, Monaco, "UDEV Gothic", "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace',

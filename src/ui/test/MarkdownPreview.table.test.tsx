@@ -71,9 +71,10 @@ describe("MarkdownPreview table comments", () => {
     fireEvent.click(cell);
     fireEvent.click(screen.getByLabelText(`Add comment on line ${line}`));
     const textbox = screen.getByRole("textbox", { name: "Comment body" });
-    const threadCell = textbox.closest("td")!;
-    expect(threadCell.colSpan).toBe(2);
-    expect(threadCell.parentElement?.previousElementSibling).toBe(row);
+    expect(textbox.closest("aside")?.getAttribute("aria-label")).toBe(
+      "Comments",
+    );
+    expect(textbox.closest("table")).toBeNull();
     expect(screen.getAllByRole("columnheader")).toHaveLength(2);
     expect(screen.getAllByRole("table")).toHaveLength(1);
     fireEvent.change(textbox, { target: { value: "Review this row." } });
@@ -95,7 +96,9 @@ describe("MarkdownPreview table comments", () => {
     const onCreateComment = vi.fn(async () => {});
     renderMarkdown(markdown, [], { onCreateComment });
     fireEvent.click(screen.getByText(first));
-    fireEvent.click(screen.getByText(last), { shiftKey: true });
+    const lastCell = screen.getByText(last);
+    expect(fireEvent.mouseDown(lastCell, { shiftKey: true })).toBe(false);
+    fireEvent.click(lastCell, { shiftKey: true });
     const button = screen.getByLabelText(
       `Add comment on lines ${start}-${end}`,
     );
@@ -162,21 +165,21 @@ describe("MarkdownPreview table comments", () => {
     expect(
       screen
         .getByText("Row comment")
-        .closest("tr")
-        ?.previousElementSibling?.getAttribute("data-source-line"),
-    ).toBe("3");
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-3");
     expect(
       screen
         .getByText("Whole table comment")
-        .closest("tr")
-        ?.previousElementSibling?.getAttribute("data-source-line"),
-    ).toBe("4");
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-4");
     expect(
       screen
         .getByText("Separator comment")
-        .closest("tr")
-        ?.previousElementSibling?.getAttribute("data-source-line"),
-    ).toBe("1");
+        .closest("[data-margin-card]")
+        ?.getAttribute("data-margin-card"),
+    ).toBe("current-1");
     expect(
       container.querySelectorAll(
         "table > div, thead > div, tbody > div, tr > div",
@@ -184,7 +187,7 @@ describe("MarkdownPreview table comments", () => {
     ).toHaveLength(0);
   });
 
-  it("highlights and selects individual rows without remounting the table", () => {
+  it("highlights and selects rows of a right-extending table without remounting it", () => {
     const { container } = renderMarkdown(markdown);
     const table = screen.getByRole("table");
     vi.spyOn(
@@ -192,7 +195,7 @@ describe("MarkdownPreview table comments", () => {
       "getBoundingClientRect",
     ).mockReturnValue(new DOMRect(240, 0, 880, 300));
     vi.spyOn(table.parentElement!, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(48, 0, 1264, 300),
+      new DOMRect(240, 0, 1072, 300),
     );
     fireEvent.mouseOver(screen.getByText("One"));
     expect(
@@ -206,7 +209,7 @@ describe("MarkdownPreview table comments", () => {
     );
     expect(highlight?.getAttribute("data-start-line")).toBe("4");
     expect(highlight?.getAttribute("data-end-line")).toBe("4");
-    expect(highlight?.style.left).toBe("-192px");
+    expect(highlight?.style.left).toBe("");
     expect(highlight?.style.right).toBe("-192px");
     expect(screen.getByRole("table")).toBe(table);
   });

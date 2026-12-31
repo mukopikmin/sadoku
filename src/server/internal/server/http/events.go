@@ -11,13 +11,13 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/mukopikmin/sadoku/internal/server/db"
-	"github.com/mukopikmin/sadoku/internal/server/session"
 )
 
 type watchTarget struct {
 	path      string
 	resources []string
 	markdown  bool
+	directory bool
 }
 
 // Watch parent directories, not file handles: editor saves commonly rename a
@@ -27,30 +27,22 @@ func (r *router) events(w http.ResponseWriter, req *http.Request, id int64) {
 		http.NotFound(w, req)
 		return
 	}
-	updates, unsubscribe := r.session.SubscribeInvalidation()
+	updates, unsubscribe := r.service.Session.SubscribeInvalidation()
 	defer unsubscribe()
-	targets := []watchTarget{}
-	r.session.Mu.Lock()
-	if id != 0 {
-		if _, err := r.session.Find(id); err != nil {
-			r.session.Mu.Unlock()
-			respondError(w, err)
-			return
-		}
-		source := r.session.Sources[id]
-		if _, _, remote := session.Source(source); !remote {
-			targets = append(targets, watchTarget{path: source, resources: []string{"document", "comments"}, markdown: true})
-		}
-		identity, _, _ := session.Source(source)
-		notification, err := r.session.Repository.CommentsNotificationSourcePath(req.Context(), identity)
-		if err != nil {
-			r.session.Mu.Unlock()
-			respondError(w, err)
-			return
-		}
-		targets = append(targets, watchTarget{path: notification, resources: []string{"comments"}})
+	paths, err := r.service.Session.WatchPaths(req.Context(), id)
+	if err != nil {
+		respondError(w, err)
+		return
 	}
-	r.session.Mu.Unlock()
+	targets := []watchTarget{}
+	if id == 0 {
+		targets = append(targets, watchTarget{path: paths.Comments, resources: []string{"documents"}, directory: true})
+	} else {
+		if paths.Markdown != "" {
+			targets = append(targets, watchTarget{path: paths.Markdown, resources: []string{"document", "comments"}, markdown: true})
+		}
+		targets = append(targets, watchTarget{path: paths.Comments, resources: []string{"comments"}})
+	}
 	var events <-chan fsnotify.Event
 	var watchErrors <-chan error
 	if len(targets) > 0 {
@@ -69,6 +61,9 @@ func (r *router) events(w http.ResponseWriter, req *http.Request, id int64) {
 			}
 			targets[i].path = filepath.Clean(path)
 			parent := filepath.Dir(path)
+			if targets[i].directory {
+				parent = targets[i].path
+			}
 			if !parents[parent] {
 				if err = watcher.Add(parent); err != nil {
 					respondError(w, err)
@@ -116,6 +111,15 @@ func (r *router) events(w http.ResponseWriter, req *http.Request, id int64) {
 				return
 			}
 			for _, target := range targets {
+				if target.directory {
+					if event.Has(fsnotify.Create|fsnotify.Write) &&
+						r.service.Session.IsCommentNotification(filepath.Base(event.Name)) {
+						if err := send(target.resources); err != nil {
+							return
+						}
+					}
+					continue
+				}
 				same := filepath.Clean(event.Name) == target.path
 				if runtime.GOOS == "windows" {
 					same = strings.EqualFold(filepath.Clean(event.Name), target.path)

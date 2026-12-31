@@ -9,11 +9,11 @@ import {
   renderMarkdownHtmlComment,
   renderMarkdownParagraph,
   renderMarkdownPre,
-  renderMarkdownTable,
   sharedMarkdownComponents,
 } from "../markdownRenderers";
 import { CommentableBlock } from "./CommentableBlock";
 import {
+  CommentableTable,
   CommentableTableHeader,
   CommentableTableRow,
 } from "./CommentableTable";
@@ -23,6 +23,7 @@ import {
   getSourceLine,
   getSourceRange,
   SourceLineContext,
+  QuoteContext,
   useCommentRenderingContext,
 } from "./commentRendering";
 
@@ -136,13 +137,31 @@ const createCommentablePre = () => {
   };
 };
 
+const CommentableQuote = createCommentableComponent(
+  "blockquote",
+  renderMarkdownBlockquote,
+);
+
+const ReviewQuote = ({
+  children,
+  node: _node,
+  ...props
+}: CommentableComponentProps) => (
+  <QuoteContext.Provider value={true}>
+    {renderMarkdownBlockquote(props, children)}
+  </QuoteContext.Provider>
+);
+
 export const createCommentableMarkdownComponents = (): Components & {
+  "review-quote": typeof ReviewQuote;
   "html-comment": ReturnType<typeof createCommentableComponent>;
 } => ({
   a: sharedMarkdownComponents.a,
-  blockquote: createCommentableComponent(
-    "blockquote",
-    renderMarkdownBlockquote,
+  "review-quote": ReviewQuote,
+  blockquote: (props: CommentableComponentProps) => (
+    <QuoteContext.Provider value={!props["data-markdown-alert"]}>
+      <CommentableQuote {...props} />
+    </QuoteContext.Provider>
   ),
   h1: createCommentableComponent(
     "h1",
@@ -192,13 +211,7 @@ export const createCommentableMarkdownComponents = (): Components & {
   ul: sharedMarkdownComponents.ul,
   p: createCommentableComponent("p", renderMarkdownParagraph),
   pre: createCommentablePre(),
-  table: ({ children, node, ...props }) =>
-    renderMarkdownTable(
-      props,
-      children,
-      getSourceLine({ node }),
-      "commentable-table",
-    ),
+  table: CommentableTable,
   tbody: sharedMarkdownComponents.tbody,
   td: sharedMarkdownComponents.td,
   th: sharedMarkdownComponents.th,

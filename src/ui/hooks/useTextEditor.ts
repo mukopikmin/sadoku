@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { errorMessage } from "../models/uiState";
 
 export type TextEditorState =
@@ -6,11 +6,32 @@ export type TextEditorState =
   | { status: "editing" | "saving"; draft: string }
   | { status: "error"; draft: string; message: string };
 
+const closed: TextEditorState = { status: "closed" };
+const subscribeToLocalState = () => () => {};
+
+export const createTextEditorDrafts = () => {
+  const states = new Map<string | number, TextEditorState>();
+  const listeners = new Set<() => void>();
+  return {
+    get: (scope: string | number) => states.get(scope) ?? closed,
+    set: (scope: string | number, state: TextEditorState) => {
+      if (state.status === "closed") states.delete(scope);
+      else states.set(scope, state);
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
+
 type Options = {
   initialValue?: string;
   initiallyOpen?: boolean;
   allowEmpty?: boolean;
   scope?: string | number;
+  drafts?: ReturnType<typeof createTextEditorDrafts>;
   onSave: (draft: string) => Promise<void | boolean>;
   onSaved?: () => void;
 };
@@ -20,21 +41,34 @@ export const useTextEditor = ({
   initiallyOpen = true,
   allowEmpty = false,
   scope,
+  drafts,
   onSave,
   onSaved,
 }: Options) => {
-  const [state, setState] = useState<TextEditorState>(() =>
+  const [localState, setLocalState] = useState<TextEditorState>(() =>
     initiallyOpen
       ? { status: "editing", draft: initialValue }
       : { status: "closed" },
   );
+  const getState = () =>
+    drafts && scope !== undefined ? drafts.get(scope) : localState;
+  const state = useSyncExternalStore(
+    drafts?.subscribe ?? subscribeToLocalState,
+    getState,
+    getState,
+  );
+  const setState = (next: TextEditorState) => {
+    if (drafts && scope !== undefined) drafts.set(scope, next);
+    else setLocalState(next);
+  };
   const pending = useRef(false);
   const generation = useRef(0);
   // Prop refreshes preserve unsaved edits; a different scope starts a new editor.
   useEffect(() => {
+    if (drafts && scope !== undefined) return;
     generation.current++;
     pending.current = false;
-    setState(
+    setLocalState(
       initiallyOpen
         ? { status: "editing", draft: initialValue }
         : { status: "closed" },
@@ -46,27 +80,29 @@ export const useTextEditor = ({
     };
     // Only a scope change resets the editor; refreshed props preserve its draft.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope]);
+  }, [drafts, scope]);
+  const isSaving = () => pending.current || getState().status === "saving";
   return {
     state,
     open: (draft = initialValue) => {
-      if (!pending.current) setState({ status: "editing", draft });
+      if (!isSaving()) setState({ status: "editing", draft });
     },
     close: () => {
-      if (!pending.current) setState({ status: "closed" });
+      if (!isSaving()) setState({ status: "closed" });
     },
     change: (draft: string) => {
-      if (!pending.current && state.status !== "closed")
+      if (!isSaving() && getState().status !== "closed")
         setState({ status: "editing", draft });
     },
     save: async () => {
+      const current = getState();
       if (
-        state.status === "closed" ||
-        pending.current ||
-        (!allowEmpty && !state.draft.trim())
+        current.status === "closed" ||
+        isSaving() ||
+        (!allowEmpty && !current.draft.trim())
       )
         return false;
-      const { draft } = state;
+      const { draft } = current;
       const started = generation.current;
       pending.current = true;
       setState({ status: "saving", draft });

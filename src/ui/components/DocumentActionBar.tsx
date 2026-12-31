@@ -23,26 +23,33 @@ import {
 } from "lucide-react";
 import type { useDocumentDiff } from "../hooks/useDocumentDiff";
 import type { CommentNavigation } from "../hooks/useCommentNavigation";
+import type { StaleComment } from "../models/comment";
+import { StaleCommentsDialog } from "./StaleCommentsDialog";
 import { Tooltip } from "./ui/tooltip";
+import { DocumentSyncHistory } from "./DocumentSyncHistory";
 
 type DocumentActionBarProps = {
   commentNavigation?: CommentNavigation;
+  documentId: number;
   markdown: string;
   diff?: ReturnType<typeof useDocumentDiff>;
   memoryCount: number;
   onOpenInstructions: () => void;
   onOpenMemories: () => void;
   onOpenRevisions: () => void;
+  staleComments: StaleComment[];
 };
 
 export const DocumentActionBar = ({
   commentNavigation,
+  documentId,
   markdown,
   diff,
   memoryCount,
   onOpenInstructions,
   onOpenMemories,
   onOpenRevisions,
+  staleComments,
 }: DocumentActionBarProps) => {
   const { ref, rect } = useElementRect();
   const contentRef = useCallback(
@@ -123,6 +130,10 @@ export const DocumentActionBar = ({
                 </Tooltip>
               </Group>
             )}
+            <StaleCommentsDialog
+              comments={staleComments}
+              documentId={documentId}
+            />
             {diff && (
               <Tooltip
                 content={
@@ -190,6 +201,7 @@ export const DocumentActionBar = ({
                   <History aria-hidden="true" />
                 </IconButton>
               </Tooltip>
+              <DocumentSyncHistory key={documentId} documentId={documentId} />
             </Flex>
           </ActionBar.Content>
         </ActionBar.Positioner>

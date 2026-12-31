@@ -18,8 +18,10 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	httpadapter "github.com/mukopikmin/sadoku/internal/server/http"
-	"github.com/mukopikmin/sadoku/internal/server/session"
-	"github.com/mukopikmin/sadoku/internal/server/storage"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
+	"github.com/mukopikmin/sadoku/internal/server/query"
+	"github.com/mukopikmin/sadoku/internal/server/repository"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 func Run(ctx context.Context, args []string, out io.Writer) error {
@@ -37,7 +39,7 @@ func Start(ctx context.Context, options cli.StartOptions, out io.Writer) error {
 }
 
 func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Writer, settings config.Settings) error {
-	_, source, _ := session.Source(options.Source)
+	_, source, _ := usecase.Source(options.Source)
 	if options.MaxDepth != nil {
 		settings.MaxDepth = *options.MaxDepth
 	}
@@ -54,19 +56,35 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 		return err
 	}
 	defer func() { _ = database.Close() }()
-	repo := &storage.Repository{DB: database, Path: path}
-	s, err := session.New(ctx, options.Source, repo, settings)
+	repo := &repository.Repository{DB: database, Path: path}
+	s, err := usecase.NewSession(ctx, options.Source, usecase.SessionRepositories{
+		Documents:            repo,
+		Revisions:            repo,
+		Comments:             repo,
+		CommentNotifications: repo,
+		TableLayouts:         repo,
+		Tags:                 repo,
+	}, settings)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("Markdown file or directory not found: %s", source)
 		}
 		return err
 	}
-	return startSession(ctx, options, out, s, settings)
+	service := &api.Service{
+		Session:            s,
+		Tags:               usecase.NewTags(repo),
+		Instructions:       usecase.NewDocumentInstructions(repo),
+		Memories:           usecase.NewMemories(repo),
+		GlobalInstructions: usecase.NewGlobalInstructions(repo),
+		Queries:            query.New(database),
+	}
+	return startSession(ctx, options, out, service, settings)
 }
 
-func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, s *session.Session, settings config.Settings) error {
-	_, source, _ := session.Source(options.Source)
+func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, service *api.Service, settings config.Settings) error {
+	s := service.Session
+	_, source, _ := usecase.Source(options.Source)
 	if s.GitHub != nil {
 		source = s.GitHub.URL
 	}
@@ -90,7 +108,7 @@ func startSession(ctx context.Context, options cli.StartOptions, out io.Writer, 
 	var mu sync.Mutex
 	streams := 0
 	var timer *time.Timer
-	handler, err := httpadapter.New(s, httpadapter.Options{NoSync: options.NoSync, TrustForwardedPrefix: options.TrustForwardedPrefix, Log: log, OnStreamOpen: func() {
+	handler, err := httpadapter.New(service, httpadapter.Options{NoSync: options.NoSync, TrustForwardedPrefix: options.TrustForwardedPrefix, Log: log, OnStreamOpen: func() {
 		mu.Lock()
 		defer mu.Unlock()
 		streams++

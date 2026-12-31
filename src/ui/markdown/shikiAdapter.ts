@@ -1,4 +1,5 @@
 import { createShikiAdapter } from "@chakra-ui/react";
+import type { ShikiTransformer } from "shiki";
 
 const languages = [
   "bash",
@@ -21,6 +22,27 @@ const themes = {
   light: "github-light",
 } as const;
 
+const diffPreview: ShikiTransformer = {
+  preprocess(code) {
+    return code.replace(
+      /^(@{2,})(?: -\d+(?:,\d+)?)+ \+\d+(?:,\d+)? \1(?:[ \t][^\r\n]*)?(?:\r?\n|$)/gm,
+      "",
+    );
+  },
+  line(node, line) {
+    const marker = this.tokens[line - 1]?.[0]?.content[0];
+    if (marker !== "+" && marker !== "-") return;
+    const kind = marker === "+" ? "addition" : "deletion";
+
+    node.properties["data-diff-line"] = kind;
+    for (const child of node.children) {
+      if (child.type === "element") {
+        child.properties.style = `color:var(--chakra-colors-syntax-${kind}-fg)`;
+      }
+    }
+  },
+};
+
 let highlighterPromise:
   | ReturnType<(typeof import("shiki"))["createHighlighter"]>
   | undefined;
@@ -33,7 +55,21 @@ const adapter = createShikiAdapter({
       themes: Object.values(themes),
     });
     const highlighter = await highlighterPromise;
-    return { codeToHtml: highlighter.codeToHtml.bind(highlighter) };
+    return {
+      codeToHtml: (
+        code: string,
+        options: Parameters<typeof highlighter.codeToHtml>[1],
+      ) =>
+        highlighter.codeToHtml(
+          code,
+          options.lang === "diff"
+            ? {
+                ...options,
+                transformers: [...(options.transformers ?? []), diffPreview],
+              }
+            : options,
+        ),
+    };
   },
   theme: themes,
 });

@@ -1,8 +1,9 @@
 import { useMemo, type ReactNode } from "react";
 import { DocumentDiffBlock } from "../DocumentDiffBlock";
+import { remarkQuoteLines } from "./remarkQuoteLines";
 import { remarkDocumentDiff } from "../remarkDocumentDiff";
 import { DeletedMarkdownBlock } from "./DeletedMarkdownBlock";
-import type { Components } from "react-markdown";
+import type { Components, UrlTransform } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import rehypeAutolinkHeadings, {
   type Options as AutolinkOptions,
@@ -13,6 +14,7 @@ import {
   sharedMarkdownRemarkPlugins,
 } from "../markdownRenderers";
 import { createCommentableMarkdownComponents } from "./commentableMarkdownComponents";
+import { DocumentMarkdownImage } from "../renderers/image";
 
 const headingLinkOptions: AutolinkOptions = {
   behavior: "wrap",
@@ -29,6 +31,7 @@ type CommentableMarkdownProps = {
   previousMarkdown?: string;
   documentPath?: string;
   theme: "dark" | "default";
+  urlTransform?: UrlTransform;
 };
 
 export const CommentableMarkdown = ({
@@ -37,6 +40,7 @@ export const CommentableMarkdown = ({
   previousMarkdown,
   documentPath,
   theme,
+  urlTransform,
 }: CommentableMarkdownProps) => {
   const components = useMemo<Components>(() => {
     const markdownComponents = createCommentableMarkdownComponents();
@@ -45,6 +49,7 @@ export const CommentableMarkdown = ({
     }
     return {
       ...markdownComponents,
+      img: DocumentMarkdownImage,
       "revision-addition": ({ children }: { children?: ReactNode }) => (
         <DocumentDiffBlock kind="addition">{children}</DocumentDiffBlock>
       ),
@@ -72,6 +77,7 @@ export const CommentableMarkdown = ({
   return (
     <ReactMarkdown
       components={components}
+      urlTransform={urlTransform}
       rehypePlugins={[
         rehypeSlug,
         [rehypeAutolinkHeadings, headingLinkOptions],
@@ -79,7 +85,7 @@ export const CommentableMarkdown = ({
       ]}
       remarkPlugins={
         previousMarkdown === undefined
-          ? sharedMarkdownRemarkPlugins
+          ? [...sharedMarkdownRemarkPlugins, remarkQuoteLines]
           : [
               ...sharedMarkdownRemarkPlugins,
               [
@@ -89,6 +95,7 @@ export const CommentableMarkdown = ({
                   current: children,
                 },
               ],
+              remarkQuoteLines,
             ]
       }
     >

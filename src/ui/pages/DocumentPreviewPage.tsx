@@ -1,17 +1,24 @@
 import { DocumentHeader } from "../components/DocumentHeader";
 import { Alert, Box, Container, Text } from "@chakra-ui/react";
-import { type RefObject, useState } from "react";
+import { type RefObject, useMemo, useState } from "react";
 import { useDocumentDiff } from "../hooks/useDocumentDiff";
-import { CommentListPage } from "./comments/CommentList";
+import {
+  CommentListPage,
+  type GitHubReviewTarget,
+} from "./comments/CommentList";
 import { MarkdownPreviewPage } from "./markdown/MarkdownPreviewPage";
 import { DocumentNavigation } from "../components/DocumentNavigation";
 import { DocumentActionBar } from "../components/DocumentActionBar";
 import { DocumentRevisionsDialog } from "../components/DocumentRevisionsDialog";
 import { DocumentBreadcrumb } from "../components/DocumentBreadcrumb";
+import type { StaleComment } from "../models/comment";
 import type { DocumentSummary, PreviewDocument } from "../models/document";
 import type { ResolvedPreviewSettings } from "../models/theme";
 import type { PreviewView } from "../models/previewView";
 import { useCommentNavigation } from "../hooks/useCommentNavigation";
+import { createGitHubMarkdownUrlTransform } from "../markdown/githubImageUrls";
+import { SuggestionApplyContext } from "../markdown/SuggestionApplyAction";
+import { LocalDocumentImageContext } from "../markdown/renderers/image";
 
 type Props = {
   document: PreviewDocument;
@@ -19,6 +26,8 @@ type Props = {
   documentHeaderRef?: RefObject<HTMLDivElement | null>;
   documentNavigationInHeader: boolean;
   documents?: DocumentSummary[] | null;
+  githubReviewTarget?: GitHubReviewTarget;
+  linkedCommentId?: number;
   memoryCount: number;
   onChangeView: (view: PreviewView) => void;
   onOpenComment?: (commentId: number) => void;
@@ -29,7 +38,7 @@ type Props = {
   onSelectDocuments: () => void;
   selectedDocument?: DocumentSummary;
   settings: ResolvedPreviewSettings;
-  staleCommentCount: number;
+  staleComments: StaleComment[];
   unresolvedCommentCount: number;
   view: PreviewView;
 };
@@ -39,6 +48,8 @@ export const DocumentPreviewPage = ({
   documentHeaderRef,
   documentNavigationInHeader,
   documents,
+  githubReviewTarget,
+  linkedCommentId,
   memoryCount,
   onChangeView,
   onOpenComment,
@@ -49,27 +60,39 @@ export const DocumentPreviewPage = ({
   onSelectDocuments,
   selectedDocument,
   settings,
-  staleCommentCount,
+  staleComments,
   unresolvedCommentCount,
   view,
 }: Props) => {
   const { showHtmlComments } = settings;
   const { previewRef, navigation: commentNavigation } = useCommentNavigation();
   const [revisionsOpen, setRevisionsOpen] = useState(false);
+  const { githubHeadSha } = document;
+  const urlTransform = useMemo(
+    () =>
+      githubHeadSha
+        ? createGitHubMarkdownUrlTransform(documentId, githubHeadSha)
+        : undefined,
+    [documentId, githubHeadSha],
+  );
   const diff = useDocumentDiff(
     documentId,
     document.markdown,
     document.previousMarkdown,
   );
   const changes = diff.state.status === "on" ? diff.state.changes : undefined;
+  const suggestionDocumentId =
+    document.canRestore && !document.deleted ? documentId : undefined;
   const documentPath =
     selectedDocument?.relativePath ?? document.fileUrl ?? document.title;
+  const localDocumentId = document.fileUrl.startsWith("file:")
+    ? documentId
+    : undefined;
   return (
     <Container
       as="main"
       overflowAnchor="none"
-      maxW="var(--document-max-width)"
-      css={{ "--document-max-width": "980px" }}
+      maxW="var(--preview-max-width)"
       px={{ base: "8", md: "12" }}
       pt="0"
       pb="8"
@@ -97,25 +120,28 @@ export const DocumentPreviewPage = ({
           >
             <DocumentNavigation
               onChangeView={onChangeView}
-              staleCommentCount={staleCommentCount}
+              staleCommentCount={staleComments.length}
               unresolvedCommentCount={unresolvedCommentCount}
               view={view}
             />
           </Box>
         }
       />
-      <DocumentRevisionsDialog
-        canRestore={document.canRestore}
-        deleted={document.deleted}
-        documentId={documentId}
-        documentPath={documentPath}
-        key={`revisions-${documentId}`}
-        markdown={document.markdown}
-        onOpenChange={setRevisionsOpen}
-        open={revisionsOpen}
-        showHtmlComments={showHtmlComments}
-        theme={settings.theme === "dark" ? "dark" : "default"}
-      />
+      <LocalDocumentImageContext.Provider value={localDocumentId}>
+        <DocumentRevisionsDialog
+          canRestore={document.canRestore}
+          deleted={document.deleted}
+          documentId={documentId}
+          documentPath={documentPath}
+          key={`revisions-${documentId}`}
+          markdown={document.markdown}
+          onOpenChange={setRevisionsOpen}
+          open={revisionsOpen}
+          showHtmlComments={showHtmlComments}
+          theme={settings.theme === "dark" ? "dark" : "default"}
+          urlTransform={urlTransform}
+        />
+      </LocalDocumentImageContext.Provider>
       {document.deleted && (
         <Alert.Root status="warning" mb="6">
           <Alert.Indicator />
@@ -128,48 +154,67 @@ export const DocumentPreviewPage = ({
           </Alert.Content>
         </Alert.Root>
       )}
-      {view === "preview" && changes && (
-        <Text
-          role="status"
-          aria-label={`Changes since previous snapshot: ${changes.current.size} added lines, ${changes.previous.size} removed lines`}
-          fontSize="sm"
-          color="fg.muted"
-          mb="4"
-        >
-          Changes since previous snapshot: +{changes.current.size} / −
-          {changes.previous.size} lines
-        </Text>
-      )}
       {view === "preview" ? (
-        <Box className="document-preview-content" ref={previewRef}>
-          <MarkdownPreviewPage
+        <>
+          {changes && (
+            <Text
+              role="status"
+              aria-label={`Changes since previous snapshot: ${changes.current.size} added lines, ${changes.previous.size} removed lines`}
+              fontSize="sm"
+              color="fg.muted"
+              mb="4"
+            >
+              Changes since previous snapshot: +{changes.current.size} / −
+              {changes.previous.size} lines
+            </Text>
+          )}
+          <Box className="document-preview-content" ref={previewRef}>
+            <LocalDocumentImageContext.Provider value={localDocumentId}>
+              <SuggestionApplyContext.Provider value={suggestionDocumentId}>
+                <MarkdownPreviewPage
+                  linkedCommentId={linkedCommentId}
+                  inlineComments={settings.inlineComments}
+                  documentId={documentId}
+                  documentPath={documentPath}
+                  key={`${documentId}-${settings.theme}-${settings.fontScale}`}
+                  markdown={document.markdown}
+                  previousMarkdown={
+                    diff.state.status === "on"
+                      ? document.previousMarkdown
+                      : undefined
+                  }
+                  revisionId={document.revisionId}
+                  showHtmlComments={showHtmlComments}
+                  theme={settings.theme === "dark" ? "dark" : "default"}
+                  urlTransform={urlTransform}
+                  wideLayout={settings.wideLayout}
+                />
+              </SuggestionApplyContext.Provider>
+            </LocalDocumentImageContext.Provider>
+          </Box>
+          <DocumentActionBar
+            commentNavigation={commentNavigation}
             documentId={documentId}
-            documentPath={documentPath}
-            key={`${documentId}-${settings.theme}-${settings.fontScale}`}
+            key={documentId}
             markdown={document.markdown}
-            previousMarkdown={
-              diff.state.status === "on" ? document.previousMarkdown : undefined
-            }
-            showHtmlComments={showHtmlComments}
-            theme={settings.theme === "dark" ? "dark" : "default"}
+            diff={diff}
+            memoryCount={memoryCount}
+            onOpenInstructions={onOpenInstructions}
+            onOpenMemories={onOpenMemories}
+            onOpenRevisions={() => setRevisionsOpen(true)}
+            staleComments={staleComments}
           />
-        </Box>
+        </>
       ) : (
-        <CommentListPage
-          documentId={documentId}
-          documentDeleted={document.deleted}
-          onOpenComment={onOpenComment}
-        />
+        <SuggestionApplyContext.Provider value={suggestionDocumentId}>
+          <CommentListPage
+            documentId={documentId}
+            documentDeleted={document.deleted}
+            githubReviewTarget={githubReviewTarget}
+            onOpenComment={onOpenComment}
+          />
+        </SuggestionApplyContext.Provider>
       )}
-      <DocumentActionBar
-        commentNavigation={view === "preview" ? commentNavigation : undefined}
-        markdown={document.markdown}
-        diff={diff}
-        memoryCount={memoryCount}
-        onOpenInstructions={onOpenInstructions}
-        onOpenMemories={onOpenMemories}
-        onOpenRevisions={() => setRevisionsOpen(true)}
-      />
     </Container>
   );
 };

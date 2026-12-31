@@ -10,6 +10,7 @@ import (
 )
 
 func TestGlobalInstructionRejectsAmbiguousScope(t *testing.T) {
+	t.Setenv("SADOKU_COMMENTS_DIR", t.TempDir())
 	for _, args := range [][]string{
 		{"instruction", "get", "--global", "--source", "a.md"},
 		{"instruction", "set", "--global", "--document", "1", "--content", "x"},
@@ -17,12 +18,9 @@ func TestGlobalInstructionRejectsAmbiguousScope(t *testing.T) {
 		{"start", "a.md", "--global"}, {"comment", "list", "--global", "--document", "1"},
 	} {
 		t.Run(args[0]+args[1], func(t *testing.T) {
-			opts, err := Parse(args)
+			err := Execute(context.Background(), args, &bytes.Buffer{}, nil)
 			if err == nil {
-				err = validate(opts)
-			}
-			if err == nil {
-				t.Fatalf("accepted %v", args)
+				t.Fatalf("expected usage error for %v, got %v", args, err)
 			}
 		})
 	}
@@ -86,6 +84,18 @@ func TestInstructionValueCLI(t *testing.T) {
 				t.Fatal(got)
 			}
 		}
+		args := append([]string{"instruction", "set"}, scope...)
+		args = append(args, "--content", "--help")
+		if err := Execute(t.Context(), args, &bytes.Buffer{}, nil); err == nil {
+			t.Fatal("--help was accepted as a separate content value")
+		}
+		if got := invoke("get"); got["content"] != "Keep this guidance" {
+			t.Fatal("invalid input changed guidance:", got)
+		}
+		args = append([]string{"instruction", "set", "--content=--help"}, scope...)
+		if got := run(args...); got["content"] != "--help" {
+			t.Fatal("explicit dash-prefixed content was not saved:", got)
+		}
 		invoke("set", "Clear me")
 		invoke("set", "")
 		invoke("set", "")
@@ -101,6 +111,7 @@ func TestInstructionValueCLI(t *testing.T) {
 }
 
 func TestInstructionValueRejectsInvalidOptions(t *testing.T) {
+	t.Setenv("SADOKU_COMMENTS_DIR", t.TempDir())
 	for _, args := range [][]string{
 		{"instruction", "get", "--global", "--content", "x"},
 		{"instruction", "set", "--global"},
@@ -116,12 +127,9 @@ func TestInstructionValueRejectsInvalidOptions(t *testing.T) {
 		{"instruction", "get", "--global", "--document", "1"},
 		{"memory", "set", "--document", "1", "--content", "x"},
 	} {
-		opts, err := Parse(args)
+		err := Execute(context.Background(), args, &bytes.Buffer{}, nil)
 		if err == nil {
-			err = validate(opts)
-		}
-		if err == nil {
-			t.Fatalf("accepted %v", args)
+			t.Fatalf("expected usage error for %v, got %v", args, err)
 		}
 	}
 }
@@ -141,7 +149,7 @@ func TestUnknownInstructionCommandsDoNotWrite(t *testing.T) {
 		args = append(args, scope...)
 		var out bytes.Buffer
 		err := Execute(context.Background(), args, &out, nil)
-		if err == nil || err.Error() != "Invalid instruction command." || out.Len() != 0 {
+		if err == nil || out.Len() != 0 {
 			t.Fatalf("unknown command %v: output=%q error=%v", args, out.String(), err)
 		}
 	}

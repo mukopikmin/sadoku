@@ -11,6 +11,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useMemo } from "react";
+import type { UrlTransform } from "react-markdown";
 import { useDocumentRevisions } from "../hooks/useDocumentRevisions";
 import { useDocumentRestore } from "../hooks/useDocumentRestore";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -26,6 +27,7 @@ type Props = {
   open: boolean;
   showHtmlComments: boolean;
   theme: "dark" | "default";
+  urlTransform?: UrlTransform;
 };
 
 const RevisionContent = (
@@ -36,6 +38,7 @@ const RevisionContent = (
     | "markdown"
     | "showHtmlComments"
     | "theme"
+    | "urlTransform"
     | "canRestore"
     | "deleted"
     | "onOpenChange"
@@ -256,6 +259,11 @@ const RevisionContent = (
             markdown={revisions.content.markdown}
             showHtmlComments={props.showHtmlComments}
             theme={props.theme}
+            urlTransform={
+              revisions.selectedId === undefined
+                ? props.urlTransform
+                : undefined
+            }
             revisionHighlight={
               changes ? { lines: changes.current, kind: "addition" } : undefined
             }
