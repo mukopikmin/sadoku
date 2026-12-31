@@ -26,6 +26,7 @@ import type { CommentNavigation } from "../hooks/useCommentNavigation";
 import type { StaleComment } from "../models/comment";
 import { StaleCommentsDialog } from "./StaleCommentsDialog";
 import { Tooltip } from "./ui/tooltip";
+import { DocumentSyncHistory } from "./DocumentSyncHistory";
 
 type DocumentActionBarProps = {
   commentNavigation?: CommentNavigation;
@@ -200,6 +201,7 @@ export const DocumentActionBar = ({
                   <History aria-hidden="true" />
                 </IconButton>
               </Tooltip>
+              <DocumentSyncHistory key={documentId} documentId={documentId} />
             </Flex>
           </ActionBar.Content>
         </ActionBar.Positioner>
