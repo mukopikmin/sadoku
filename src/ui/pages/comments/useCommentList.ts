@@ -3,49 +3,90 @@ import type { CommentActions } from "../../api/commentActions";
 import type { Comment } from "../../models/comment";
 import { useCommentBulkActions } from "./useCommentBulkActions";
 import { type CommentFilter, useCommentFilter } from "./useCommentFilter";
+
+type BulkConfirmation =
+  | { operation: "delete" }
+  | {
+      operation: "export";
+      comments: Comment[];
+      githubHeadSha?: string;
+      skippedCount: number;
+    };
+
 export const useCommentList = (
   comments: Comment[],
   actions: CommentActions,
+  githubHeadSha?: string,
 ) => {
   const commentFilter = useCommentFilter(comments);
   const bulk = useCommentBulkActions(commentFilter.visibleComments, actions);
-  const selectedComments = commentFilter.visibleComments.filter((comment) =>
-    bulk.selectedIds.includes(comment.id),
+  const confirming = useRef(false);
+  const [confirmation, setConfirmation] = useState<BulkConfirmation | null>(
+    null,
   );
-  const deleting = useRef(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const exportChanged =
+    confirmation?.operation === "export" &&
+    (!actions.onExportComment ||
+      confirmation.githubHeadSha !== githubHeadSha ||
+      confirmation.comments.length !== bulk.exportableComments.length ||
+      confirmation.comments.some((comment, index) => {
+        const current = bulk.exportableComments[index];
+        return (
+          comment.id !== current.id ||
+          comment.createdAt !== current.createdAt ||
+          comment.body !== current.body ||
+          comment.startLine !== current.startLine ||
+          comment.endLine !== current.endLine
+        );
+      }));
   const selectFilter = (filter: CommentFilter) => {
-    if (deleting.current || bulk.isPending || isDeleteDialogOpen) return;
+    if (confirming.current || bulk.isPending || confirmation) return;
     bulk.clearSelection();
     commentFilter.toggleFilter(filter);
   };
 
   return {
     commentFilter,
-    canResolve: selectedComments.some(
+    canResolve: bulk.selectedComments.some(
       (comment) => comment.state !== "resolved",
     ),
-    canReopen: selectedComments.some((comment) => comment.state === "resolved"),
+    canReopen: bulk.selectedComments.some(
+      (comment) => comment.state === "resolved",
+    ),
     bulk,
-    deletion: {
-      status: isDeleteDialogOpen
-        ? bulk.isPending
-          ? ("deleting" as const)
-          : ("confirming" as const)
-        : ("closed" as const),
-    },
+    confirmation,
+    exportChanged,
     selectFilter,
-    setDeleteOpen: (open: boolean) => {
-      if (!deleting.current && !bulk.isPending) setIsDeleteDialogOpen(open);
+    setConfirmation: (operation: BulkConfirmation["operation"] | null) => {
+      if (confirming.current || bulk.isPending) return;
+      if (operation === "export") {
+        if (!actions.onExportComment || bulk.exportableComments.length === 0)
+          return;
+        setConfirmation({
+          operation,
+          comments: bulk.exportableComments,
+          githubHeadSha,
+          skippedCount:
+            bulk.selectedIds.length - bulk.exportableComments.length,
+        });
+      } else {
+        setConfirmation(operation ? { operation } : null);
+      }
     },
-    confirmDelete: async () => {
-      if (!isDeleteDialogOpen || deleting.current || bulk.isPending) return;
-      deleting.current = true;
+    confirm: async () => {
+      if (
+        !confirmation ||
+        confirming.current ||
+        bulk.isPending ||
+        exportChanged
+      )
+        return;
+      confirming.current = true;
       try {
-        await bulk.run("delete");
-        setIsDeleteDialogOpen(false);
+        await bulk.run(confirmation.operation);
+        setConfirmation(null);
       } finally {
-        deleting.current = false;
+        confirming.current = false;
       }
     },
   };

@@ -115,7 +115,7 @@ tag.
 3. On success, inspect the workflow result and release metadata. Confirm
    it is stable and latest, uses the approved target and notes range, contains
    the expected merged pull requests, and omits open pull requests.
-4. Confirm all three platform archives, their individual SHA-256 files, and
+4. Confirm all four platform archives, their individual SHA-256 files, and
    `checksums.txt` are attached. The publish job uses the build job's immutable
    artifact ID and generates provenance for this workflow and tagged source
    commit. Local artifact downloads or local attestation verification are not

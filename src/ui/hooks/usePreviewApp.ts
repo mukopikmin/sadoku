@@ -314,6 +314,7 @@ export const usePreviewApp = () => {
   }
   const { comments } = commentsQuery.data;
   const document = documentQuery.data;
+  const pullRequest = sessionQuery.data?.pullRequest;
   const staleComments = comments.filter((comment) => comment.state === "stale");
   const unresolvedCommentCount = comments.filter(isUnresolvedComment).length;
   return {
@@ -348,6 +349,13 @@ export const usePreviewApp = () => {
       documentHeaderRef,
       documentNavigationInHeader: collapsed,
       documents,
+      githubReviewTarget:
+        pullRequest && selectedDocument
+          ? {
+              pullRequestUrl: pullRequest.url,
+              relativePath: selectedDocument.relativePath,
+            }
+          : undefined,
       memoryCount: memoriesQuery.data?.length ?? 0,
       onChangeView: changeView,
       onOpenComment: openComment,
