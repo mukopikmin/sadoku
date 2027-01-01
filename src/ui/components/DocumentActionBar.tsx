@@ -9,25 +9,21 @@ import {
 } from "@chakra-ui/react";
 import { TableOfContents } from "../pages/markdown/TableOfContents";
 import { useCallback } from "react";
-import { ArrowDown, ArrowUp, MessagesSquare } from "lucide-react";
+import { ArrowDown, ArrowUp, FileDiff, MessagesSquare } from "lucide-react";
 import type { CommentNavigation } from "../hooks/useCommentNavigation";
-import type { StaleComment } from "../models/comment";
-import { StaleCommentsDialog } from "./StaleCommentsDialog";
+import type { useDocumentDiff } from "../hooks/useDocumentDiff";
 import { Tooltip } from "./ui/tooltip";
-import { DocumentSyncHistory } from "./DocumentSyncHistory";
 
 type DocumentActionBarProps = {
   commentNavigation?: CommentNavigation;
-  documentId: number;
+  diff: ReturnType<typeof useDocumentDiff>;
   markdown: string;
-  staleComments: StaleComment[];
 };
 
 export const DocumentActionBar = ({
   commentNavigation,
-  documentId,
+  diff,
   markdown,
-  staleComments,
 }: DocumentActionBarProps) => {
   const { ref, rect } = useElementRect();
   const contentRef = useCallback(
@@ -36,6 +32,9 @@ export const DocumentActionBar = ({
     },
     [ref],
   );
+  const diffOn = diff.state.status === "on";
+  const diffUnavailable = diff.state.status === "unavailable";
+  const noComparison = "No previous comparison is available";
 
   return (
     <ActionBar.Root open>
@@ -108,11 +107,27 @@ export const DocumentActionBar = ({
                 </Tooltip>
               </Group>
             )}
-            <StaleCommentsDialog
-              comments={staleComments}
-              documentId={documentId}
-            />
-            <DocumentSyncHistory key={documentId} documentId={documentId} />
+            <Tooltip
+              content={
+                diffUnavailable
+                  ? noComparison
+                  : "Show changes since previous saved snapshot"
+              }
+            >
+              <Box as="span" display="inline-flex">
+                <IconButton
+                  aria-label="Changes since previous snapshot"
+                  aria-description={diffUnavailable ? noComparison : undefined}
+                  aria-pressed={diffOn}
+                  disabled={diffUnavailable}
+                  onClick={diff.onToggle}
+                  size="sm"
+                  variant={diffOn ? "solid" : "outline"}
+                >
+                  <FileDiff aria-hidden="true" />
+                </IconButton>
+              </Box>
+            </Tooltip>
           </ActionBar.Content>
         </ActionBar.Positioner>
       </Portal>

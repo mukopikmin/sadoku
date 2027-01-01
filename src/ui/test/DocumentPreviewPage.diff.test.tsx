@@ -329,10 +329,10 @@ describe("document changes option", () => {
     expect(screen.queryByText("Resolved review")).toBeNull();
   });
 
-  it("toggles the rendered diff and line counts from the document header", () => {
+  it("toggles the rendered diff and line counts from the action bar", () => {
     render(page("Old text"));
-    const tools = screen.getByRole("group", { name: "Document tools" });
-    const toggle = within(tools).getByRole("button", {
+    const actionBar = screen.getByRole("dialog", { name: "Document actions" });
+    const toggle = within(actionBar).getByRole("button", {
       name: "Changes since previous snapshot",
     });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");

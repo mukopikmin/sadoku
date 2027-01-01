@@ -5,7 +5,22 @@ import { DocumentHeader } from "../components/DocumentHeader";
 import { DocumentNavigation } from "../components/DocumentNavigation";
 import { DocumentTitle } from "../components/DocumentTitle";
 import { TableOfContents } from "../pages/markdown/TableOfContents";
-import { cleanup, fireEvent, render, screen, within } from "./testUtils";
+import type { StaleComment } from "../models/comment";
+import {
+  cleanup,
+  createComment,
+  createCommentActions,
+  createCommentReply,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "./testUtils";
+
+vi.mock("../hooks/useComments", () => ({
+  useCommentActions: () => createCommentActions(),
+}));
 
 // Observe the real memoized components' render functions, rather than DOM reuse.
 const titleComponent = DocumentTitle as typeof DocumentTitle & {
@@ -15,16 +30,17 @@ const tocComponent = TableOfContents as typeof TableOfContents & {
   type: FunctionComponent<ComponentProps<typeof TableOfContents>>;
 };
 const documentTools = {
-  diff: { state: { status: "unavailable" as const }, onToggle: () => {} },
   memoryCount: 0,
   onOpenInstructions: () => {},
   onOpenMemories: () => {},
   onOpenRevisions: () => {},
+  staleComments: [],
 };
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 it("updates view controls without rendering the title or table of contents again", () => {
@@ -52,8 +68,7 @@ it("updates view controls without rendering the title or table of contents again
         }
       />
       <DocumentActionBar
-        documentId={1}
-        staleComments={[]}
+        diff={{ state: { status: "unavailable" }, onToggle: () => {} }}
         markdown={markdown}
       />
     </>
@@ -134,7 +149,7 @@ it("renders accessible document tools with stable names, badges, and tooltips", 
   const onOpenRevisions = vi.fn();
   render(
     <DocumentHeader
-      diff={documentTools.diff}
+      staleComments={[]}
       documentId={1}
       memoryCount={12}
       onOpenInstructions={onOpenInstructions}
@@ -162,4 +177,107 @@ it("renders accessible document tools with stable names, badges, and tooltips", 
   expect(onOpenInstructions).toHaveBeenCalledOnce();
   expect(onOpenMemories).toHaveBeenCalledOnce();
   expect(onOpenRevisions).toHaveBeenCalledOnce();
+});
+
+it("keeps the stale comments dialog open through menus and refresh and restores focus on Escape", async () => {
+  // Give the positioner a visible anchor in jsdom so it can detect clipping.
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(800);
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      return this.getAttribute("aria-label")?.startsWith("More actions")
+        ? new DOMRect(100, 100, 32, 32)
+        : new DOMRect(0, 0, 800, 600);
+    },
+  );
+  const header = (staleComments: StaleComment[]) => (
+    <DocumentHeader
+      {...documentTools}
+      documentId={1}
+      tags={[]}
+      onOpenTags={() => {}}
+      staleComments={staleComments}
+    />
+  );
+  const { rerender } = render(
+    header([
+      {
+        ...createComment({
+          body: "[Review details](https://example.com/)",
+          replies: [
+            createCommentReply({
+              author: { type: "bot" },
+              body: "Still relevant.",
+              reviewRequested: true,
+            }),
+          ],
+        }),
+        state: "stale",
+      },
+    ]),
+  );
+  const tools = within(screen.getByRole("group", { name: "Document tools" }));
+  const trigger = tools.getByRole("button", { name: "Stale comments (1)" });
+  fireEvent.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Stale comments" });
+  await waitFor(() => expect(document.activeElement).toBe(dialog));
+  expect(
+    within(dialog).getByRole("link", { name: "Review details" }),
+  ).not.toBeNull();
+  const reply = within(within(dialog).getByRole("article", { name: "Reply" }));
+  expect(reply.getByText("Still relevant.")).not.toBeNull();
+  expect(reply.getByText("Bot")).not.toBeNull();
+  expect(reply.getByText("Review requested")).not.toBeNull();
+  const threadActions = within(dialog).getByRole("button", {
+    name: "More actions",
+  });
+  fireEvent.click(threadActions);
+  const threadMenu = within(await within(dialog).findByRole("menu"));
+  expect(
+    threadMenu.getByRole("menuitem", { name: "Copy comment" }),
+  ).not.toBeNull();
+  expect(threadMenu.getByRole("menuitem", { name: "Edit" })).not.toBeNull();
+  fireEvent.click(threadMenu.getByRole("menuitem", { name: "Delete" }));
+  const confirm = await screen.findByRole("alertdialog", {
+    name: "Delete comment?",
+  });
+  fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(screen.getByRole("dialog", { name: "Stale comments" })).toBe(dialog);
+
+  fireEvent.click(
+    reply.getByRole("button", { name: "More actions for reply" }),
+  );
+  const replyMenu = await within(dialog).findByRole("menu");
+  expect(
+    within(replyMenu).getByRole("menuitem", { name: "Copy reply" }),
+  ).not.toBeNull();
+  expect(
+    within(replyMenu).getByRole("menuitem", { name: "Edit" }),
+  ).not.toBeNull();
+  expect(
+    within(replyMenu).getByRole("menuitem", { name: "Delete" }),
+  ).not.toBeNull();
+  fireEvent.keyDown(replyMenu, { key: "Escape" });
+  await waitFor(() => expect(within(dialog).queryByRole("menu")).toBeNull());
+  expect(screen.getByRole("dialog", { name: "Stale comments" })).toBe(dialog);
+
+  rerender(header([]));
+  expect(within(dialog).getByText("No stale comments.")).not.toBeNull();
+  expect(within(dialog).queryByRole("list")).toBeNull();
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Stale comments" })).toBeNull(),
+  );
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+  expect(screen.getByRole("button", { name: "Stale comments (0)" })).toBe(
+    trigger,
+  );
 });

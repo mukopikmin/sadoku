@@ -1032,17 +1032,26 @@ describe("App", () => {
     const documentTools = within(titleActions).getByRole("group", {
       name: "Document tools",
     });
-    for (const name of [
+    const documentToolNames = [
       "Instructions",
       "Memories",
       "Revisions",
-      "Changes since previous snapshot",
-    ]) {
+      "Sync history",
+      "Stale comments (0)",
+    ];
+    for (const name of documentToolNames) {
       expect(
         within(documentTools).getByRole("button", { name }),
       ).not.toBeNull();
       expect(within(firstActionBar).queryByRole("button", { name })).toBeNull();
     }
+    const diffName = "Changes since previous snapshot";
+    expect(
+      within(firstActionBar).getByRole("button", { name: diffName }),
+    ).not.toBeNull();
+    expect(
+      within(documentTools).queryByRole("button", { name: diffName }),
+    ).toBeNull();
     expect(
       within(titleActions).getByRole("button", { name: "Set title" }),
     ).not.toBeNull();
@@ -1073,12 +1082,12 @@ describe("App", () => {
       expect(
         within(titleActions).getByRole("group", { name: "Document tools" }),
       ).toBe(documentTools);
-      expect(
-        within(documentTools).getByRole("button", { name: "Instructions" }),
-      ).not.toBeNull();
-      expect(
-        within(documentTools).getByRole("button", { name: "Revisions" }),
-      ).not.toBeNull();
+      for (const name of documentToolNames) {
+        expect(
+          within(documentTools).getByRole("button", { name }),
+        ).not.toBeNull();
+      }
+      expect(screen.queryByRole("button", { name: diffName })).toBeNull();
       expect(screen.getByRole("region", { name: "Document header" })).toBe(
         documentHeader,
       );

@@ -1,14 +1,15 @@
-import { Badge, Box, Button, Flex, IconButton, Stack } from "@chakra-ui/react";
+import { Badge, Button, Flex, IconButton, Stack } from "@chakra-ui/react";
 import { type ReactNode, type RefObject } from "react";
-import { Brain, FileDiff, FileText, History, Pencil, Tag } from "lucide-react";
-import type { useDocumentDiff } from "../hooks/useDocumentDiff";
+import { Brain, FileText, History, Pencil, Tag } from "lucide-react";
+import type { StaleComment } from "../models/comment";
 import type { DocumentTag } from "../models/document";
+import { DocumentSyncHistory } from "./DocumentSyncHistory";
+import { StaleCommentsDialog } from "./StaleCommentsDialog";
 import { TagLabel } from "./ui/TagLabel";
 import { Tooltip } from "./ui/tooltip";
 import { DocumentTitle } from "./DocumentTitle";
 
 export const DocumentHeader = ({
-  diff,
   documentId,
   headerRef,
   memoryCount,
@@ -16,11 +17,11 @@ export const DocumentHeader = ({
   onOpenMemories,
   onOpenRevisions,
   onOpenTags,
+  staleComments,
   tags,
   trailingAction,
   title,
 }: {
-  diff: ReturnType<typeof useDocumentDiff>;
   documentId: number;
   headerRef?: RefObject<HTMLDivElement | null>;
   memoryCount: number;
@@ -28,14 +29,11 @@ export const DocumentHeader = ({
   onOpenMemories: () => void;
   onOpenRevisions: () => void;
   onOpenTags: () => void;
+  staleComments: StaleComment[];
   tags: DocumentTag[];
   trailingAction?: ReactNode;
   title?: string;
 }) => {
-  const diffOn = diff.state.status === "on";
-  const diffUnavailable = diff.state.status === "unavailable";
-  const noComparison = "No previous comparison is available";
-
   return (
     <Stack
       as="section"
@@ -126,29 +124,15 @@ export const DocumentHeader = ({
                   <History aria-hidden="true" />
                 </IconButton>
               </Tooltip>
-              <Tooltip
-                content={
-                  diffUnavailable
-                    ? noComparison
-                    : "Show changes since previous saved snapshot"
-                }
-              >
-                <Box as="span" display="inline-flex">
-                  <IconButton
-                    aria-label="Changes since previous snapshot"
-                    aria-description={
-                      diffUnavailable ? noComparison : undefined
-                    }
-                    aria-pressed={diffOn}
-                    disabled={diffUnavailable}
-                    onClick={diff.onToggle}
-                    size="sm"
-                    variant={diffOn ? "solid" : "outline"}
-                  >
-                    <FileDiff aria-hidden="true" />
-                  </IconButton>
-                </Box>
-              </Tooltip>
+              <DocumentSyncHistory
+                key={`sync-${documentId}`}
+                documentId={documentId}
+              />
+              <StaleCommentsDialog
+                key={`stale-${documentId}`}
+                comments={staleComments}
+                documentId={documentId}
+              />
             </Flex>
           </Flex>
           {trailingAction}
