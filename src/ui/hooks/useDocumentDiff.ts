@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { changedRevisionLines } from "../markdown/revisionDiff";
+import { changedRevisionLines } from "../models/revisionDiff";
 
 export const useDocumentDiff = (
   documentId: number,

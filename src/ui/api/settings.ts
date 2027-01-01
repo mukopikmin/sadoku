@@ -1,4 +1,12 @@
-import type { PreviewSettings, ResolvedPreviewSettings } from "../models/theme";
+import {
+  isValidExcludedDirectories,
+  isValidFontScale,
+  isValidMarkdownExtensions,
+  isValidMaxFiles,
+  previewSettingsDefaults,
+  type PreviewSettings,
+  type ResolvedPreviewSettings,
+} from "../models/theme";
 import type { Settings } from "../gen/sadoku/preview/v1/preview_pb";
 import { previewClient } from "./connect";
 
@@ -27,40 +35,26 @@ const toPreviewSettings = (response: Settings): PreviewSettings => {
   if (codeWrap !== undefined && codeWrap !== "scroll" && codeWrap !== "wrap") {
     throw new Error("Settings response contained an invalid code wrap mode.");
   }
-  if (
-    markdownExtensions.length === 0 ||
-    markdownExtensions.some((extension) => !/^\.[^.\\/]+$/.test(extension)) ||
-    new Set(markdownExtensions.map((extension) => extension.toLowerCase()))
-      .size !== markdownExtensions.length
-  ) {
+  if (!isValidMarkdownExtensions(markdownExtensions)) {
     throw new Error("Settings response contained invalid Markdown extensions.");
   }
-  if (!Number.isFinite(fontScale) || fontScale < 0.75 || fontScale > 1.5) {
+  if (!isValidFontScale(fontScale)) {
     throw new Error("Settings response contained an invalid font scale.");
   }
-  if (maxFiles < 1) {
+  if (!isValidMaxFiles(maxFiles)) {
     throw new Error(
       "Settings response contained an invalid maximum file count.",
     );
   }
-  if (
-    excludedDirectories.some(
-      (directory) =>
-        directory.length === 0 ||
-        directory === "." ||
-        directory === ".." ||
-        directory.includes("/") ||
-        directory.includes("\\"),
-    ) ||
-    new Set(excludedDirectories).size !== excludedDirectories.length
-  ) {
+  if (!isValidExcludedDirectories(excludedDirectories)) {
     throw new Error(
       "Settings response contained invalid excluded directories.",
     );
   }
   return {
     showHighlightBoundaries: response.showHighlightBoundaries,
-    showHtmlComments: response.showHtmlComments ?? true,
+    showHtmlComments:
+      response.showHtmlComments ?? previewSettingsDefaults.showHtmlComments,
     codeWrap,
     excludedDirectories,
     fontScale,
@@ -68,9 +62,10 @@ const toPreviewSettings = (response: Settings): PreviewSettings => {
     maxFiles,
     markdownExtensions,
     theme,
-    wideLayout: response.wideLayout ?? false,
-    wideTables: response.wideTables ?? false,
-    inlineComments: response.inlineComments ?? false,
+    wideLayout: response.wideLayout ?? previewSettingsDefaults.wideLayout,
+    wideTables: response.wideTables ?? previewSettingsDefaults.wideTables,
+    inlineComments:
+      response.inlineComments ?? previewSettingsDefaults.inlineComments,
   };
 };
 

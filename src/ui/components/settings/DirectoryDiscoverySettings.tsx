@@ -1,4 +1,4 @@
-import { Flex, Input, TagsInput, Text } from "@chakra-ui/react";
+import { chakra, Flex, Input, TagsInput, Text } from "@chakra-ui/react";
 import { useDirectoryDiscovery } from "../../hooks/useDirectoryDiscovery";
 
 export type DirectoryDiscoverySettingsProps = {
@@ -46,9 +46,9 @@ export const DirectoryDiscoverySettings = (
         role="group"
       >
         <Flex alignItems="center" justifyContent="space-between" gap="4">
-          <Text asChild textStyle="label">
-            <label htmlFor="directory-max-depth">Maximum depth</label>
-          </Text>
+          <chakra.label htmlFor="directory-max-depth" textStyle="label">
+            Maximum depth
+          </chakra.label>
           <Input
             id="directory-max-depth"
             min="0"
@@ -61,9 +61,9 @@ export const DirectoryDiscoverySettings = (
           />
         </Flex>
         <Flex alignItems="center" justifyContent="space-between" gap="4">
-          <Text asChild textStyle="label">
-            <label htmlFor="directory-max-files">Maximum files</label>
-          </Text>
+          <chakra.label htmlFor="directory-max-files" textStyle="label">
+            Maximum files
+          </chakra.label>
           <Input
             id="directory-max-files"
             min="1"

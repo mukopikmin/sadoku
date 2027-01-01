@@ -12,7 +12,7 @@ import {
   TableLayoutReloadRequiredError,
   type TableLayout,
 } from "../models/tableLayout";
-import { extractAgentFrontMatter } from "../pages/markdown/frontMatter";
+import { parsePreviewMarkdown } from "../models/previewMarkdown";
 import { tableLayoutsQueryKey } from "./previewQueryKeys";
 
 type TableLayoutsState =
@@ -27,8 +27,7 @@ export const useTableLayouts = (
   const positions = useMemo(
     () =>
       extractTablePositions(
-        extractAgentFrontMatter(markdown, documentPath)?.bodyMarkdown ??
-          markdown,
+        parsePreviewMarkdown(markdown, documentPath).bodyMarkdown,
       ),
     [markdown, documentPath],
   );
@@ -77,8 +76,7 @@ export const useTableLayouts = (
       // Reconcile once against fresh source; never guess a replacement table ID.
       const latest = await loadPreviewDocument(documentId);
       const latestPositions = extractTablePositions(
-        extractAgentFrontMatter(latest.markdown, documentPath)?.bodyMarkdown ??
-          latest.markdown,
+        parsePreviewMarkdown(latest.markdown, documentPath).bodyMarkdown,
       );
       const layouts = await loadTableLayouts(
         documentId,

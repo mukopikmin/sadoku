@@ -74,6 +74,7 @@ export const MarkdownPreview = ({
     previousFrontMatter,
     frontMatterChanged,
     renderedMarkdown,
+    previousRenderedMarkdown,
     previewRef,
     selectionAnchorRef,
     commentRenderingContext,
@@ -126,19 +127,21 @@ export const MarkdownPreview = ({
             selectionAnchorRef={selectionAnchorRef}
             ranges={commentRenderingContext.rangeHighlights}
           >
-            {frontMatterChanged && previousFrontMatter && (
-              <DeletedMarkdownBlock
-                previousStartLine={1}
-                previousEndLine={previousFrontMatter.endLine}
-                documentPath={documentPath}
-                markdown={previousMarkdown!
-                  .split(/\r?\n/)
-                  .slice(0, previousFrontMatter.endLine)
-                  .join("\n")}
-                showHtmlComments={showHtmlComments}
-                theme={theme}
-              />
-            )}
+            {frontMatterChanged &&
+              previousFrontMatter &&
+              previousMarkdown !== undefined && (
+                <DeletedMarkdownBlock
+                  previousStartLine={1}
+                  previousEndLine={previousFrontMatter.endLine}
+                  documentPath={documentPath}
+                  markdown={previousMarkdown
+                    .split(/\r?\n/)
+                    .slice(0, previousFrontMatter.endLine)
+                    .join("\n")}
+                  showHtmlComments={showHtmlComments}
+                  theme={theme}
+                />
+              )}
             {frontMatter && (
               <FrontMatterDiff changed={frontMatterChanged}>
                 <DataList.Root
@@ -176,9 +179,7 @@ export const MarkdownPreview = ({
             )}
             <CommentableMarkdown
               documentPath={documentPath}
-              previousMarkdown={
-                previousFrontMatter?.bodyMarkdown ?? previousMarkdown
-              }
+              previousMarkdown={previousRenderedMarkdown}
               showHtmlComments={showHtmlComments}
               theme={theme}
               urlTransform={urlTransform}

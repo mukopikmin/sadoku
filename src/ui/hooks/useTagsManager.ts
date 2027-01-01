@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isTagBackgroundColor, tagNameError } from "../models/tag";
 import { errorMessage, listState } from "../models/uiState";
 import { useDeleteTag, useTagsQuery, useUpdateTag } from "./useTags";
 
@@ -33,6 +34,19 @@ export const useTagsManager = (open: boolean) => {
   const save = async () => {
     if (!("input" in state) || pending.current || !open) return;
     const { input } = state;
+    const nameError = tagNameError(input.name);
+    if (nameError) {
+      setState({ status: "edit-error", input, message: nameError });
+      return;
+    }
+    if (!isTagBackgroundColor(input.backgroundColor)) {
+      setState({
+        status: "edit-error",
+        input,
+        message: "Tag background color must be a hexadecimal RGB color.",
+      });
+      return;
+    }
     const started = generation.current;
     pending.current = true;
     setState({ status: "saving", input });

@@ -1,4 +1,4 @@
-import { suggestionDiff } from "./suggestionDiff";
+import { compareTextLines } from "./lineDiff";
 
 /** Source line numbers are one-based, matching Markdown node positions. */
 export const changedRevisionLines = (previous: string, current: string) => {
@@ -6,9 +6,9 @@ export const changedRevisionLines = (previous: string, current: string) => {
   const currentLines = new Set<number>();
   let before = 1;
   let after = 1;
-  for (const line of suggestionDiff(previous, current).split("\n")) {
-    if (line.startsWith("-")) previousLines.add(before++);
-    else if (line.startsWith("+")) currentLines.add(after++);
+  for (const { kind } of compareTextLines(previous, current)) {
+    if (kind === "removed") previousLines.add(before++);
+    else if (kind === "added") currentLines.add(after++);
     else {
       before += 1;
       after += 1;
