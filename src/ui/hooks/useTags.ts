@@ -3,9 +3,9 @@ import {
   deleteTag,
   loadTags,
   replaceDocumentTags,
-  type TagReference,
   updateTag,
 } from "../api/tags";
+import type { TagReference } from "../models/tag";
 import {
   documentsQueryKey,
   previewDocumentQueryKey,

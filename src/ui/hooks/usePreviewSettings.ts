@@ -2,11 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { loadSettings, saveSettings } from "../api/settings";
 import { errorMessage } from "../models/uiState";
-import type {
-  CodeWrapMode,
-  PreviewSettings,
-  ResolvedPreviewSettings,
-  ThemeMode,
+import {
+  previewSettingsDefaults,
+  type CodeWrapMode,
+  type PreviewSettings,
+  type ResolvedPreviewSettings,
+  type ThemeMode,
 } from "../models/theme";
 
 export const settingsQueryKey = ["settings"] as const;
@@ -24,18 +25,8 @@ type SettingsChanges = Partial<ResolvedPreviewSettings>;
 
 export const usePreviewSettings = () => {
   const [defaults] = useState<ResolvedPreviewSettings>(() => ({
-    showHighlightBoundaries: false,
-    showHtmlComments: true,
-    codeWrap: "scroll",
-    excludedDirectories: [".git", "node_modules"],
-    fontScale: 1,
-    markdownExtensions: [".md", ".markdown"],
-    maxDepth: 2,
-    maxFiles: 20,
+    ...previewSettingsDefaults,
     theme: getPreferredThemeMode(),
-    wideLayout: false,
-    wideTables: false,
-    inlineComments: false,
   }));
   const [pendingChanges, setPendingChanges] = useState<SettingsChanges>({});
   // Consecutive events can stage changes before React renders them.
