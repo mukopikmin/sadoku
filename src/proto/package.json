@@ -11,7 +11,7 @@
   "devDependencies": {
     "@bufbuild/buf": "1.76.0",
     "@bufbuild/protoc-gen-es": "2.17.0",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0"
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0"
   }
 }
