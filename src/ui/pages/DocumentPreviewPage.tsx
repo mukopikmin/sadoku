@@ -108,8 +108,13 @@ export const DocumentPreviewPage = ({
       <DocumentHeader
         documentId={documentId}
         headerRef={documentHeaderRef}
+        memoryCount={memoryCount}
         title={document.displayTitle}
+        onOpenInstructions={onOpenInstructions}
+        onOpenMemories={onOpenMemories}
+        onOpenRevisions={() => setRevisionsOpen(true)}
         onOpenTags={onOpenTags}
+        staleComments={staleComments}
         tags={document.tags}
         trailingAction={
           // Preserve the measured title area when controls move to the header.
@@ -194,15 +199,9 @@ export const DocumentPreviewPage = ({
           </Box>
           <DocumentActionBar
             commentNavigation={commentNavigation}
-            documentId={documentId}
+            diff={diff}
             key={documentId}
             markdown={document.markdown}
-            diff={diff}
-            memoryCount={memoryCount}
-            onOpenInstructions={onOpenInstructions}
-            onOpenMemories={onOpenMemories}
-            onOpenRevisions={() => setRevisionsOpen(true)}
-            staleComments={staleComments}
           />
         </>
       ) : (

@@ -1,6 +1,6 @@
 import { create, toJson } from "@bufbuild/protobuf";
 import { afterEach, expect, it, vi } from "vitest";
-import { DocumentActionBar } from "../components/DocumentActionBar";
+import { DocumentSyncHistory } from "../components/DocumentSyncHistory";
 import { ListDocumentSyncHistoryResponseSchema } from "../gen/sadoku/preview/v1/preview_pb";
 import {
   cleanup,
@@ -26,18 +26,6 @@ const page = (events: { id: bigint; url: string }[], nextBeforeId = 0n) =>
     ),
   );
 
-const actionBar = (documentId: number) => (
-  <DocumentActionBar
-    documentId={documentId}
-    markdown=""
-    memoryCount={0}
-    onOpenInstructions={() => {}}
-    onOpenMemories={() => {}}
-    onOpenRevisions={() => {}}
-    staleComments={[]}
-  />
-);
-
 const openHistory = () => {
   fireEvent.click(screen.getByRole("button", { name: "Sync history" }));
   return screen.findByRole("dialog", { name: "Sync history" });
@@ -48,7 +36,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("loads history from the action bar and keeps the current page when loading older syncs fails", async () => {
+it("loads history on open and keeps the current page when loading older syncs fails", async () => {
   let olderRequests = 0;
   const fetchHistory = vi.fn(async (input, init) => {
     const request = new Request(input, init);
@@ -67,7 +55,7 @@ it("loads history from the action bar and keeps the current page when loading ol
     return page([{ id: 2n, url: earlierURL }]);
   });
   vi.stubGlobal("fetch", fetchHistory);
-  render(actionBar(7));
+  render(<DocumentSyncHistory documentId={7} />);
   expect(fetchHistory).not.toHaveBeenCalled();
 
   const dialog = within(await openHistory());
@@ -100,7 +88,7 @@ it("rejects unsafe destination links and refreshes a previously empty history on
     .mockImplementationOnce(() => page([]))
     .mockImplementationOnce(() => page([{ id: 2n, url: currentURL }]));
   vi.stubGlobal("fetch", fetchHistory);
-  render(actionBar(7));
+  render(<DocumentSyncHistory documentId={7} />);
 
   let dialog = within(await openHistory());
   expect(await dialog.findByRole("alert")).toHaveProperty(
