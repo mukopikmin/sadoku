@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import type { StaleComment } from "../../models/comment";
 import { DocumentDiffBlock } from "../DocumentDiffBlock";
 import { remarkQuoteLines } from "./remarkQuoteLines";
 import { remarkDocumentDiff } from "../remarkDocumentDiff";
@@ -29,6 +30,7 @@ type CommentableMarkdownProps = {
   children: string;
   showHtmlComments: boolean;
   previousMarkdown?: string;
+  staleComments: readonly StaleComment[];
   documentPath?: string;
   theme: "dark" | "default";
   urlTransform?: UrlTransform;
@@ -38,6 +40,7 @@ export const CommentableMarkdown = ({
   children,
   showHtmlComments,
   previousMarkdown,
+  staleComments,
   documentPath,
   theme,
   urlTransform,
@@ -50,6 +53,11 @@ export const CommentableMarkdown = ({
     return {
       ...markdownComponents,
       img: DocumentMarkdownImage,
+      "revision-inline-deletion": ({
+        removedText,
+      }: {
+        removedText: string;
+      }) => <del className="revision-inline-deletion">{removedText}</del>,
       "revision-addition": ({ children }: { children?: ReactNode }) => (
         <DocumentDiffBlock kind="addition">{children}</DocumentDiffBlock>
       ),
@@ -93,6 +101,7 @@ export const CommentableMarkdown = ({
                 {
                   previous: previousMarkdown,
                   current: children,
+                  staleComments,
                 },
               ],
               remarkQuoteLines,

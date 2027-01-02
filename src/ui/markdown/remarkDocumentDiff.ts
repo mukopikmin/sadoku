@@ -4,6 +4,9 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import { unified } from "unified";
 import { compareLines, type LineChange } from "../models/lineDiff";
+import type { StaleComment } from "../models/comment";
+import { groupDeletedComments } from "./commentable/deletedComments";
+import { applyInlineRevision } from "./inlineRevision";
 
 const parser = unified().use(remarkParse).use(remarkGfm);
 
@@ -14,7 +17,15 @@ const sourceOf = (node: RootContent, source: string) =>
 // Lists are compared by item, then adjacent items are joined back into lists.
 // Keep old and current positions separate so comments use the correct source.
 export const remarkDocumentDiff =
-  ({ previous, current }: { previous: string; current: string }) =>
+  ({
+    previous,
+    current,
+    staleComments = [],
+  }: {
+    previous: string;
+    current: string;
+    staleComments?: readonly StaleComment[];
+  }) =>
   (tree: Root) => {
     const before = parser.parse(previous) as Root;
     const listOrigins = new Map<RootContent, List>();
@@ -104,10 +115,44 @@ export const remarkDocumentDiff =
     }[] = [];
     let oldIndex = 0;
     let newIndex = 0;
-    for (const { kind } of diff) {
+    const blocks = diff.map(({ kind }) => {
       const node =
         kind === "removed" ? oldBlocks[oldIndex++] : newBlocks[newIndex++];
       if (kind === "unchanged") oldIndex++;
+      return { kind, node };
+    });
+    // Stale threads need a complete deletion block as their navigation target.
+    const anchors = groupDeletedComments(
+      staleComments,
+      previous,
+      blocks.flatMap(({ kind, node }) =>
+        kind === "removed" && node.position
+          ? [
+              {
+                startLine: node.position.start.line,
+                endLine: node.position.end.line,
+              },
+            ]
+          : [],
+      ),
+    );
+    for (let index = 0; index < blocks.length; index++) {
+      let { kind, node } = blocks[index];
+      const next = blocks[index + 1];
+      // Only pair isolated replacements, before regrouping adjacent list items.
+      if (
+        kind === "removed" &&
+        next?.kind === "added" &&
+        (index === 0 || blocks[index - 1].kind === "unchanged") &&
+        (!blocks[index + 2] || blocks[index + 2].kind === "unchanged") &&
+        node.position &&
+        !anchors.has(node.position.start.line) &&
+        applyInlineRevision(node, next.node)
+      ) {
+        kind = "unchanged";
+        node = next.node;
+        index++;
+      }
       const last = changes.at(-1);
       if (
         node.type === "list" &&

@@ -178,6 +178,7 @@ export const MarkdownPreview = ({
               </FrontMatterDiff>
             )}
             <CommentableMarkdown
+              staleComments={preview.staleComments}
               documentPath={documentPath}
               previousMarkdown={previousRenderedMarkdown}
               showHtmlComments={showHtmlComments}

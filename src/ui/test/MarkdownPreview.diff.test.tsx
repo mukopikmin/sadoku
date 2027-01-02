@@ -80,12 +80,15 @@ describe("rendered document diff", () => {
 
   it("shows old content before new content at the change, leaving context unchanged", () => {
     const { container, rerender } = render(
-      preview("# Title\n\nNew text\n\nEnd", "# Title\n\nOld text\n\nEnd"),
+      preview(
+        "# Title\n\nCompletely rewritten\n\nEnd",
+        "# Title\n\nOriginal paragraph\n\nEnd",
+      ),
     );
     const removed = screen.getByRole("group", { name: "Removed content" });
     const added = screen.getByRole("group", { name: "Added content" });
-    expect(removed.textContent).toContain("Old text");
-    expect(added.textContent).toContain("New text");
+    expect(removed.textContent).toContain("Original paragraph");
+    expect(added.textContent).toContain("Completely rewritten");
     expect(
       removed.compareDocumentPosition(added) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -94,13 +97,13 @@ describe("rendered document diff", () => {
     expect(removed.querySelector("[data-source-line]")).toBeNull();
     expect(
       container.querySelector('[data-source-line="3"]')?.textContent,
-    ).toContain("New text");
-    rerender(preview("# Title\n\nNew text\n\nEnd"));
-    expect(screen.queryByText("Old text")).toBeNull();
+    ).toContain("Completely rewritten");
+    rerender(preview("# Title\n\nCompletely rewritten\n\nEnd"));
+    expect(screen.queryByText("Original paragraph")).toBeNull();
     expect(screen.queryByRole("group", { name: "Added content" })).toBeNull();
   });
 
-  it("renders a small prose edit as complete paragraphs and keeps adjacent context unchanged", () => {
+  it("shows a small prose edit inline and keeps adjacent context unchanged", () => {
     const unchangedLine = "この設定は全環境に適用されます。";
     const previousParagraph = `処理は30秒で終了します。\n${unchangedLine}`;
     const currentParagraph = `処理は45秒で終了します。\n${unchangedLine}`;
@@ -110,16 +113,14 @@ describe("rendered document diff", () => {
         `# 設定\n\n${previousParagraph}\n\n次の段落。`,
       ),
     );
-    const removed = screen.getByRole("group", { name: "Removed content" });
-    const added = screen.getByRole("group", { name: "Added content" });
-    expect(within(removed).getByText(/処理は30秒/).textContent).toBe(
-      previousParagraph,
-    );
-    expect(within(added).getByText(/処理は45秒/).textContent).toBe(
-      currentParagraph,
+    const paragraph = container.querySelector('[data-source-line="3"] p');
+    expect(paragraph?.querySelector("del")?.textContent).toBe("30");
+    expect(paragraph?.querySelector("ins")?.textContent).toBe("45");
+    expect(paragraph?.textContent).toBe(
+      `処理は3045秒で終了します。\n${unchangedLine}`,
     );
     expect(screen.getAllByText("次の段落。")).toHaveLength(1);
-    expect(container.querySelector("ins, del")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Removed content" })).toBeNull();
     expect(
       container
         .querySelector('[data-source-line="3"]')
@@ -127,11 +128,65 @@ describe("rendered document diff", () => {
     ).toBe("4");
   });
 
+  it("keeps current heading links and list structure for inline edits", () => {
+    const { container } = render(
+      preview(
+        "# Report 2026\n\n- First\n- メール通知を有効にする\n- End",
+        "# Report 2025\n\n- First\n- 通知を有効にする\n- End",
+      ),
+    );
+    expect(screen.getByRole("heading").id).toBe("report-2026");
+    expect(container.querySelector("h1 del")?.textContent).toBe("2025");
+    expect(screen.getAllByRole("list")).toHaveLength(1);
+    expect(container.querySelector("li ins")?.textContent).toBe("メール");
+    fireEvent.click(screen.getByText("メール"));
+    expect(screen.getByLabelText("Add comment on line 4")).not.toBeNull();
+  });
+
+  it.each([
+    ["30日", "90日", "30", "90"],
+    ["Enable notifications", "Disable notifications", "Enable", "Disable"],
+  ])(
+    "shows complete numbers and words in %s",
+    (previous, current, removed, added) => {
+      const { container } = render(preview(current, previous));
+      expect(container.querySelector("del")?.textContent).toBe(removed);
+      expect(container.querySelector("ins")?.textContent).toBe(added);
+    },
+  );
+
+  it("removes a whole emoji inline and restores plain text when toggled off", () => {
+    const { container, rerender } = render(
+      preview("Hello world", "Hello 👩‍💻world"),
+    );
+    expect(container.querySelector("del")?.textContent).toBe("👩‍💻");
+    expect(container.querySelector("ins")).toBeNull();
+    rerender(preview("Hello world"));
+    expect(container.querySelector("del")).toBeNull();
+    expect(screen.getByText("Hello world")).not.toBeNull();
+  });
+
+  it.each([
+    ["## Same title 2", "# Same title 1"],
+    ["One paragraph split", "One paragraph\n\nsplit"],
+    ["A **bold** change", "A **bold** edit"],
+    ["甲1乙2丙3丁4戊5終わり", "甲6乙7丙8丁9戊0終わり"],
+  ])(
+    "keeps structural or scattered changes as blocks: %s",
+    (current, previous) => {
+      const { container } = render(preview(current, previous));
+      expect(container.querySelector("del,ins")).toBeNull();
+      expect(
+        screen.getByRole("group", { name: "Added content" }),
+      ).not.toBeNull();
+    },
+  );
+
   it.each([
     ["", "Removed paragraph", 0, 1],
     ["Added paragraph", "", 1, 0],
     ["Same", "Same", 0, 0],
-    ["New\n\nSame\n\nTail", "Old\n\nSame\n\nDeleted tail", 2, 2],
+    ["New\n\nSame\n\nTail", "Old\n\nSame\n\nDeleted tail", 1, 1],
   ])(
     "handles empty sources, unchanged content and separated changes",
     (current, previous, additions, deletions) => {
@@ -204,16 +259,16 @@ describe("rendered document diff", () => {
   it("limits list changes to the affected items and keeps their source lines", () => {
     const { container } = render(
       preview(
-        "- First\n- New\n- Third\n- Fourth",
-        "- First\n- Old\n- Third\n- Fourth",
+        "- First\n- New item\n- Third\n- Fourth",
+        "- First\n- Old content\n- Third\n- Fourth",
       ),
     );
     const removed = screen.getByRole("group", { name: "Removed content" });
     const added = screen.getByRole("group", { name: "Added content" });
     expect(within(removed).getAllByRole("listitem")).toHaveLength(1);
     expect(within(added).getAllByRole("listitem")).toHaveLength(1);
-    expect(removed.textContent?.trim()).toBe("Old");
-    expect(added.textContent?.trim()).toBe("New");
+    expect(removed.textContent?.trim()).toBe("Old content");
+    expect(added.textContent?.trim()).toBe("New item");
     expect(screen.getAllByText("First")).toHaveLength(1);
     expect(screen.getAllByText("Third")).toHaveLength(1);
     expect(screen.getByText("Third").closest("ul")).toBe(
@@ -222,7 +277,7 @@ describe("rendered document diff", () => {
     expect(removed.getAttribute("data-previous-source-line")).toBe("2");
     expect(removed.getAttribute("data-previous-source-end-line")).toBe("2");
     expect(container.querySelector('[data-source-line="2"]')?.textContent).toBe(
-      "New",
+      "New item",
     );
   });
 
