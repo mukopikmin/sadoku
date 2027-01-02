@@ -68,31 +68,6 @@ The target uses the lockfile-pinned TypeScript compiler without emitting files.
 It checks the listed entry files and their transitive imports, and is run
 separately from CI.
 
-## Distroless container
-
-Build the `distroless` target for a shell-free image that runs Sadoku as a
-non-root user. From the repository root, run these commands and open
-<http://localhost:8080> to review the bundled Markdown fixtures.
-
-```sh
-docker build --target distroless -t sadoku-distroless .
-docker run --rm -p 127.0.0.1:8080:8080 sadoku-distroless
-```
-
-To review your own Markdown, mount a directory readable by UID 65532 and pass
-a `start` command.
-
-```sh
-docker run --rm -p 127.0.0.1:8080:8080 \
-  --mount "type=bind,src=$PWD,dst=/documents,readonly" \
-  sadoku-distroless start /documents --host 0.0.0.0 --port 8080 --no-open
-```
-
-Comments are stored in `/tmp/sadoku-comments` inside the container. Mount a
-volume there that is writable by UID 65532 to keep comments across runs.
-The default Docker build produces the [PR preview image](pr-preview.md),
-which prepares sample comments and revision history at startup.
-
 ## Operations guides
 
 - [Preview sample data](preview.md) for local demos.

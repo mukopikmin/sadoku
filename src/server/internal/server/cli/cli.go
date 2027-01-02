@@ -106,6 +106,9 @@ func newCommandLine(start Start, flags *pflag.FlagSet) *cobra.Command {
 Set defaults in the [start] section of config.toml. Explicit flags override
 those settings for one run. Use --no-open=false to open the browser when
 no_open is enabled.`
+	root.AddCommand(&cobra.Command{
+		Use: "start-container", Hidden: true, Args: cobra.NoArgs, RunE: c.runStartContainer,
+	})
 	document := group(root, "document", "Manage review documents")
 	c.add(document, "add <file.md|url>", "Register a document", c.documentArgs(1), withDatabase(c.addDocument), "create", "title", "tags").ValidArgsFunction = completeSource
 	c.add(document, "update <document-id>", "Update document attributes", c.documentUpdateArgs, withDatabase(c.updateDocument), "title", "tags")

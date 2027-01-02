@@ -191,44 +191,6 @@ func TestCrossBuildRequiresTargetCompiler(t *testing.T) {
 		}
 	}
 }
-func TestCloudRunEntrypoint(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("POSIX entrypoint")
-	}
-	t.Chdir("../../../..")
-	for _, tc := range []struct {
-		source, port, trust string
-		valid               bool
-	}{{"", "", "", true}, {"/app/docs/my guide.md", "9090", "", true}, {"", "", "true", true}, {"", "", "yes", false}} {
-		t.Run(tc.source+tc.port+tc.trust, func(t *testing.T) {
-			dir := t.TempDir()
-			writeTestFile(t, filepath.Join(dir, "sadoku"), "#!/bin/sh\nprintf '%s\\n' \"$@\"\n", 0755)
-			cmd := exec.CommandContext(t.Context(), "sh", "scripts/cloud_run_entrypoint.sh")
-			cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "SADOKU_SOURCE=" + tc.source, "PORT=" + tc.port, "SADOKU_TRUST_FORWARDED_PREFIX=" + tc.trust}
-			out, err := cmd.CombinedOutput()
-			if (err == nil) != tc.valid {
-				t.Fatalf("%s: %v", out, err)
-			}
-			if !tc.valid {
-				return
-			}
-			source, port := tc.source, tc.port
-			if source == "" {
-				source = "/app/src/server/test/integration/fixtures"
-			}
-			if port == "" {
-				port = "8080"
-			}
-			expected := []string{"start", source, "--host", "0.0.0.0", "--port", port, "--no-open", "--no-sync"}
-			if tc.trust == "true" {
-				expected = append(expected, "--trust-forwarded-prefix")
-			}
-			if strings.TrimSpace(string(out)) != strings.Join(expected, "\n") {
-				t.Fatal(string(out))
-			}
-		})
-	}
-}
 func TestReleaseInstaller(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX installer")
