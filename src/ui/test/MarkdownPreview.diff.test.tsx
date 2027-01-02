@@ -80,12 +80,15 @@ describe("rendered document diff", () => {
 
   it("shows old content before new content at the change, leaving context unchanged", () => {
     const { container, rerender } = render(
-      preview("# Title\n\nNew text\n\nEnd", "# Title\n\nOld text\n\nEnd"),
+      preview(
+        "# Title\n\nCompletely rewritten\n\nEnd",
+        "# Title\n\nOriginal paragraph\n\nEnd",
+      ),
     );
     const removed = screen.getByRole("group", { name: "Removed content" });
     const added = screen.getByRole("group", { name: "Added content" });
-    expect(removed.textContent).toContain("Old text");
-    expect(added.textContent).toContain("New text");
+    expect(removed.textContent).toContain("Original paragraph");
+    expect(added.textContent).toContain("Completely rewritten");
     expect(
       removed.compareDocumentPosition(added) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -94,13 +97,13 @@ describe("rendered document diff", () => {
     expect(removed.querySelector("[data-source-line]")).toBeNull();
     expect(
       container.querySelector('[data-source-line="3"]')?.textContent,
-    ).toContain("New text");
-    rerender(preview("# Title\n\nNew text\n\nEnd"));
-    expect(screen.queryByText("Old text")).toBeNull();
+    ).toContain("Completely rewritten");
+    rerender(preview("# Title\n\nCompletely rewritten\n\nEnd"));
+    expect(screen.queryByText("Original paragraph")).toBeNull();
     expect(screen.queryByRole("group", { name: "Added content" })).toBeNull();
   });
 
-  it("renders a small prose edit as complete paragraphs and keeps adjacent context unchanged", () => {
+  it("shows a small prose edit inline and keeps adjacent context unchanged", () => {
     const unchangedLine = "この設定は全環境に適用されます。";
     const previousParagraph = `処理は30秒で終了します。\n${unchangedLine}`;
     const currentParagraph = `処理は45秒で終了します。\n${unchangedLine}`;
@@ -110,16 +113,14 @@ describe("rendered document diff", () => {
         `# 設定\n\n${previousParagraph}\n\n次の段落。`,
       ),
     );
-    const removed = screen.getByRole("group", { name: "Removed content" });
-    const added = screen.getByRole("group", { name: "Added content" });
-    expect(within(removed).getByText(/処理は30秒/).textContent).toBe(
-      previousParagraph,
-    );
-    expect(within(added).getByText(/処理は45秒/).textContent).toBe(
-      currentParagraph,
+    const paragraph = container.querySelector('[data-source-line="3"] p');
+    expect(paragraph?.querySelector("del")?.textContent).toBe("30");
+    expect(paragraph?.querySelector("ins")?.textContent).toBe("45");
+    expect(paragraph?.textContent).toBe(
+      `処理は3045秒で終了します。\n${unchangedLine}`,
     );
     expect(screen.getAllByText("次の段落。")).toHaveLength(1);
-    expect(container.querySelector("ins, del")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Removed content" })).toBeNull();
     expect(
       container
         .querySelector('[data-source-line="3"]')
@@ -127,11 +128,69 @@ describe("rendered document diff", () => {
     ).toBe("4");
   });
 
+  it("keeps current heading links and list structure for inline edits", () => {
+    const { container } = render(
+      preview(
+        "# Report 2026\n\n- First\n- メール通知を有効にする\n- End",
+        "# Report 2025\n\n- First\n- 通知を有効にする\n- End",
+      ),
+    );
+    expect(screen.getByRole("heading").id).toBe("report-2026");
+    expect(container.querySelector("h1 del")?.textContent).toBe("2025");
+    expect(screen.getAllByRole("list")).toHaveLength(1);
+    expect(container.querySelector("li ins")?.textContent).toBe("メール");
+    fireEvent.click(screen.getByText("メール"));
+    expect(screen.getByLabelText("Add comment on line 4")).not.toBeNull();
+  });
+
+  it.each([
+    ["30日", "90日", "30", "90"],
+    ["Enable notifications", "Disable notifications", "Enable", "Disable"],
+  ])(
+    "shows complete numbers and words in %s",
+    (previous, current, removed, added) => {
+      const { container } = render(preview(current, previous));
+      expect(container.querySelector("del")?.textContent).toBe(removed);
+      expect(container.querySelector("ins")?.textContent).toBe(added);
+    },
+  );
+
+  it("removes a whole emoji inline and restores plain text when toggled off", () => {
+    const { container, rerender } = render(
+      preview("Hello world", "Hello 👩‍💻world"),
+    );
+    expect(container.querySelector("del")?.textContent).toBe("👩‍💻");
+    expect(container.querySelector("ins")).toBeNull();
+    rerender(preview("Hello world"));
+    expect(container.querySelector("del")).toBeNull();
+    expect(screen.getByText("Hello world")).not.toBeNull();
+  });
+
+  it.each([
+    ["## Same title 2", "# Same title 1"],
+    ["One paragraph split", "One paragraph\n\nsplit"],
+    ["A **bold** change", "A *bold* edit"],
+    ["**New** [guide](/new)", "**Old** [guide](/old)"],
+    ['[New guide](/docs "New")', '[Old guide](/docs "Old")'],
+    ["[New][ref]\n\n[ref]: /new", "[Old][ref]\n\n[ref]: /old"],
+    ["> One\n> Two", "> One"],
+    ["甲1乙2丙3丁4戊5終わり", "甲6乙7丙8丁9戊0終わり"],
+  ])(
+    "keeps structural or scattered changes as blocks: %s",
+    (current, previous) => {
+      const { container } = render(preview(current, previous));
+      expect(container.querySelector("del,ins")).toBeNull();
+      expect(
+        screen.getByRole("group", { name: "Added content" }),
+      ).not.toBeNull();
+    },
+  );
+
   it.each([
     ["", "Removed paragraph", 0, 1],
     ["Added paragraph", "", 1, 0],
     ["Same", "Same", 0, 0],
-    ["New\n\nSame\n\nTail", "Old\n\nSame\n\nDeleted tail", 2, 2],
+    ["New\n\nSame\n\nTail", "Old\n\nSame\n\nDeleted tail", 1, 1],
   ])(
     "handles empty sources, unchanged content and separated changes",
     (current, previous, additions, deletions) => {
@@ -147,7 +206,12 @@ describe("rendered document diff", () => {
 
   it.each([
     ["- New\n  - Nested", "- Old\n  - Nested", "list"],
-    ["| Name |\n| --- |\n| New |", "| Name |\n| --- |\n| Old |", "table"],
+    [
+      "| Name | Extra |\n| --- | --- |\n| New | 1 |",
+      "| Name |\n| --- |\n| Old |",
+      "table",
+    ],
+    ["| Name |\n| :---: |\n| New |", "| Name |\n| --- |\n| Old |", "table"],
   ])("keeps changed Markdown structures intact", (current, previous, role) => {
     render(preview(current, previous));
     expect(
@@ -162,12 +226,63 @@ describe("rendered document diff", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("highlights the selected source line of an added quote", () => {
+  it("preserves formatting, link targets and literal inline code in a single paragraph", () => {
+    const { container } = render(
+      preview(
+        "Use **_new_** [guide 2](/guide) with `<v2>` today.",
+        "Use **_old_** [guide 1](/guide) with `<v1>` today.",
+      ),
+    );
+    expect(container.querySelector("strong em del")?.textContent).toBe("old");
+    expect(container.querySelector("strong em ins")?.textContent).toBe("new");
+    const link = container.querySelector('a[href="/guide"]');
+    expect(link?.querySelector("del")?.textContent).toBe("1");
+    expect(link?.querySelector("ins")?.textContent).toBe("2");
+    const code = container.querySelector("code");
+    expect(code?.querySelector("del")?.textContent).toBe("1");
+    expect(code?.querySelector("ins")?.textContent).toBe("2");
+    expect(code?.textContent).toBe("<v12>");
+    expect(screen.queryByRole("group", { name: "Removed content" })).toBeNull();
+  });
+
+  it("keeps reference links when the definition stays the same", () => {
+    const { container } = render(
+      preview(
+        "Read [**new** guide][doc] now.\n\n[doc]: /manual",
+        "Read [**old** guide][doc] now.\n\n[doc]: /manual",
+      ),
+    );
+    expect(
+      container.querySelector('a[href="/manual"] strong ins')?.textContent,
+    ).toBe("new");
+  });
+
+  it("keeps formatting around unchanged text and anchors on the current heading", () => {
+    const { container } = render(
+      preview("# **Report** `v2`", "# **Report** `v1`"),
+    );
+    expect(screen.getByRole("heading").id).toBe("report-v2");
+    expect(container.querySelector("strong")?.textContent).toBe("Report");
+    expect(container.querySelector("code ins")?.textContent).toBe("2");
+  });
+
+  it("shows changes outside formatted text inline", () => {
+    const { container } = render(
+      preview("A **bold** change", "A **bold** edit"),
+    );
+    expect(container.querySelector("ins")?.textContent).toBe("change");
+    expect(container.querySelector("strong")?.textContent).toBe("bold");
+  });
+
+  it("preserves the selected source line of an inline quote edit", () => {
     const { container } = render(
       preview("> Unchanged\n> Revised", "> Unchanged\n> Old"),
     );
-    const removed = screen.getByRole("group", { name: "Removed content" });
-    expect(removed.querySelector("[data-source-line]")).toBeNull();
+    expect(
+      container.querySelector('blockquote [data-source-line="2"] del')
+        ?.textContent,
+    ).toBe("Old");
+    expect(screen.queryByRole("group", { name: "Removed content" })).toBeNull();
     fireEvent.click(screen.getByText("Revised"));
     expect(screen.getByLabelText("Add comment on line 2")).not.toBeNull();
     const highlight = container.querySelector(
@@ -177,6 +292,43 @@ describe("rendered document diff", () => {
     expect(highlight?.getAttribute("data-end-line")).toBe("2");
   });
 
+  it("preserves source lines for added quotes when the number of lines changes", () => {
+    render(preview("> First\n> Revised", "> First"));
+    const removed = screen.getByRole("group", { name: "Removed content" });
+    expect(removed.querySelector("[data-source-line]")).toBeNull();
+    fireEvent.click(screen.getByText("Revised"));
+    expect(screen.getByLabelText("Add comment on line 2")).not.toBeNull();
+  });
+
+  it("preserves emphasis across quoted lines and comments on the changed line", () => {
+    const { container } = render(
+      preview("> **First\n> second 2**", "> **First\n> second 1**"),
+    );
+    expect(
+      container.querySelector('blockquote [data-source-line="2"] strong ins')
+        ?.textContent,
+    ).toBe("2");
+    fireEvent.click(screen.getByText("2"));
+    expect(screen.getByLabelText("Add comment on line 2")).not.toBeNull();
+  });
+
+  it("highlights formatted cells, empty cells and headers in one commentable table", () => {
+    const { container } = render(
+      preview(
+        "| Job | Delay 2 | Note |\n| --- | --- | --- |\n| Sync | **45 sec** | Ready |\n| Retry | 10 | |",
+        "| Job | Delay 1 | Note |\n| --- | --- | --- |\n| Sync | **30 sec** | |\n| Retry | 10 | Old |",
+      ),
+    );
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(container.querySelector("th ins")?.textContent).toBe("2");
+    expect(container.querySelector("td strong del")?.textContent).toBe("30");
+    expect(container.querySelector("td strong ins")?.textContent).toBe("45");
+    expect(screen.getByText("Ready").tagName).toBe("INS");
+    expect(screen.getByText("Old").tagName).toBe("DEL");
+    fireEvent.click(screen.getByText("45"));
+    expect(screen.getByLabelText("Add comment on line 3")).not.toBeNull();
+  });
+
   it("comments on individual rows of an added table", async () => {
     const onCreateComment = vi.fn(async () => {});
     render(
@@ -184,7 +336,7 @@ describe("rendered document diff", () => {
         actions={createCommentActions({ onCreateComment })}
         comments={[]}
         markdown={"| Name |\n| --- |\n| New |\n| Kept |"}
-        previousMarkdown={"| Name |\n| --- |\n| Old |\n| Kept |"}
+        previousMarkdown={"| Name |\n| --- |\n| Kept |"}
         showHtmlComments
         theme="default"
       />,
@@ -204,16 +356,16 @@ describe("rendered document diff", () => {
   it("limits list changes to the affected items and keeps their source lines", () => {
     const { container } = render(
       preview(
-        "- First\n- New\n- Third\n- Fourth",
-        "- First\n- Old\n- Third\n- Fourth",
+        "- First\n- New item\n- Third\n- Fourth",
+        "- First\n- Old content\n- Third\n- Fourth",
       ),
     );
     const removed = screen.getByRole("group", { name: "Removed content" });
     const added = screen.getByRole("group", { name: "Added content" });
     expect(within(removed).getAllByRole("listitem")).toHaveLength(1);
     expect(within(added).getAllByRole("listitem")).toHaveLength(1);
-    expect(removed.textContent?.trim()).toBe("Old");
-    expect(added.textContent?.trim()).toBe("New");
+    expect(removed.textContent?.trim()).toBe("Old content");
+    expect(added.textContent?.trim()).toBe("New item");
     expect(screen.getAllByText("First")).toHaveLength(1);
     expect(screen.getAllByText("Third")).toHaveLength(1);
     expect(screen.getByText("Third").closest("ul")).toBe(
@@ -222,7 +374,7 @@ describe("rendered document diff", () => {
     expect(removed.getAttribute("data-previous-source-line")).toBe("2");
     expect(removed.getAttribute("data-previous-source-end-line")).toBe("2");
     expect(container.querySelector('[data-source-line="2"]')?.textContent).toBe(
-      "New",
+      "New item",
     );
   });
 
@@ -268,7 +420,61 @@ describe("rendered document diff", () => {
     ).toBe("https://new.example");
   });
 
-  it("renders changed fenced code and Mermaid as complete old and new blocks", async () => {
+  it("highlights two code edits in one block and preserves the current source range", async () => {
+    const previous = "```js\nconst a = 30;\nconst b = 40;\n```";
+    const current = "```js\nconst a = 45;\nconst b = 60;\n```";
+    const { container, rerender } = render(preview(current, previous));
+    const code = container.querySelector("pre code");
+    expect(container.querySelectorAll("pre")).toHaveLength(1);
+    expect(
+      [...container.querySelectorAll("pre del")].map((n) => n.textContent),
+    ).toEqual(["30", "40"]);
+    expect(
+      [...container.querySelectorAll("pre ins")].map((n) => n.textContent),
+    ).toEqual(["45", "60"]);
+    await waitFor(() =>
+      expect(code?.querySelector("span[style]")).not.toBeNull(),
+    );
+    expect(
+      code?.closest("[data-source-line]")?.getAttribute("data-source-end-line"),
+    ).toBe("4");
+    rerender(preview(current));
+    expect(container.querySelector("pre")?.textContent).toContain(
+      "const a = 45;",
+    );
+    expect(container.querySelector("pre del, pre ins")).toBeNull();
+  });
+
+  it("preserves literal text for added and removed lines in unsupported languages", () => {
+    const { container } = render(
+      preview(
+        "```custom\nunchanged first line\nkeep this line\n<added>\n```",
+        "```custom\nunchanged first line\n<removed>\nkeep this line\n```",
+      ),
+    );
+    expect(container.querySelector("pre del")?.textContent).toBe("<removed>");
+    expect(container.querySelector("pre ins")?.textContent).toBe("<added>");
+    expect(container.querySelector("pre")?.textContent).toBe(
+      "unchanged first line\n<removed>\nkeep this line\n<added>",
+    );
+  });
+
+  it.each([
+    ["js", "ts"],
+    ["mermaid", "mermaid"],
+    ["diff", "diff"],
+  ])("keeps %s to %s changes in separate blocks", (previous, current) => {
+    render(
+      preview(
+        "```" + current + "\nvalue = 2\n```",
+        "```" + previous + "\nvalue = 1\n```",
+      ),
+    );
+    expect(screen.getByRole("group", { name: "Removed content" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Added content" })).toBeTruthy();
+  });
+
+  it("renders adjacent changed fenced code and Mermaid as complete old and new blocks", async () => {
     const current =
       "```js\nconst value = 2;\n```\n\n```mermaid\ngraph TD; A-->C;\n```";
     const previous =
@@ -527,7 +733,7 @@ it.each([
   (definitions, url) => {
     render(
       preview(
-        "[Added][target]\n\n" + definitions,
+        "[**Added**][target]\n\n" + definitions,
         "[Removed][target]\n\n" + definitions,
       ),
     );

@@ -95,14 +95,18 @@ export const useMarkdownPreview = ({
     () => groupCommentsByAnchorLine(activeComments, commentableRanges),
     [commentableRanges, activeComments],
   );
+  const staleComments = useMemo(
+    () => comments.filter((comment) => comment.state === "stale"),
+    [comments],
+  );
   const deletedCommentsByLine = useMemo(
     () =>
       groupDeletedComments(
-        comments.filter((comment) => comment.state === "stale"),
+        staleComments,
         previousMarkdown ?? "",
         deletedRanges,
       ),
-    [comments, previousMarkdown, deletedRanges],
+    [staleComments, previousMarkdown, deletedRanges],
   );
 
   useHeadingHashNavigation(previewRef, markdown);
@@ -172,6 +176,7 @@ export const useMarkdownPreview = ({
     selectionAnchorRef,
     commentRenderingContext,
     deletedCommentsByLine,
+    staleComments,
     raw,
     closeRaw: () => setRaw({ status: "closed" }),
   };

@@ -177,8 +177,55 @@ add_comment "$changes" '- Edit this line to confirm document-scoped hot reload w
 add_comment "$changes" 'const documentName = "second.md";' \
   'Resolved before the document changed. Check the source diff and resolved state.' --as-bot
 sadoku comment resolve 4 --source "$changes" --as-bot >/dev/null
+add_comment "$changes" 'バックアップは30日間保持されます。' \
+  '旧版の保存期間に対するコメントです。削除側に表示されます。'
 # Edit only the copied fixture, then advance snapshots through the normal CLI.
 awk '
+  # Unchanged headings separate the individual edits in the comparison.
+  /操作履歴は90日間/ { sub(/90日間/, "180日間") }
+  /メールで通知する/ { sub(/メールで/, "メールとチャットで") }
+  $0 == "2. 通知を有効にする" { sub(/有効/, "無効") }
+  /担当者👩‍💻/ { sub(/👩‍💻/, "") }
+  /利用ガイド（2025年版）/ { sub(/2025/, "2026") }
+  /^Enable notifications$/ { sub(/Enable/, "Disable") }
+  $0 == "30日" { $0 = "90日" }
+  $0 == "Draft" { $0 = "Published" }
+  /^平日は9時/ { sub(/9時/, "8時"); sub(/17時/, "18時") }
+  /^オーナーは、/ { $0 = "機密文書の閲覧には管理者の承認が必要です。" }
+  /^月曜は9時/ { gsub(/9時/, "10時") }
+  /^バックアップは30日間/ { next }
+  /重要/ { sub(/重要/, "必須"); sub(/guide/, "help"); sub(/settings/, "config") }
+  /アプリの設定/ { sub(/アプリ/, "通知") }
+  $0 == "- [ ] 設定を確認する" { $0 = "- [x] 設定を確認する" }
+  $0 == "  - 管理者のみ" { $0 = "  - 管理者と編集者" }
+  /^メール通知は毎朝/ { sub(/9時/, "10時") }
+  /^集計結果は毎晩/ { sub(/8時/, "9時") }
+  /^保存期間は / { sub(/30日間/, "90日間"); sub(/月曜日/, "金曜日") }
+  /^詳細は / { sub(/第1版/, "第2版") }
+  /^接続設定の / { sub(/timeout = 30/, "timeout = 45") }
+  /^> 平日は / { sub(/17時/, "18時") }
+  /^\| タイムアウト / { sub(/30秒/, "45秒") }
+  /^\| 再試行回数 / { sub(/`2`/, "`3`") }
+  /^\| 完了通知 / { $0 = "| 完了通知 | メール | 管理者 |" }
+  $0 == "  timeout: 30," { $0 = "  timeout: 45," }
+  $0 == "  retries: 2," { $0 = "  retries: 3," }
+  $0 == "client.debug();" { next }
+  $0 == "const result = await client.fetch();" { print; print "log(result);"; next }
+  $0 == "| 通知先 |" { $0 = "| 通知先 | 頻度 |" }
+  $0 == "| --- |" { $0 = "| --- | --- |" }
+  $0 == "| メール |" { $0 = "| メール | 毎日 |" }
+  $0 == "```js" { $0 = "```ts" }
+  /^> 申請は/ { sub(/2日前/, "3日前") }
+  $0 == "##### 申請の手順" { $0 = "###### 申請の手順" }
+  /^申請書を作成/ { sub(/。管理者/, "。\n\n管理者") }
+  $0 == "管理者が内容を確認します。" {
+    print $0 "承認後に利用を開始できます。"
+    next
+  }
+  $0 == "承認後に利用を開始できます。" { next }
+  /^対象は管理者/ { $0 = "- 管理者\n- 編集者" }
+  /^紙の申請書/ { next }
+  /^受付後に確認メール/ { $0 = $0 "\n\n申請状況はマイページで確認できます。" }
   $0 == "The request timeout is 30 seconds." {
     print "The request timeout is 45 seconds."
     next

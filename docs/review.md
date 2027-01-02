@@ -31,7 +31,15 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   saved source text when available. Use the same thread actions as in **Comments**,
   including replying and resolving.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
-  to browse history and restore a local file. Remote documents are read-only.
+  to browse history and restore a local file. **Changes** highlights small edits
+  inline in paragraphs, headings, simple list items, and quotes. This includes
+  bold and italic text, link labels, and inline code when the formatting stays
+  the same. Tables with matching rows, columns, and alignment show edits within
+  cells. Code blocks in the same language highlight added and removed lines
+  and edits within matching lines. Mermaid diagrams and diff blocks stay separate.
+  Larger rewrites, changes to link destinations or structure, and edits
+  with comments on removed content show both versions as separate blocks.
+  Remote documents are read-only.
 - Open **Sync history** in the document toolbar to see saved sync times and
   destination links.
 - Directory previews let you browse and create Markdown files. Use **Search

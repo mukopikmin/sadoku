@@ -17,3 +17,17 @@ it("includes only the first definition used by each deleted block", () => {
     { data: { hProperties: { markdown: "Plain paragraph" } } },
   ]);
 });
+
+it("keeps the current source separate from code revision marks", () => {
+  const previous = "```ts\nconst timeout = 30;\n```";
+  const current = "```ts\nconst timeout = 45;\n```";
+  const tree = unified().use(remarkParse).parse(current);
+  remarkDocumentDiff({ previous, current })(tree);
+  expect(tree.children).toMatchObject([
+    {
+      type: "code",
+      value: "const timeout = 45;",
+      data: { hChildren: [{ type: "text", value: "const timeout = 45;\n" }] },
+    },
+  ]);
+});
