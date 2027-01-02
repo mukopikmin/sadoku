@@ -47,8 +47,8 @@ FROM gcr.io/distroless/static-debian13:nonroot AS distroless
 ENV HOME=/tmp/sadoku-home \
     SADOKU_COMMENTS_DIR=/tmp/sadoku-comments
 
-COPY --from=builder /workspace/sadoku /usr/local/bin/sadoku
-COPY src/server/test/integration/fixtures/ /app/documents/
+COPY --chmod=0755 --from=builder /workspace/sadoku /usr/local/bin/sadoku
+COPY --chmod=u=rwX,go=rX src/server/test/integration/fixtures/ /app/documents/
 
 EXPOSE 8080
 

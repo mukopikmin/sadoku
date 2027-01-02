@@ -79,7 +79,8 @@ docker build --target distroless -t sadoku-distroless .
 docker run --rm -p 127.0.0.1:8080:8080 sadoku-distroless
 ```
 
-To review your own Markdown, mount a directory and pass a `start` command.
+To review your own Markdown, mount a directory readable by UID 65532 and pass
+a `start` command.
 
 ```sh
 docker run --rm -p 127.0.0.1:8080:8080 \
