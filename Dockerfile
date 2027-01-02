@@ -53,7 +53,6 @@ RUN PATH="/workspace:${PATH}" HOME=/tmp/sadoku-home SADOKU_COMMENTS_DIR=/preview
 FROM gcr.io/distroless/static-debian13:nonroot
 
 ENV HOME=/tmp/sadoku-home \
-    SADOKU_COMMENTS_DIR=/tmp/sadoku-comments \
     SADOKU_PREVIEW_ROOT=/preview
 
 WORKDIR /app

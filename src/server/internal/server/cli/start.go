@@ -3,16 +3,13 @@ package cli
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/spf13/cobra"
 )
 
-const previewRootEnv = "SADOKU_PREVIEW_ROOT"
-
 func validateStartSource(cmd *cobra.Command, args []string) error {
-	if len(args) == 0 && os.Getenv(previewRootEnv) != "" {
+	if len(args) == 0 && config.PreviewSource() != "" {
 		return nil
 	}
 	return cobra.ExactArgs(1)(cmd, args)
@@ -34,12 +31,7 @@ func (c *commandLine) runStart(cmd *cobra.Command, args []string) error {
 	}
 	var port string
 	if len(args) == 0 {
-		options.Source = os.Getenv("SADOKU_SOURCE")
-		if options.Source == "" {
-			root := os.Getenv(previewRootEnv)
-			options.Source = filepath.Join(root, "documents")
-			options.CommentsDirectory = filepath.Join(root, "comments")
-		}
+		options.Source = config.PreviewSource()
 		port = os.Getenv("PORT")
 		if port == "" {
 			port = "8080"

@@ -14,7 +14,7 @@ func TestStartContainer(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("APPDATA", "")
 	root := t.TempDir()
-	t.Setenv(previewRootEnv, root)
+	t.Setenv("SADOKU_PREVIEW_ROOT", root)
 	args := []string{"start", "--host", "0.0.0.0", "--no-open", "--no-sync"}
 	for _, tc := range []struct {
 		name, source, port, trust string
@@ -24,8 +24,8 @@ func TestStartContainer(t *testing.T) {
 		{
 			name: "bundled preview",
 			want: StartOptions{
-				Source: filepath.Join(root, "documents"), CommentsDirectory: filepath.Join(root, "comments"),
-				Host: "0.0.0.0", Port: 8080, NoSync: true,
+				Source: filepath.Join(root, "documents"),
+				Host:   "0.0.0.0", Port: 8080, NoSync: true,
 			},
 		},
 		{
@@ -42,15 +42,11 @@ func TestStartContainer(t *testing.T) {
 			t.Setenv("SADOKU_SOURCE", tc.source)
 			t.Setenv("PORT", tc.port)
 			t.Setenv("SADOKU_TRUST_FORWARDED_PREFIX", tc.trust)
-			t.Setenv("SADOKU_COMMENTS_DIR", "/custom/comments")
 			called := false
 			err := Execute(t.Context(), append(args, tc.flags...), io.Discard, func(_ context.Context, got StartOptions, _ config.Settings) error {
 				called = true
 				if got != tc.want {
 					t.Errorf("start options = %+v, want %+v", got, tc.want)
-				}
-				if dir, err := config.CommentsDirectory(); err != nil || dir != "/custom/comments" {
-					t.Errorf("configured comments directory changed: %q, %v", dir, err)
 				}
 				return nil
 			})
@@ -64,7 +60,7 @@ func TestStartContainer(t *testing.T) {
 func TestStartContainerRejectsInvalidEnvironment(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("APPDATA", "")
-	t.Setenv(previewRootEnv, t.TempDir())
+	t.Setenv("SADOKU_PREVIEW_ROOT", t.TempDir())
 	t.Setenv("SADOKU_SOURCE", "/app/README.md")
 	for _, tc := range []struct{ port, trust, wantError string }{
 		{port: "8080", trust: "yes", wantError: "SADOKU_TRUST_FORWARDED_PREFIX must be true or false"},
@@ -87,7 +83,7 @@ func TestStartContainerRejectsInvalidEnvironment(t *testing.T) {
 func TestStartRequiresSourceOutsidePreviewImage(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("APPDATA", "")
-	t.Setenv(previewRootEnv, "")
+	t.Setenv("SADOKU_PREVIEW_ROOT", "")
 	t.Setenv("PORT", "not-a-port")
 	t.Setenv("SADOKU_SOURCE", "ignored.md")
 	called := false

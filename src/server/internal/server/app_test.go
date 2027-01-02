@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -12,6 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
+	pb "github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1"
+	"github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1/previewv1connect"
 	"github.com/mukopikmin/sadoku/internal/server/cli"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
@@ -158,6 +162,57 @@ func TestPreviewCommandOutput(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPreviewServerReadsCommentsAddedByCLI(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("SADOKU_PREVIEW_ROOT", root)
+	t.Setenv("SADOKU_SOURCE", "")
+	t.Setenv("SADOKU_COMMENTS_DIR", "")
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
+	t.Setenv("APPDATA", "")
+	source := filepath.Join(root, "documents")
+	if err := os.Mkdir(source, 0700); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(source, "sample.md")
+	if err := os.WriteFile(file, []byte("# Sample\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	const body = "A comment from the CLI"
+	args := []string{"comment", "add", "--source", file, "--ensure-document", "--start-line", "1", "--body", body}
+	if err := Run(t.Context(), args, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	output := &previewOutput{ready: make(chan string, 1)}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- Start(ctx, cli.StartOptions{Source: source, Host: "127.0.0.1", NoSync: true}, output) }()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Error(err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Error("server did not stop")
+		}
+	})
+	var previewURL string
+	select {
+	case previewURL = <-output.ready:
+	case <-time.After(10 * time.Second):
+		t.Fatal("server did not start")
+	}
+	client := previewv1connect.NewPreviewServiceClient(&http.Client{Timeout: 5 * time.Second}, previewURL)
+	response, err := client.ListComments(t.Context(), connect.NewRequest(&pb.ListCommentsRequest{DocumentId: 1}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if comments := response.Msg.GetComments(); len(comments) != 1 || comments[0].GetBody() != body {
+		t.Fatalf("preview comments = %v, want the comment added by the CLI", comments)
 	}
 }
 

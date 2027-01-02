@@ -60,9 +60,12 @@ docker run --rm -p 127.0.0.1:8080:8080 sadoku-preview
 ```
 
 Set a nonempty `SADOKU_SOURCE`, such as `/app/README.md`, to use another source
-and store comments in `/tmp/sadoku-comments` by default. To use a mounted source,
-make it readable by UID 65532. Set `SADOKU_COMMENTS_DIR` to a volume writable by
-that UID to keep its comments across containers.
+and use `/tmp/sadoku-comments` as the database directory. The preview server
+and CLI commands in the same container share the database. They use
+`/preview/comments` for the bundled preview by default and honor
+`SADOKU_COMMENTS_DIR` to select a different directory. A mounted source must
+be readable by UID 65532, and a mounted database directory must be writable by
+that UID.
 
 ## GitHub configuration
 

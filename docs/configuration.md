@@ -24,14 +24,15 @@ Resolution order:
      saving settings from the UI returns an error.
 - **Database directory (`sadoku.sqlite3`)**:
   1. `SADOKU_COMMENTS_DIR`
-  2. `commentsDirectory` in `config.toml` when set to a non-empty string
-  3. `MDVIEW_COMMENTS_DIR` (legacy compatibility)
-  4. Platform default from the table above (`~/Library/Application Support/sadoku/comments`
+  2. [PR preview image default](pr-preview.md#runtime-and-sample-data) when running in that image
+  3. `commentsDirectory` in `config.toml` when set to a non-empty string
+  4. `MDVIEW_COMMENTS_DIR` (legacy compatibility)
+  5. Platform default from the table above (`~/Library/Application Support/sadoku/comments`
      on macOS when `HOME` is set, `%APPDATA%\sadoku\comments` on Windows when
      `APPDATA` is set, or `$XDG_DATA_HOME/sadoku/comments` when set)
-  5. `<working directory>/.sadoku/comments` when `HOME` is unset and none of
+  6. `<working directory>/.sadoku/comments` when `HOME` is unset and none of
      the above applies
-  6. `$HOME/.local/share/sadoku/comments`
+  7. `$HOME/.local/share/sadoku/comments`
 
 When saving preferences from the UI, Sadoku writes `config.toml` atomically with
 file mode `0600`.

@@ -3,7 +3,6 @@ package cli
 import (
 	"context"
 	"io"
-	"path/filepath"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
@@ -24,7 +23,6 @@ func init() {
 
 type StartOptions struct {
 	Source, Host                                  string
-	CommentsDirectory                             string
 	Port                                          int
 	Open, KeepAlive, NoSync, TrustForwardedPrefix bool
 	MaxDepth, MaxFiles                            *int
@@ -51,11 +49,10 @@ type databaseCommand = func(*cobra.Command, []string, commandDatabase) error
 
 func withDatabase(run databaseCommand) runCommand {
 	return func(cmd *cobra.Command, args []string) error {
-		directory, err := config.CommentsDirectory()
+		path, err := config.CommentsDatabasePath()
 		if err != nil {
 			return err
 		}
-		path := filepath.Join(directory, "sadoku.sqlite3")
 		database, err := db.OpenContext(cmd.Context(), path)
 		if err != nil {
 			return err
