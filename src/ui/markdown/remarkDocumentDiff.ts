@@ -6,9 +6,16 @@ import { unified } from "unified";
 import { compareLines, type LineChange } from "../models/lineDiff";
 import type { StaleComment } from "../models/comment";
 import { groupDeletedComments } from "./commentable/deletedComments";
+import { remarkQuoteLines } from "./commentable/remarkQuoteLines";
 import { applyInlineRevision } from "./inlineRevision";
+import { remarkAlerts } from "./remarkAlerts";
 
-const parser = unified().use(remarkParse).use(remarkGfm);
+// Split both snapshots before comparing so quote lines retain their comment ranges.
+const parser = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkAlerts)
+  .use(remarkQuoteLines);
 
 const sourceOf = (node: RootContent, source: string) =>
   source.slice(node.position?.start.offset, node.position?.end.offset);
@@ -27,7 +34,7 @@ export const remarkDocumentDiff =
     staleComments?: readonly StaleComment[];
   }) =>
   (tree: Root) => {
-    const before = parser.parse(previous) as Root;
+    const before = parser.runSync(parser.parse(previous), previous);
     const listOrigins = new Map<RootContent, List>();
     const blocksOf = (root: Root): RootContent[] =>
       root.children.flatMap<RootContent>((node) => {
@@ -147,7 +154,7 @@ export const remarkDocumentDiff =
         (!blocks[index + 2] || blocks[index + 2].kind === "unchanged") &&
         node.position &&
         !anchors.has(node.position.start.line) &&
-        applyInlineRevision(node, next.node)
+        applyInlineRevision(node, next.node, oldReferences, currentReferences)
       ) {
         kind = "unchanged";
         node = next.node;

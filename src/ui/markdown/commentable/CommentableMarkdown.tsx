@@ -96,6 +96,7 @@ export const CommentableMarkdown = ({
           ? [...sharedMarkdownRemarkPlugins, remarkQuoteLines]
           : [
               ...sharedMarkdownRemarkPlugins,
+              remarkQuoteLines,
               [
                 remarkDocumentDiff,
                 {
@@ -104,7 +105,6 @@ export const CommentableMarkdown = ({
                   staleComments,
                 },
               ],
-              remarkQuoteLines,
             ]
       }
     >

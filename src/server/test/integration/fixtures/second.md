@@ -59,6 +59,27 @@ This setting applies to every review session.
 
 This paragraph stays unchanged when the preview samples are prepared.
 
+#### 太字と斜体
+
+保存期間は **30日間** です。更新は *毎週月曜日* に行います。
+
+#### リンクの表示文字列
+
+詳細は [利用ガイド 第1版](https://example.com/guide) を参照してください。
+
+#### インラインコード
+
+接続設定の `timeout = 30` を確認してください。
+
+#### 引用
+
+> 申請は2日前までに提出してください。
+
+#### 複数行の引用
+
+> 申請の受付時間は次のとおりです。
+> 平日は **17時** まで受け付けます。
+
 ### ブロック差分
 
 #### 全面的な書き換え
@@ -74,7 +95,7 @@ This paragraph stays unchanged when the preview samples are prepared.
 バックアップは30日間保持されます。
 保存期間を過ぎると、古いバックアップから順に自動で削除されます。
 
-#### 装飾・リンク・インラインコード
+#### リンク先の変更を含む段落
 
 **重要** な設定は [利用ガイド](https://example.com/guide) の `settings` を確認してください。
 
@@ -96,10 +117,6 @@ This paragraph stays unchanged when the preview samples are prepared.
 メール通知は毎朝9時に送信します。
 
 集計結果は毎晩8時に配信します。
-
-#### 引用
-
-> 申請は前日までに提出してください。
 
 #### 見出しレベルの変更
 

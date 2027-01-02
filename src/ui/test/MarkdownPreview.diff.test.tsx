@@ -169,7 +169,11 @@ describe("rendered document diff", () => {
   it.each([
     ["## Same title 2", "# Same title 1"],
     ["One paragraph split", "One paragraph\n\nsplit"],
-    ["A **bold** change", "A **bold** edit"],
+    ["A **bold** change", "A *bold* edit"],
+    ["**New** [guide](/new)", "**Old** [guide](/old)"],
+    ['[New guide](/docs "New")', '[Old guide](/docs "Old")'],
+    ["[New][ref]\n\n[ref]: /new", "[Old][ref]\n\n[ref]: /old"],
+    ["> One\n> Two", "> One"],
     ["甲1乙2丙3丁4戊5終わり", "甲6乙7丙8丁9戊0終わり"],
   ])(
     "keeps structural or scattered changes as blocks: %s",
@@ -217,12 +221,63 @@ describe("rendered document diff", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("highlights the selected source line of an added quote", () => {
+  it("preserves formatting, link targets and literal inline code in a single paragraph", () => {
+    const { container } = render(
+      preview(
+        "Use **_new_** [guide 2](/guide) with `<v2>` today.",
+        "Use **_old_** [guide 1](/guide) with `<v1>` today.",
+      ),
+    );
+    expect(container.querySelector("strong em del")?.textContent).toBe("old");
+    expect(container.querySelector("strong em ins")?.textContent).toBe("new");
+    const link = container.querySelector('a[href="/guide"]');
+    expect(link?.querySelector("del")?.textContent).toBe("1");
+    expect(link?.querySelector("ins")?.textContent).toBe("2");
+    const code = container.querySelector("code");
+    expect(code?.querySelector("del")?.textContent).toBe("1");
+    expect(code?.querySelector("ins")?.textContent).toBe("2");
+    expect(code?.textContent).toBe("<v12>");
+    expect(screen.queryByRole("group", { name: "Removed content" })).toBeNull();
+  });
+
+  it("keeps reference links when the definition stays the same", () => {
+    const { container } = render(
+      preview(
+        "Read [**new** guide][doc] now.\n\n[doc]: /manual",
+        "Read [**old** guide][doc] now.\n\n[doc]: /manual",
+      ),
+    );
+    expect(
+      container.querySelector('a[href="/manual"] strong ins')?.textContent,
+    ).toBe("new");
+  });
+
+  it("keeps formatting around unchanged text and anchors on the current heading", () => {
+    const { container } = render(
+      preview("# **Report** `v2`", "# **Report** `v1`"),
+    );
+    expect(screen.getByRole("heading").id).toBe("report-v2");
+    expect(container.querySelector("strong")?.textContent).toBe("Report");
+    expect(container.querySelector("code ins")?.textContent).toBe("2");
+  });
+
+  it("shows changes outside formatted text inline", () => {
+    const { container } = render(
+      preview("A **bold** change", "A **bold** edit"),
+    );
+    expect(container.querySelector("ins")?.textContent).toBe("change");
+    expect(container.querySelector("strong")?.textContent).toBe("bold");
+  });
+
+  it("preserves the selected source line of an inline quote edit", () => {
     const { container } = render(
       preview("> Unchanged\n> Revised", "> Unchanged\n> Old"),
     );
-    const removed = screen.getByRole("group", { name: "Removed content" });
-    expect(removed.querySelector("[data-source-line]")).toBeNull();
+    expect(
+      container.querySelector('blockquote [data-source-line="2"] del')
+        ?.textContent,
+    ).toBe("Old");
+    expect(screen.queryByRole("group", { name: "Removed content" })).toBeNull();
     fireEvent.click(screen.getByText("Revised"));
     expect(screen.getByLabelText("Add comment on line 2")).not.toBeNull();
     const highlight = container.querySelector(
@@ -230,6 +285,26 @@ describe("rendered document diff", () => {
     );
     expect(highlight?.getAttribute("data-start-line")).toBe("2");
     expect(highlight?.getAttribute("data-end-line")).toBe("2");
+  });
+
+  it("preserves source lines for added quotes when the number of lines changes", () => {
+    render(preview("> First\n> Revised", "> First"));
+    const removed = screen.getByRole("group", { name: "Removed content" });
+    expect(removed.querySelector("[data-source-line]")).toBeNull();
+    fireEvent.click(screen.getByText("Revised"));
+    expect(screen.getByLabelText("Add comment on line 2")).not.toBeNull();
+  });
+
+  it("preserves emphasis across quoted lines and comments on the changed line", () => {
+    const { container } = render(
+      preview("> **First\n> second 2**", "> **First\n> second 1**"),
+    );
+    expect(
+      container.querySelector('blockquote [data-source-line="2"] strong ins')
+        ?.textContent,
+    ).toBe("2");
+    fireEvent.click(screen.getByText("2"));
+    expect(screen.getByLabelText("Add comment on line 2")).not.toBeNull();
   });
 
   it("comments on individual rows of an added table", async () => {
@@ -582,7 +657,7 @@ it.each([
   (definitions, url) => {
     render(
       preview(
-        "[Added][target]\n\n" + definitions,
+        "[**Added**][target]\n\n" + definitions,
         "[Removed][target]\n\n" + definitions,
       ),
     );

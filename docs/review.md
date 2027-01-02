@@ -32,9 +32,11 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   including replying and resolving.
 - Use **Changes** to compare with the previous saved snapshot, or **Revisions**
   to browse history and restore a local file. **Changes** highlights small edits
-  inline in plain paragraphs, headings, and simple list items. Larger rewrites,
-  structural changes, and edits with comments on removed content show both
-  versions as separate blocks. Remote documents are read-only.
+  inline in paragraphs, headings, simple list items, and quotes. This includes
+  bold and italic text, link labels, and inline code when the formatting stays
+  the same. Larger rewrites, changes to link destinations or structure, and edits
+  with comments on removed content show both versions as separate blocks.
+  Remote documents are read-only.
 - Open **Sync history** in the document toolbar to see saved sync times and
   destination links.
 - Directory previews let you browse and create Markdown files. Use **Search
