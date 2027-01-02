@@ -56,11 +56,6 @@ func (s *Session) UpdateDocumentTitle(ctx context.Context, id int64, titleInput 
 		return model.Document{}, err
 	}
 	doc.DisplayTitle = value
-	for i := range s.Documents {
-		if s.Documents[i].ID == id {
-			s.Documents[i] = doc
-		}
-	}
 	doc.Tags, err = s.Repositories.Tags.Tags(ctx, id)
 	return doc, err
 }
@@ -86,9 +81,6 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 		githubHead = s.GitHub.HeadSHA
 	}
 	markdown, err := s.readOutsideLock(ctx, source)
-	if current, findErr := s.Find(id); findErr == nil && s.Sources[id] == source {
-		doc.DisplayTitle = current.DisplayTitle
-	}
 	if os.IsNotExist(err) {
 		doc.Deleted = true
 		snapshot, _, e := s.Repositories.Revisions.Snapshot(ctx, id)
@@ -125,6 +117,11 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 	if current != nil && *current != markdown {
 		previous = current
 	}
+	stored, _, err := s.Repositories.Documents.FindDocument(ctx, doc.FilePath)
+	if err != nil {
+		return DocumentPreview{}, err
+	}
+	doc.DisplayTitle = stored.DisplayTitle
 	tags, err := s.Repositories.Tags.Tags(ctx, id)
 	if err != nil {
 		return DocumentPreview{}, err

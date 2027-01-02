@@ -74,7 +74,7 @@ func (q *Query) DocumentByID(ctx context.Context, id int64) (model.Document, boo
 // PreviewDocuments fills a private session snapshot without changing its order.
 // A nil target list skips comment progress entirely.
 func (q *Query) PreviewDocuments(ctx context.Context, docs []model.Document, targets []model.CommentTarget) ([]model.Document, error) {
-	if err := q.loadTags(ctx, docs); err != nil {
+	if err := q.loadPreviewAttributes(ctx, docs); err != nil {
 		return nil, err
 	}
 	if len(targets) == 0 {
@@ -123,7 +123,7 @@ func (q *Query) PreviewDocuments(ctx context.Context, docs []model.Document, tar
 }
 
 // Pass IDs as one parameter so large previews stay within SQLite's variable limit.
-func (q *Query) loadTags(ctx context.Context, docs []model.Document) error {
+func (q *Query) loadPreviewAttributes(ctx context.Context, docs []model.Document) error {
 	if len(docs) == 0 {
 		return nil
 	}
@@ -137,10 +137,12 @@ func (q *Query) loadTags(ctx context.Context, docs []model.Document) error {
 		return err
 	}
 	rows, err := q.db.QueryContext(ctx, `
-		SELECT docs.key,t.id,t.name,t.background_color,t.created_at,t.updated_at
+		SELECT docs.key,d.title,t.id,COALESCE(t.name,''),COALESCE(t.background_color,''),
+			COALESCE(t.created_at,''),COALESCE(t.updated_at,'')
 		FROM json_each(?) docs
-		JOIN document_tag_link l ON l.document_id=docs.value
-		JOIN document_tag t ON t.id=l.tag_id
+		LEFT JOIN comment_document d ON d.id=docs.value
+		LEFT JOIN document_tag_link l ON l.document_id=d.id
+		LEFT JOIN document_tag t ON t.id=l.tag_id
 		ORDER BY docs.key,t.name`, string(encoded))
 	if err != nil {
 		return err
@@ -149,10 +151,16 @@ func (q *Query) loadTags(ctx context.Context, docs []model.Document) error {
 	for rows.Next() {
 		var index int
 		var tag model.Tag
-		if err := rows.Scan(&index, &tag.ID, &tag.Name, &tag.BackgroundColor, &tag.CreatedAt, &tag.UpdatedAt); err != nil {
+		var title *string
+		var tagID sql.NullInt64
+		if err := rows.Scan(&index, &title, &tagID, &tag.Name, &tag.BackgroundColor, &tag.CreatedAt, &tag.UpdatedAt); err != nil {
 			return err
 		}
-		docs[index].Tags = append(docs[index].Tags, tag)
+		docs[index].DisplayTitle = title
+		if tagID.Valid {
+			tag.ID = tagID.Int64
+			docs[index].Tags = append(docs[index].Tags, tag)
+		}
 	}
 	return rows.Err()
 }

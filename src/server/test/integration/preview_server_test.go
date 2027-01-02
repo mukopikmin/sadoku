@@ -240,6 +240,44 @@ func TestRemoteSourceKeepsFetchTokenOutOfPersistentIdentity(t *testing.T) {
 	}
 }
 
+func TestPreviewReloadReadsTitleChangesFromCLI(t *testing.T) {
+	const markdown = "# Heading\n\nBody\n"
+	file := markdownFile(t, "review.md", markdown)
+	previewURL, _ := startServer(t, file, 0, true)
+	client := previewv1connect.NewPreviewServiceClient(&http.Client{Timeout: 5 * time.Second}, previewURL, connect.WithProtoJSON())
+	ctx := t.Context()
+	listRequest := connect.NewRequest(&pb.ListDocumentsRequest{})
+	documents, err := client.ListDocuments(ctx, listRequest)
+	if err != nil || len(documents.Msg.Documents) != 1 {
+		t.Fatalf("documents: %v %v", documents, err)
+	}
+	id := documents.Msg.Documents[0].Id
+	if _, err := client.UpdateDocumentTitle(ctx, connect.NewRequest(&pb.UpdateDocumentTitleRequest{DocumentId: id, Title: "Original display title"})); err != nil {
+		t.Fatal(err)
+	}
+	for _, title := range []string{"Title saved from CLI", ""} {
+		if err := server.Run(ctx, []string{"document", "update", fmt.Sprint(id), "--title", title}, io.Discard); err != nil {
+			t.Fatal(err)
+		}
+		document, err := client.GetDocument(ctx, connect.NewRequest(&pb.GetDocumentRequest{DocumentId: id}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if document.Msg.GetDisplayTitle() != title || (title == "" && document.Msg.DisplayTitle != nil) ||
+			document.Msg.Markdown != markdown || document.Msg.Title != "review.md" {
+			t.Errorf("after saving title %q, got document %v", title, document.Msg)
+		}
+		documents, err := client.ListDocuments(ctx, listRequest)
+		if err != nil || len(documents.Msg.Documents) != 1 {
+			t.Fatalf("documents: %v %v", documents, err)
+		}
+		summary := documents.Msg.Documents[0]
+		if summary.GetDisplayTitle() != title || (title == "" && summary.DisplayTitle != nil) {
+			t.Errorf("after saving title %q, got summary %v", title, summary)
+		}
+	}
+}
+
 func TestDeletedDocumentRestoresItsSavedRevision(t *testing.T) {
 	file := markdownFile(t, "restore.md", "# Original\nBody\n")
 	previewURL, _ := startServer(t, filepath.Dir(file), 0, true)
