@@ -86,11 +86,12 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 		githubHead = s.GitHub.HeadSHA
 	}
 	markdown, err := s.readOutsideLock(ctx, source)
-	if current, findErr := s.Find(id); findErr == nil && s.Sources[id] == source {
+	sameSource := s.Sources[id] == source
+	if current, findErr := s.Find(id); findErr == nil && sameSource {
 		doc.DisplayTitle = current.DisplayTitle
 	}
-	if os.IsNotExist(err) {
-		doc.Deleted = true
+	doc.Deleted = os.IsNotExist(err)
+	if doc.Deleted {
 		snapshot, _, e := s.Repositories.Revisions.Snapshot(ctx, id)
 		if e != nil {
 			return DocumentPreview{}, e
@@ -104,7 +105,15 @@ func (s *Session) getDocument(ctx context.Context, id int64, includeRevisionID b
 	if err != nil {
 		return DocumentPreview{}, err
 	}
-	if !doc.Deleted {
+	if sameSource {
+		for i := range s.Documents {
+			if s.Documents[i].ID == id {
+				s.Documents[i].Deleted = doc.Deleted
+				break
+			}
+		}
+	}
+	if sameSource && !doc.Deleted {
 		// A request may reach the document before the background queue does.
 		// Preserve the first successfully displayed content, as the old loader did.
 		if err = s.Repositories.Revisions.InitializeSnapshot(ctx, id, markdown); err != nil {

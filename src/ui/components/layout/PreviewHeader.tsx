@@ -144,7 +144,7 @@ export const PreviewHeader = ({
             role="status"
             tabIndex={0}
           >
-            <Icon asChild size="5">
+            <Icon asChild boxSize="5">
               <WifiOff aria-hidden="true" />
             </Icon>
             <Text srOnly>Connection lost</Text>

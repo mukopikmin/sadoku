@@ -1,3 +1,4 @@
+import { connectRawMessage, previewClient } from "./connect";
 import type { PreviewSession, PullRequestMetadata } from "../models/session";
 import type { GetSessionResponse } from "../gen/sadoku/preview/v1/preview_pb";
 
@@ -39,3 +40,11 @@ export const toPreviewSession = (
     pullRequest: parsePullRequest(session.pullRequest),
   }),
 });
+
+export const refreshPullRequest = async () => {
+  await previewClient.getSession({ refresh: true }).catch((error) => {
+    throw new Error(
+      connectRawMessage(error) || "Could not refresh the GitHub pull request.",
+    );
+  });
+};

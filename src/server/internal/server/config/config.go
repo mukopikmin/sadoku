@@ -104,21 +104,13 @@ func Save(s Settings) error {
 	if err := Validate(s, true); err != nil {
 		return err
 	}
-	if Path() == "" {
+	path := Path()
+	if path == "" {
 		return fmt.Errorf("Cannot locate the Sadoku config file.")
 	}
-	_, extra, err := Read()
+	_, extra, err := readConfig(path, true)
 	if err != nil {
 		return err
-	}
-	// Read tolerates malformed TOML. Preserve the original file on write until
-	// the user has repaired it.
-	if existing, readErr := os.ReadFile(Path()); readErr == nil {
-		if err = toml.Unmarshal(existing, &extra); err != nil {
-			return err
-		}
-	} else if !errors.Is(readErr, os.ErrNotExist) {
-		return readErr
 	}
 	b, err := toml.Marshal(s)
 	if err != nil {
@@ -135,7 +127,7 @@ func Save(s Settings) error {
 	if err != nil {
 		return err
 	}
-	return AtomicWrite(Path(), b, 0600)
+	return AtomicWrite(path, b, 0600)
 }
 
 func AtomicWrite(path string, contents []byte, mode os.FileMode) error {

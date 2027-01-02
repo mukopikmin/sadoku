@@ -341,3 +341,37 @@ func testGet(t *testing.T, client *http.Client, url string) (*http.Response, err
 	}
 	return client.Do(request)
 }
+
+func TestDirectoryPreviewClearsDeletedStatusForRecreatedFile(t *testing.T) {
+	file := markdownFile(t, "restore.md", "old")
+	url, _ := startServer(t, filepath.Dir(file), 0, true)
+	ctx := t.Context()
+	client := previewv1connect.NewPreviewServiceClient(http.DefaultClient, url)
+	docs, err := client.ListDocuments(ctx, connect.NewRequest(&pb.ListDocumentsRequest{}))
+	if err != nil || len(docs.Msg.Documents) != 1 {
+		t.Fatalf("list: %v %v", docs, err)
+	}
+	id := docs.Msg.Documents[0].Id
+	req := connect.NewRequest(&pb.GetDocumentRequest{DocumentId: id})
+	if _, err = client.GetDocument(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	gone, err := client.GetDocument(ctx, req)
+	if err != nil || !gone.Msg.Deleted {
+		t.Fatalf("deleted document: %v %v", gone, err)
+	}
+	if err = os.WriteFile(file, []byte("recreated"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	live, err := client.GetDocument(ctx, req)
+	if err != nil || live.Msg.Deleted || live.Msg.Markdown != "recreated" {
+		t.Fatalf("live document: %v %v", live, err)
+	}
+	docs, err = client.ListDocuments(ctx, connect.NewRequest(&pb.ListDocumentsRequest{}))
+	if err != nil || docs.Msg.Documents[0].Deleted {
+		t.Fatalf("live document summary: %v %v", docs, err)
+	}
+}

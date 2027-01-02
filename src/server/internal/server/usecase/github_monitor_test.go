@@ -10,7 +10,10 @@ import (
 	"testing/synctest"
 	"time"
 
+	"connectrpc.com/connect"
+	pb "github.com/mukopikmin/sadoku/internal/gen/sadoku/preview/v1"
 	"github.com/mukopikmin/sadoku/internal/server/config"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
 )
 
 func TestGitHubMonitorKeepsUnchangedHeadsAndRecoversAfterErrors(t *testing.T) {
@@ -91,5 +94,27 @@ func TestGitHubMonitorKeepsUnchangedHeadsAndRecoversAfterErrors(t *testing.T) {
 	}
 	if headRequests != 5 {
 		t.Fatalf("expected initial head and one request per poll, got %d", headRequests)
+	}
+}
+
+func TestExplicitSessionRefreshUpdatesGitHubHead(t *testing.T) {
+	f := newGitHubFixture(t)
+	sha := strings.Repeat("b", 40)
+	original := f.responses[f.endpoint].(map[string]any)
+	original["head"] = map[string]any{"sha": sha}
+	f.responses[f.endpoint+"/files?per_page=100&page=1"] = []any{map[string]any{"filename": "added.md", "status": "added"}}
+	f.write(t)
+	service := &api.Service{Session: f.s}
+	if _, err := service.GetSession(t.Context(), connect.NewRequest(&pb.GetSessionRequest{})); err != nil {
+		t.Fatal(err)
+	}
+	if f.s.GitHub.HeadSHA == sha {
+		t.Fatal("ordinary GetSession fetched a new head")
+	}
+	if _, err := service.GetSession(t.Context(), connect.NewRequest(&pb.GetSessionRequest{Refresh: true})); err != nil {
+		t.Fatal(err)
+	}
+	if f.s.GitHub.HeadSHA != sha || len(f.s.Documents) != 1 || f.s.Documents[0].RelativePath != "added.md" {
+		t.Fatalf("refreshed session: %+v %+v", f.s.GitHub, f.s.Documents)
 	}
 }

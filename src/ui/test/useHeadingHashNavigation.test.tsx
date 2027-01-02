@@ -83,7 +83,7 @@ describe("heading hash navigation", () => {
 
     scrollIntoView.mockClear();
     globalThis.location.hash = "#later";
-    fireEvent(globalThis, new HashChangeEvent("hashchange"));
+    fireEvent(window, new HashChangeEvent("hashchange"));
     expect(scrollIntoView).not.toHaveBeenCalled();
 
     rerender(<HeadingHarness contentKey="second" headingId="later" />);

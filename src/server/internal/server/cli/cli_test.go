@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -199,5 +200,40 @@ func TestCobraCommandHelpAndFlags(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), test.diagnostic) {
 			t.Fatalf("%v: error=%v, want %q", test.args, err, test.diagnostic)
 		}
+	}
+}
+
+func TestReplyWithMissingSourceDoesNotSave(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("SADOKU_COMMENTS_DIR", filepath.Join(root, "db"))
+	file := filepath.Join(root, "review.md")
+	if err := os.WriteFile(file, []byte("target"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	run := func(args ...string) error {
+		out.Reset()
+		return Execute(t.Context(), append(args, "--source", file), &out, nil)
+	}
+	if err := run("comment", "add", "--ensure-document", "--start-line", "1", "--body", "first"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("comment", "reply", "add", "--comment", "1", "--body", "reply"); err == nil {
+		t.Fatal("reply with missing source succeeded")
+	}
+	if err := os.WriteFile(file, []byte("target"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("comment", "list"); err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Comments []struct{ Replies []json.RawMessage }
+	}
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil || len(result.Comments) != 1 || len(result.Comments[0].Replies) != 0 {
+		t.Fatalf("failed reply modified comments: %s, %v", out.String(), err)
 	}
 }

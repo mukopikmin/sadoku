@@ -1,4 +1,5 @@
 import {
+  chakra,
   Button,
   CloseButton,
   Dialog,
@@ -70,15 +71,14 @@ export const DocumentMemoriesDialog = ({
                           gap="2"
                           justifyContent="space-between"
                         >
-                          <Text
-                            as="time"
+                          <chakra.time
                             color="fg.muted"
                             dateTime={memory.updatedAt}
                             fontSize="xs"
                           >
                             Updated{" "}
                             {new Date(memory.updatedAt).toLocaleString()}
-                          </Text>
+                          </chakra.time>
                           <Button
                             colorPalette="red"
                             size="sm"
