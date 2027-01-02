@@ -206,6 +206,20 @@ export const markdownStyles = `
     right: calc(-1 * var(--chakra-spacing-2));
   }
 
+  .revision-inline-addition,
+  .revision-inline-deletion {
+    text-decoration: none;
+  }
+
+  .revision-inline-deletion,
+  .document-diff-deletion > .markdown-preview {
+    color: var(--chakra-colors-fg-muted);
+  }
+
+  .revision-inline-deletion + .revision-inline-addition {
+    margin-inline-start: var(--chakra-spacing-1);
+  }
+
   .revision-inline-addition {
     background: var(--chakra-colors-highlight-addition-bg);
   }
