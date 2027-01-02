@@ -1,5 +1,6 @@
 import remarkGfm from "remark-gfm";
 import { remarkAlerts } from "./remarkAlerts";
+import { remarkStandaloneImages } from "./remarkStandaloneImages";
 
 type MarkdownAstNode = {
   children?: MarkdownAstNode[];
@@ -89,4 +90,5 @@ export const sharedMarkdownRemarkPlugins = [
   remarkGfm,
   remarkAlerts,
   preserveUnsupportedSyntax,
+  remarkStandaloneImages,
 ];

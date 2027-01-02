@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { initializeMermaidPinchZoom } from "../markdown/mermaidPinchZoom";
+import { initializeMediaZoom } from "../markdown/mediaZoom";
 
-const controllers: ReturnType<typeof initializeMermaidPinchZoom>[] = [];
+const controllers: ReturnType<typeof initializeMediaZoom>[] = [];
 afterEach(() => {
   for (const controller of controllers.splice(0)) controller.destroy();
   vi.restoreAllMocks();
@@ -10,13 +10,14 @@ afterEach(() => {
 
 const createViewport = (diagramWidth = 400, diagramHeight = 200) => {
   const viewport = document.createElement("div");
-  viewport.innerHTML = `<svg viewBox="0 0 ${diagramWidth} ${diagramHeight}"></svg>`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${diagramWidth} ${diagramHeight}`);
   const width = vi.spyOn(viewport, "clientWidth", "get").mockReturnValue(240);
   const height = vi.spyOn(viewport, "clientHeight", "get").mockReturnValue(140);
   vi.spyOn(viewport, "getBoundingClientRect").mockImplementation(
     () => new DOMRect(10, 10, viewport.clientWidth, viewport.clientHeight),
   );
-  const controller = initializeMermaidPinchZoom(viewport);
+  const controller = initializeMediaZoom(viewport, svg);
   controllers.push(controller);
   return {
     viewport,
@@ -50,8 +51,8 @@ const gesture = (viewport: HTMLElement, type: string, scale = 1) => {
 };
 
 const diagramSize = (viewport: HTMLElement) => ({
-  width: parseFloat(viewport.style.getPropertyValue("--mermaid-pinch-width")),
-  height: parseFloat(viewport.style.getPropertyValue("--mermaid-pinch-height")),
+  width: parseFloat(viewport.style.getPropertyValue("--media-zoom-width")),
+  height: parseFloat(viewport.style.getPropertyValue("--media-zoom-height")),
 });
 
 const doubleScaleDelta = -Math.log(2) / 0.01;
@@ -245,12 +246,13 @@ describe("Mermaid zoom dialog trackpad pinch zoom", () => {
     expect(pinch(viewport, doubleScaleDelta).defaultPrevented).toBe(false);
     expect(gesture(viewport, "gesturestart").defaultPrevented).toBe(false);
     resize(160, 200);
-    expect(diagramSize(viewport)).toEqual({ width: 320, height: 160 });
+    expect(viewport.style.getPropertyValue("--media-zoom-width")).toBe("");
   });
 
-  it("preserves the browser gesture when no rendered diagram is available", () => {
+  it("preserves the browser gesture when the diagram has no dimensions", () => {
     const viewport = document.createElement("div");
-    controllers.push(initializeMermaidPinchZoom(viewport));
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    controllers.push(initializeMediaZoom(viewport, svg));
     expect(pinch(viewport, -40).defaultPrevented).toBe(false);
     expect(gesture(viewport, "gesturestart").defaultPrevented).toBe(false);
   });

@@ -318,15 +318,15 @@ export const markdownStyles = `
     background: inherit !important;
   }
 
-  .mermaid-zoom-stage {
+  .media-zoom-stage {
     display: grid;
     place-items: center;
   }
 
-  .mermaid-zoom-stage > svg {
+  .media-zoom-stage > :is(svg, img) {
     display: block;
-    width: var(--mermaid-pinch-width, 100%) !important;
-    height: var(--mermaid-pinch-height, auto) !important;
+    width: var(--media-zoom-width, 100%) !important;
+    height: var(--media-zoom-height, auto) !important;
     max-width: none !important;
     max-height: none !important;
   }

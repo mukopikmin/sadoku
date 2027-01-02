@@ -7,6 +7,13 @@ Intro paragraph with **bold**, _italic_, ~~deleted~~, `inline code`,
 Second paragraph after inline media to verify paragraph spacing between rich
 inline content and the next block.
 
+## Image Zoom
+
+The status badge in the introduction is inline. The same image has a **Zoom**
+button when it is the only content in its paragraph.
+
+![Standalone status badge](./images/status-badge.png "Standalone image")
+
 ## Headings And Paragraph Flow
 
 Text before a subheading.

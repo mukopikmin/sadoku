@@ -32,7 +32,7 @@ instructions, memories, and tags. Review text and tag names are in English.
 
 | Document | Examples to try |
 | --- | --- |
-| `comprehensive.md` | Revision history, active, stale, and resolved comment filters, instructions, memories, and sync history |
+| `comprehensive.md` | Inline and standalone images; revision history; active, stale, and resolved comment filters; instructions, memories, and sync history |
 | `second.md` | Changes across paragraphs, tables, code, and Mermaid; overlapping, moved, deleted, and resolved comments |
 | `japanese.md` | Japanese rendering and comments |
 | `guides/overview.md` | Deleted document with a saved snapshot, comments, and memory |

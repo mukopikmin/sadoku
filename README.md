@@ -61,7 +61,9 @@ export details, see [GitHub comment export](docs/github-comment-export.md).
 ### Markdown
 
 Documents support GitHub Flavored Markdown, syntax highlighting, GitHub-style
-alerts, offline Mermaid diagrams, and resizable tables. You can comment on table rows and individual lines of quotes.
+alerts, offline Mermaid diagrams, and resizable tables. Standalone images and
+Mermaid diagrams can be enlarged. You can comment on table rows and individual
+lines of quotes.
 Comments and replies support Markdown with GitHub-style line breaks. Raw HTML
 is escaped. Unsupported extensions include footnotes, definition lists, and
 math/LaTeX. Sadoku bundles [Japanese fonts](src/ui/public/fonts/noto-sans-jp/README.md).
