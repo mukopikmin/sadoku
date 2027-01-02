@@ -9,6 +9,7 @@ import {
 } from "../../markdown/commentable/commentRendering";
 import { NewCommentForm } from "../../markdown/commentable/NewCommentForm";
 import { useCommentMarginLayout } from "./useCommentMarginLayout";
+import { useTableCommentLimits } from "./useTableCommentLimits";
 
 export const CommentMargin = memo(function CommentMargin({
   previewRef,
@@ -32,6 +33,7 @@ export const CommentMargin = memo(function CommentMargin({
     deleted,
     activeRange ? actionLine : undefined,
   );
+  useTableCommentLimits(previewRef, marginRef, locations.length > 0);
   const commentsAt = (
     line: number,
     removed: boolean,

@@ -23,6 +23,7 @@ type Props = {
 
 const scrollAreaProps = {
   "aria-label": "Scrollable table",
+  className: "markdown-table-scroll",
   role: "group",
   tabIndex: 0,
   maxW: "100%",
@@ -61,23 +62,20 @@ export const StaticMarkdownTable = ({
   children,
   containerClassName,
 }: Props) => (
-  <Box
-    {...scrollAreaProps}
-    className={containerClassName}
-    py="2"
-    w="fit-content"
-  >
-    <Table.Root
-      fontSize="inherit"
-      m="0"
-      maxW="100%"
-      size="sm"
-      variant="outline"
-      w="auto"
-      {...elementProps}
-    >
-      {children}
-    </Table.Root>
+  <Box className={containerClassName} maxW="100%" py="2" w="fit-content">
+    <Box {...scrollAreaProps}>
+      <Table.Root
+        fontSize="inherit"
+        m="0"
+        maxW="100%"
+        size="sm"
+        variant="outline"
+        w="auto"
+        {...elementProps}
+      >
+        {children}
+      </Table.Root>
+    </Box>
   </Box>
 );
 
@@ -144,7 +142,12 @@ const ManagedMarkdownTable = ({
             </Table.Root>
           </Box>
           {resize.isSaving && (
-            <Text role="status" fontSize="xs" color="fg.muted">
+            <Text
+              role="status"
+              fontSize="xs"
+              color="fg.muted"
+              ms="var(--wide-table-gutter, 0px)"
+            >
               Saving column widths…
             </Text>
           )}

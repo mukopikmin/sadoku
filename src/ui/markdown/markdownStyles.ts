@@ -1,3 +1,9 @@
+const standaloneTables = [
+  ".document-paper > .markdown-preview > .markdown-table",
+  ".document-paper > .markdown-preview > .document-diff-addition > .markdown-table",
+  ".document-paper > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table",
+].join(", ");
+
 export const markdownStyles = `
   :root {
     color-scheme: light dark;
@@ -82,6 +88,10 @@ export const markdownStyles = `
 
   :root[data-wide-tables="true"]:not([data-wide-layout="true"]) #sadoku-client-root {
     --preview-table-available-width: 100vi;
+    --preview-table-extra-width: max(
+      0px,
+      (var(--preview-table-available-width) - var(--preview-max-width)) / 2
+    );
   }
 
   @supports (width: 100cqi) {
@@ -91,22 +101,30 @@ export const markdownStyles = `
     }
   }
 
-  /* The inline layout leaves the end-side margin available for tables. */
-  .review-layout[data-inline-comments] {
-    --preview-table-extra-width: max(
-      0px,
-      (var(--preview-table-available-width, 0px) - var(--preview-max-width)) / 2
+  :root[data-wide-tables="true"]:not([data-wide-layout="true"]) :is(${standaloneTables}) {
+    --wide-table-gutter: calc(
+      var(--preview-table-extra-width) + var(--document-inline-padding) + var(--document-diff-inline-padding, 0px)
     );
   }
 
-  .document-paper > .markdown-preview > .markdown-table,
-  .document-paper > .markdown-preview > .document-diff-addition > .markdown-table,
-  .document-paper > .markdown-preview > .document-diff-deletion .markdown-preview > .markdown-table {
+  :is(${standaloneTables}) {
     align-self: start;
-    background-color: var(--markdown-highlight-bg, transparent);
     inline-size: max-content;
-    min-inline-size: 100%;
-    max-inline-size: calc(100% + var(--preview-table-extra-width, 0px));
+    margin-inline-start: calc(-1 * var(--wide-table-gutter, 0px));
+    min-inline-size: calc(100% + var(--wide-table-gutter, 0px));
+    max-inline-size: min(
+      calc(100% + 2 * var(--wide-table-gutter, 0px)),
+      var(--table-comment-limit, 100vi)
+    );
+
+    /* Put the leading space inside the scrollport so it scrolls away with the columns. */
+    & > .markdown-table-scroll {
+      padding-inline-start: var(--wide-table-gutter, 0px);
+    }
+
+    & > .markdown-table-scroll > table {
+      background-color: var(--markdown-highlight-bg, transparent);
+    }
   }
 
   .comment-thread {

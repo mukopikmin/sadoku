@@ -21,10 +21,11 @@ export const DocumentDiffBlock = ({
     bg={`highlight.${kind}.bg`}
     borderRadius="md"
     gap="2"
-    px="3"
+    px="var(--document-diff-inline-padding)"
     py="2"
     position="relative"
     css={{
+      "--document-diff-inline-padding": "var(--chakra-spacing-3)",
       [`.document-diff-${kind} + &`]: {
         borderTopRadius: 0,
       },

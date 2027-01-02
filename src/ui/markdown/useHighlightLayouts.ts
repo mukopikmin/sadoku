@@ -50,12 +50,20 @@ export const measureHighlightGroups = <Range>(
     const rects = elements
       .map((element) => element.getBoundingClientRect())
       .sort((left, right) => left.top - right.top);
-    const tableRect = table?.getBoundingClientRect();
+    const scrollport = table?.querySelector(":scope > .markdown-table-scroll");
+    const tableRect = (scrollport ?? table)?.getBoundingClientRect();
+    const rowsRect = scrollport
+      ?.querySelector(":scope > table")
+      ?.getBoundingClientRect();
     const outsetLeft = tableRect
-      ? (previewRect.left - tableRect.left) / scale
+      ? (previewRect.left -
+          Math.max(tableRect.left, rowsRect?.left ?? -Infinity)) /
+        scale
       : 0;
     const outsetRight = tableRect
-      ? (tableRect.right - previewRect.right) / scale
+      ? (Math.min(tableRect.right, rowsRect?.right ?? Infinity) -
+          previewRect.right) /
+        scale
       : 0;
     // Bound each segment by its own content so gaps around excluded areas stay clear.
     const segments: { top: number; bottom: number }[] = [];
@@ -132,6 +140,14 @@ export const useHighlightLayouts = <Layout extends HighlightLayout>(
     if (!preview) return;
     const view = preview.ownerDocument.defaultView ?? globalThis;
     view.addEventListener("resize", remeasure);
+    const remeasureTable = ({ target }: Event) => {
+      if (
+        target instanceof Element &&
+        target.matches(".markdown-table-scroll")
+      ) {
+        remeasure();
+      }
+    };
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
@@ -139,6 +155,7 @@ export const useHighlightLayouts = <Layout extends HighlightLayout>(
     observer?.observe(preview);
     let contentObserver: MutationObserver | undefined;
     if (resizeTargetSelector) {
+      preview.addEventListener("scroll", remeasureTable, true);
       let targets = new Set<Element>();
       const syncTargets = () => {
         if (!observer) return;
@@ -173,6 +190,7 @@ export const useHighlightLayouts = <Layout extends HighlightLayout>(
     }
     return () => {
       view.removeEventListener("resize", remeasure);
+      preview.removeEventListener("scroll", remeasureTable, true);
       contentObserver?.disconnect();
       observer?.disconnect();
     };
