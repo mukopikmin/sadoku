@@ -3,7 +3,6 @@ package cli
 import (
 	"context"
 	"io"
-	"path/filepath"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
@@ -50,11 +49,10 @@ type databaseCommand = func(*cobra.Command, []string, commandDatabase) error
 
 func withDatabase(run databaseCommand) runCommand {
 	return func(cmd *cobra.Command, args []string) error {
-		directory, err := config.CommentsDirectory()
+		path, err := config.CommentsDatabasePath()
 		if err != nil {
 			return err
 		}
-		path := filepath.Join(directory, "sadoku.sqlite3")
 		database, err := db.OpenContext(cmd.Context(), path)
 		if err != nil {
 			return err
@@ -98,7 +96,7 @@ func newCommandLine(start Start, flags *pflag.FlagSet) *cobra.Command {
 	root.Flags().BoolP("version", "v", false, "Show version")
 	root.CompletionOptions.DisableDefaultCmd = true
 	c := &commandLine{flags: flags, start: start}
-	startCmd := c.add(root, "start <file.md|directory|url>", "Start the Markdown preview server", cobra.ExactArgs(1), c.runStart,
+	startCmd := c.add(root, "start <file.md|directory|url>", "Start the Markdown preview server", validateStartSource, c.runStart,
 		"port", "host", "max-depth", "max-files", "no-open", "keep-alive", "no-sync", "trust-forwarded-prefix")
 	startCmd.ValidArgsFunction = completeSource
 	startCmd.Long = `Start the Markdown preview server.

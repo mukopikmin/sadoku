@@ -42,23 +42,26 @@ COPY src/server/internal/ ./src/server/internal/
 COPY --from=client /workspace/src/ui/dist/ ./src/server/internal/ui/dist/
 RUN make build-server
 
-# The Linux binary is statically linked, including SQLite. Alpine supplies the
-# shell and utilities used by the preview launcher without a Debian runtime.
-FROM alpine:3.25
+# Seed at the same absolute paths used at runtime because the database stores
+# absolute document paths, including the paths of deleted sample documents.
+FROM builder AS seed
+COPY scripts/preview_seed.sh ./scripts/
+COPY src/server/test/integration/fixtures/ ./src/server/test/integration/fixtures/
+RUN PATH="/workspace:${PATH}" HOME=/tmp/sadoku-home SADOKU_COMMENTS_DIR=/preview/comments \
+    sh scripts/preview_seed.sh /preview
 
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+FROM gcr.io/distroless/static-debian13:nonroot
 
 ENV HOME=/tmp/sadoku-home \
-    SADOKU_COMMENTS_DIR=/tmp/sadoku-comments
+    SADOKU_PREVIEW_ROOT=/preview
 
 WORKDIR /app
 
-COPY --from=builder /workspace/sadoku /usr/local/bin/sadoku
-COPY --chown=65534:65534 . /app/
-
-USER 65534:65534
+COPY --chmod=0755 --from=builder /workspace/sadoku /usr/local/bin/sadoku
+COPY --chown=65532:65532 --from=seed /preview/ /preview/
+COPY --chown=65532:65532 . /app/
 
 EXPOSE 8080
 
-ENTRYPOINT ["/bin/sh", "/app/scripts/preview_entrypoint.sh"]
-CMD ["/bin/sh", "/app/scripts/cloud_run_entrypoint.sh"]
+ENTRYPOINT ["/usr/local/bin/sadoku"]
+CMD ["start", "--host", "0.0.0.0", "--no-open", "--no-sync"]

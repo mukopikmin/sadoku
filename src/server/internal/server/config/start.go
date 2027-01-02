@@ -3,6 +3,8 @@ package config
 import (
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -10,7 +12,21 @@ import (
 const (
 	DefaultStartHost = "127.0.0.1"
 	DefaultStartPort = 3334
+	previewRootEnv   = "SADOKU_PREVIEW_ROOT"
+	previewSourceEnv = "SADOKU_SOURCE"
 )
+
+// PreviewSource returns the default source when running in the preview image.
+func PreviewSource() string {
+	root := os.Getenv(previewRootEnv)
+	if root == "" {
+		return ""
+	}
+	if source := os.Getenv(previewSourceEnv); source != "" {
+		return source
+	}
+	return filepath.Join(root, "documents")
+}
 
 type StartDefaults struct {
 	Host                                            string

@@ -163,9 +163,23 @@ func AtomicWrite(path string, contents []byte, mode os.FileMode) error {
 	return os.Rename(f.Name(), path)
 }
 
+func CommentsDatabasePath() (string, error) {
+	dir, err := CommentsDirectory()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "sadoku.sqlite3"), nil
+}
+
 func CommentsDirectory() (string, error) {
 	if p := os.Getenv("SADOKU_COMMENTS_DIR"); p != "" {
 		return p, nil
+	}
+	if root := os.Getenv(previewRootEnv); root != "" {
+		if os.Getenv(previewSourceEnv) == "" {
+			return filepath.Join(root, "comments"), nil
+		}
+		return filepath.Join(os.TempDir(), "sadoku-comments"), nil
 	}
 	_, extra, err := Read()
 	if err != nil {

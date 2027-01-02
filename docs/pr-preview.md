@@ -38,21 +38,34 @@ run and attempt, so readiness checks cannot select another deployment's revision
 ## Runtime and sample data
 
 The preview image contains the selected repository commit under `/app`, subject
-to `.dockerignore`. Runtime uses Alpine, a statically linked Sadoku binary, and
-a CA bundle; Node, Go, and compilers stay in build stages. Client assets and the
-binary build separately, with dependency downloads before source copies.
+to `.dockerignore`. The default Docker build produces the Distroless image
+deployed to Cloud Run. It runs the statically linked Sadoku binary as UID 65532
+and includes a CA bundle. Node, Go, the shell, and compilers stay in build stages.
 
-Docker runs `scripts/preview_entrypoint.sh` to prepare
-[sample data](preview.md), then executes `scripts/cloud_run_entrypoint.sh`.
+The build runs `scripts/preview_seed.sh` to bundle the
+[sample documents, comments, and revisions](preview.md). Each new container gets
+its own writable copy. The image runs `sadoku start` directly. When invoked
+without a source argument in this image, it reads `PORT` (default `8080`) and
+`SADOKU_TRUST_FORWARDED_PREFIX` from the environment.
 PR previews disable SSE with `--no-sync` to avoid idle open requests.
 Use **Reload preview** to fetch external changes; comment saving still works.
 The server stays running without `--keep-alive`.
 
-Set a nonempty `SADOKU_SOURCE`, such as `/app/README.md`, to skip sample
-preparation. The configured `SADOKU_COMMENTS_DIR` is preserved; the image defaults
-to `/tmp/sadoku-comments`. Instances have independent temporary data, and
-restarting or redeploying creates fresh samples. Running the Cloud Run
-entrypoint directly skips preparation and uses its own source/storage defaults.
+To run the same image locally, build from the repository root and open
+<http://localhost:8080>.
+
+```sh
+docker build -t sadoku-preview .
+docker run --rm -p 127.0.0.1:8080:8080 sadoku-preview
+```
+
+Set a nonempty `SADOKU_SOURCE`, such as `/app/README.md`, to use another source
+and use `/tmp/sadoku-comments` as the database directory. The preview server
+and CLI commands in the same container share the database. They use
+`/preview/comments` for the bundled preview by default and honor
+`SADOKU_COMMENTS_DIR` to select a different directory. A mounted source must
+be readable by UID 65532, and a mounted database directory must be writable by
+that UID.
 
 ## GitHub configuration
 

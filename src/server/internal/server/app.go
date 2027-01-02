@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sync"
 	"syscall"
@@ -46,11 +45,10 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 	if options.MaxFiles != nil {
 		settings.MaxFiles = *options.MaxFiles
 	}
-	directory, err := config.CommentsDirectory()
+	path, err := config.CommentsDatabasePath()
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(directory, "sadoku.sqlite3")
 	database, err := db.OpenContext(ctx, path)
 	if err != nil {
 		return err

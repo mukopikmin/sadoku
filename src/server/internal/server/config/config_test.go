@@ -81,6 +81,27 @@ no_open = true
 	}
 }
 
+func TestPreviewCommentsDatabasePath(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv(previewRootEnv, root)
+	explicitDir := filepath.Join(root, "explicit")
+	for _, tc := range []struct{ name, source, override, directory string }{
+		{name: "bundled source", directory: filepath.Join(root, "comments")},
+		{name: "custom source", source: "README.md", directory: filepath.Join(os.TempDir(), "sadoku-comments")},
+		{name: "explicit database for bundled source", override: explicitDir, directory: explicitDir},
+		{name: "explicit database for custom source", source: "README.md", override: explicitDir, directory: explicitDir},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(previewSourceEnv, tc.source)
+			t.Setenv("SADOKU_COMMENTS_DIR", tc.override)
+			path, err := CommentsDatabasePath()
+			if want := filepath.Join(tc.directory, "sadoku.sqlite3"); err != nil || path != want {
+				t.Fatalf("comments database path = %q, %v, want %q", path, err, want)
+			}
+		})
+	}
+}
+
 func TestSettingsRejectInvalidValues(t *testing.T) {
 	valid := func() Settings { s := Defaults(); s.Theme = "dark"; s.CodeWrap = "wrap"; return s }
 	for name, change := range map[string]func(*Settings){
