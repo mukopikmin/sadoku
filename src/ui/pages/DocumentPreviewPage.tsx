@@ -108,6 +108,7 @@ export const DocumentPreviewPage = ({
       <DocumentHeader
         documentId={documentId}
         headerRef={documentHeaderRef}
+        markdown={document.markdown}
         memoryCount={memoryCount}
         title={document.displayTitle}
         onOpenInstructions={onOpenInstructions}

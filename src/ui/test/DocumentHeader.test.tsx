@@ -30,6 +30,7 @@ const tocComponent = TableOfContents as typeof TableOfContents & {
   type: FunctionComponent<ComponentProps<typeof TableOfContents>>;
 };
 const documentTools = {
+  markdown: "# Introduction",
   memoryCount: 0,
   onOpenInstructions: () => {},
   onOpenMemories: () => {},
@@ -55,6 +56,7 @@ it("updates view controls without rendering the title or table of contents again
       <DocumentHeader
         {...documentTools}
         documentId={1}
+        markdown={markdown}
         title={title}
         onOpenTags={() => {}}
         tags={[]}
@@ -149,6 +151,7 @@ it("renders accessible document tools with stable names, badges, and tooltips", 
   const onOpenRevisions = vi.fn();
   render(
     <DocumentHeader
+      markdown="# Introduction"
       staleComments={[]}
       documentId={1}
       memoryCount={12}

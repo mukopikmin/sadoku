@@ -1,9 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "./testUtils";
 import { DocumentTitle } from "../components/DocumentTitle";
+import { toaster } from "../components/ui/toaster";
 
 afterEach(() => {
   cleanup();
+  toaster.remove();
   vi.unstubAllGlobals();
 });
 
@@ -38,7 +40,31 @@ it("shows the file title and saves edits without submitting Markdown", async () 
 it("offers title setup without displaying a heading when unset", () => {
   render(<DocumentTitle documentId={1} />);
   expect(screen.queryByRole("heading")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Copy title" })).toBeNull();
   expect(screen.getByRole("button", { name: "Set title" })).toBeTruthy();
+});
+
+it("copies the displayed title to the clipboard", async () => {
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  render(<DocumentTitle documentId={1} title="レビュー用ガイド" />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Copy title" }));
+
+  expect(writeText).toHaveBeenCalledExactlyOnceWith("レビュー用ガイド");
+  expect(await screen.findByText("Title copied")).toBeTruthy();
+});
+
+it("explains when clipboard access is unavailable", async () => {
+  vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+  render(<DocumentTitle documentId={1} title="Guide" />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Copy title" }));
+
+  expect(await screen.findByText("Could not copy title")).toBeTruthy();
+  expect(
+    screen.getByText("Clipboard access is unavailable on this page."),
+  ).toBeTruthy();
 });
 
 it("keeps the editor open with an error after a failed save", async () => {

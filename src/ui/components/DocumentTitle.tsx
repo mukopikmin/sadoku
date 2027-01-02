@@ -12,6 +12,7 @@ import {
 import { Pencil } from "lucide-react";
 import { memo, useRef } from "react";
 import { useDocumentTitleEditor } from "../hooks/useDocumentTitleEditor";
+import { DocumentCopyButton } from "./DocumentCopyButton";
 import { Tooltip } from "./ui/tooltip";
 
 export const DocumentTitle = memo(function DocumentTitle({
@@ -43,6 +44,7 @@ export const DocumentTitle = memo(function DocumentTitle({
               <Pencil aria-hidden="true" />
             </IconButton>
           </Tooltip>
+          <DocumentCopyButton field="title" text={title} />
         </Flex>
       ) : (
         <Button
