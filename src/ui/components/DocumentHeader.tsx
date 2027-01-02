@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject } from "react";
 import { Brain, FileText, History, Pencil, Tag } from "lucide-react";
 import type { StaleComment } from "../models/comment";
 import type { DocumentTag } from "../models/document";
+import { DocumentCopyButton } from "./DocumentCopyButton";
 import { DocumentSyncHistory } from "./DocumentSyncHistory";
 import { StaleCommentsDialog } from "./StaleCommentsDialog";
 import { TagLabel } from "./ui/TagLabel";
@@ -12,6 +13,7 @@ import { DocumentTitle } from "./DocumentTitle";
 export const DocumentHeader = ({
   documentId,
   headerRef,
+  markdown,
   memoryCount,
   onOpenInstructions,
   onOpenMemories,
@@ -24,6 +26,7 @@ export const DocumentHeader = ({
 }: {
   documentId: number;
   headerRef?: RefObject<HTMLDivElement | null>;
+  markdown: string;
   memoryCount: number;
   onOpenInstructions: () => void;
   onOpenMemories: () => void;
@@ -85,6 +88,11 @@ export const DocumentHeader = ({
               gap="2"
               wrap="wrap"
             >
+              <DocumentCopyButton
+                field="body"
+                text={markdown}
+                variant="outline"
+              />
               <Tooltip content="Instructions">
                 <IconButton
                   aria-label="Instructions"

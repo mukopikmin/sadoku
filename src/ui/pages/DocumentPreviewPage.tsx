@@ -1,5 +1,5 @@
 import { DocumentHeader } from "../components/DocumentHeader";
-import { Alert, Box, Container, Flex, Text } from "@chakra-ui/react";
+import { Alert, Box, Container, Text } from "@chakra-ui/react";
 import { type RefObject, useMemo, useState } from "react";
 import { useDocumentDiff } from "../hooks/useDocumentDiff";
 import {
@@ -9,7 +9,6 @@ import {
 import { MarkdownPreviewPage } from "./markdown/MarkdownPreviewPage";
 import { DocumentNavigation } from "../components/DocumentNavigation";
 import { DocumentActionBar } from "../components/DocumentActionBar";
-import { DocumentCopyButton } from "../components/DocumentCopyButton";
 import { DocumentRevisionsDialog } from "../components/DocumentRevisionsDialog";
 import { DocumentBreadcrumb } from "../components/DocumentBreadcrumb";
 import type { StaleComment } from "../models/comment";
@@ -109,6 +108,7 @@ export const DocumentPreviewPage = ({
       <DocumentHeader
         documentId={documentId}
         headerRef={documentHeaderRef}
+        markdown={document.markdown}
         memoryCount={memoryCount}
         title={document.displayTitle}
         onOpenInstructions={onOpenInstructions}
@@ -162,21 +162,18 @@ export const DocumentPreviewPage = ({
       )}
       {view === "preview" ? (
         <>
-          <Flex align="center" justify="flex-end" gap="3" mb="2">
-            {changes && (
-              <Text
-                role="status"
-                aria-label={`Changes since previous snapshot: ${changes.current.size} added lines, ${changes.previous.size} removed lines`}
-                flex="1"
-                fontSize="sm"
-                color="fg.muted"
-              >
-                Changes since previous snapshot: +{changes.current.size} / −
-                {changes.previous.size} lines
-              </Text>
-            )}
-            <DocumentCopyButton field="body" text={document.markdown} />
-          </Flex>
+          {changes && (
+            <Text
+              role="status"
+              aria-label={`Changes since previous snapshot: ${changes.current.size} added lines, ${changes.previous.size} removed lines`}
+              fontSize="sm"
+              color="fg.muted"
+              mb="4"
+            >
+              Changes since previous snapshot: +{changes.current.size} / −
+              {changes.previous.size} lines
+            </Text>
+          )}
           <Box className="document-preview-content" ref={previewRef}>
             <LocalDocumentImageContext.Provider value={localDocumentId}>
               <SuggestionApplyContext.Provider value={suggestionDocumentId}>

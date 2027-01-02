@@ -26,8 +26,8 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   any width.
 - **Documents** and **Comments** show how many threads are resolved and how many
   remain for each document. The **Comments** tab shows the remaining count.
-- Use **Copy title** beside the document title. **Copy body** above the document
-  body in **Preview** copies the full Markdown source.
+- Use **Copy title** beside the document title. **Copy body** in the document
+  toolbar below the title copies the full Markdown source.
 - Open **Stale comments** in the preview toolbar to read threads whose target
   lines could no longer be located, along with their original line numbers and
   saved source text when available. Use the same thread actions as in **Comments**,

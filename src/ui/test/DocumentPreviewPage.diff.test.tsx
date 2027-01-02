@@ -121,27 +121,25 @@ describe("copying the document body", () => {
     toaster.remove();
   });
 
-  it("copies the current Markdown from above the preview and allows retrying", async () => {
+  it("copies the current Markdown from the document tools and allows retrying", async () => {
     const writeText = vi.fn(async () => {});
     writeText.mockRejectedValueOnce(new Error("Clipboard unavailable"));
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     const { rerender } = render(page(undefined, "preview", ""));
 
-    const emptyCopyBody = screen.getByRole("button", { name: "Copy body" });
+    const getCopyBody = () =>
+      within(screen.getByRole("group", { name: "Document tools" })).getByRole(
+        "button",
+        { name: "Copy body" },
+      );
+    const emptyCopyBody = getCopyBody();
     expect(emptyCopyBody).toHaveProperty("disabled", true);
     fireEvent.click(emptyCopyBody);
     expect(writeText).not.toHaveBeenCalled();
 
     const markdown = "# Introduction\r\n\r\n**Body**\r\n<!-- hidden -->\r\n";
     rerender(page(undefined, "preview", markdown));
-    const copyBody = within(screen.getByRole("main")).getByRole("button", {
-      name: "Copy body",
-    });
-    expect(
-      copyBody.compareDocumentPosition(
-        screen.getByRole("heading", { name: "Introduction" }),
-      ) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const copyBody = getCopyBody();
     expect(
       within(
         screen.getByRole("dialog", { name: "Document actions" }),
@@ -157,7 +155,7 @@ describe("copying the document body", () => {
     expect(writeText.mock.calls).toEqual([[markdown], [markdown]]);
 
     rerender(page(undefined, "comments", markdown));
-    expect(screen.queryByRole("button", { name: "Copy body" })).toBeNull();
+    expect(getCopyBody()).toHaveProperty("disabled", false);
   });
 });
 
