@@ -1,8 +1,12 @@
 import { useState } from "react";
 import {
+  isValidExcludedDirectories,
   isValidExcludedDirectory,
   isValidMarkdownExtension,
-} from "../components/settings/settingsValidation";
+  isValidMarkdownExtensions,
+  isValidMaxDepth,
+  isValidMaxFiles,
+} from "../models/theme";
 import type { DirectoryDiscoverySettingsProps } from "../components/settings/DirectoryDiscoverySettings";
 
 type FieldState = { status: "valid" } | { status: "invalid"; message: string };
@@ -18,12 +22,12 @@ export const useDirectoryDiscovery = (
     extensions,
     changeDepth: (input: string) => {
       const value = Number(input);
-      if (Number.isInteger(value) && value >= 0)
+      if (isValidMaxDepth(value))
         props.onDirectoryLimitsChange(value, props.maxFiles);
     },
     changeFiles: (input: string) => {
       const value = Number(input);
-      if (Number.isInteger(value) && value >= 1)
+      if (isValidMaxFiles(value))
         props.onDirectoryLimitsChange(props.maxDepth, value);
     },
     clearDirectoryError: () => setDirectories({ status: "valid" }),
@@ -35,6 +39,13 @@ export const useDirectoryDiscovery = (
     validateDirectory: (value: string) =>
       isValidExcludedDirectory(value.trim()),
     changeDirectories: (value: string[]) => {
+      if (!isValidExcludedDirectories(value)) {
+        setDirectories({
+          status: "invalid",
+          message: "Enter unique directory names without path separators.",
+        });
+        return;
+      }
       setDirectories({ status: "valid" });
       props.onExcludedDirectoriesChange(value);
     },
@@ -51,6 +62,13 @@ export const useDirectoryDiscovery = (
         setExtensions({
           status: "invalid",
           message: "Add at least one extension.",
+        });
+        return;
+      }
+      if (!isValidMarkdownExtensions(value)) {
+        setExtensions({
+          status: "invalid",
+          message: "Enter unique extensions beginning with a dot.",
         });
         return;
       }

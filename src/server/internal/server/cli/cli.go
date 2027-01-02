@@ -7,6 +7,7 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/query"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -39,7 +40,13 @@ type commandLine struct {
 	sync       syncCommand
 }
 type runCommand = func(*cobra.Command, []string) error
-type databaseCommand = func(*cobra.Command, []string, *repository.Repository) error
+
+type commandDatabase struct {
+	repo    *repository.Repository
+	queries *query.Query
+}
+
+type databaseCommand = func(*cobra.Command, []string, commandDatabase) error
 
 func withDatabase(run databaseCommand) runCommand {
 	return func(cmd *cobra.Command, args []string) error {
@@ -53,7 +60,10 @@ func withDatabase(run databaseCommand) runCommand {
 			return err
 		}
 		defer func() { _ = database.Close() }()
-		return run(cmd, args, &repository.Repository{DB: database, Path: path})
+		return run(cmd, args, commandDatabase{
+			repo:    &repository.Repository{DB: database, Path: path},
+			queries: query.New(database),
+		})
 	}
 }
 

@@ -15,9 +15,10 @@ import (
 	"github.com/mukopikmin/sadoku/internal/server/cli"
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/mukopikmin/sadoku/internal/server/db"
+	"github.com/mukopikmin/sadoku/internal/server/http/api"
 	"github.com/mukopikmin/sadoku/internal/server/model"
 	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 )
 
 type previewOutput struct {
@@ -41,13 +42,19 @@ func TestGitHubPreviewLogsCanonicalTargetAndImmutableSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &session.Session{Repository: repo, GitHub: &session.Pull{URL: target}, Documents: []model.Document{doc}, Sources: map[int64]string{doc.ID: contentURL}, ReadRemote: func(context.Context, string) (string, error) { return "# Test\n", nil }}
+	s := &usecase.Session{
+		Repositories: usecase.SessionRepositories{Documents: repo, Revisions: repo},
+		GitHub:       &usecase.Pull{URL: target},
+		Documents:    []model.Document{doc},
+		Sources:      map[int64]string{doc.ID: contentURL},
+		ReadRemote:   func(context.Context, string) (string, error) { return "# Test\n", nil },
+	}
 	output := &previewOutput{ready: make(chan string, 1)}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		done <- startSession(ctx, cli.StartOptions{Source: target + "?token=private#files", Host: "127.0.0.1", KeepAlive: true}, output, s, config.Defaults())
+		done <- startSession(ctx, cli.StartOptions{Source: target + "?token=private#files", Host: "127.0.0.1", KeepAlive: true}, output, &api.Service{Session: s}, config.Defaults())
 	}()
 	var previewURL string
 	select {

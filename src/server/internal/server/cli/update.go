@@ -111,6 +111,8 @@ func Update(ctx context.Context, channel string, out io.Writer) error {
 	switch runtime.GOOS + "/" + runtime.GOARCH {
 	case "linux/amd64":
 		target = "linux-x64"
+	case "linux/arm64":
+		target = "linux-arm64"
 	case "darwin/arm64":
 		target = "darwin-arm64"
 	case "windows/amd64":

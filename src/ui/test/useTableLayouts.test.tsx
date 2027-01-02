@@ -58,6 +58,21 @@ describe("server table layout state", () => {
     );
   });
 
+  it("keeps table positions in source coordinates after agent front matter", async () => {
+    const source = "---\r\nname: Example\r\n---\r\n\r\n" + markdown;
+    vi.mocked(loadTableLayouts).mockResolvedValue([
+      { ...layout, startLine: 5, endLine: 7 },
+    ]);
+    const { result } = renderHook(
+      () => useTableLayouts(12, source, "SKILL.md"),
+      queryHook(),
+    );
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
+    expect(loadTableLayouts).toHaveBeenCalledWith(12, source, [
+      { startLine: 5, endLine: 7, columnCount: 2 },
+    ]);
+  });
+
   it("reconciles again when revisiting a cached document revision", async () => {
     vi.mocked(loadTableLayouts).mockResolvedValue([layout]);
     const { wrapper } = queryHook();

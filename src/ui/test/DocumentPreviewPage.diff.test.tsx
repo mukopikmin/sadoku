@@ -314,9 +314,10 @@ describe("document changes option", () => {
     expect(screen.queryByText("Resolved review")).toBeNull();
     expect(next.hasAttribute("disabled")).toBe(false);
     expect(screen.getByRole("img", { name: "Comments" }).textContent).toBe("");
+    const actionBar = screen.getByRole("dialog", { name: "Document actions" });
     expect(
       within(
-        screen.getByRole("group", { name: "Comment navigation" }),
+        within(actionBar).getByRole("group", { name: "Comment navigation" }),
       ).getAllByRole("button"),
     ).toHaveLength(2);
     fireEvent.click(next);
@@ -374,9 +375,10 @@ describe("document changes option", () => {
     expect(screen.queryByText("Resolved review")).toBeNull();
   });
 
-  it("toggles the rendered diff and line counts from the document action bar", () => {
+  it("toggles the rendered diff and line counts from the action bar", () => {
     render(page("Old text"));
-    const toggle = screen.getByRole("button", {
+    const actionBar = screen.getByRole("dialog", { name: "Document actions" });
+    const toggle = within(actionBar).getByRole("button", {
       name: "Changes since previous snapshot",
     });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");

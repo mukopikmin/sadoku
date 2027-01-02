@@ -15,7 +15,7 @@ func (r *router) githubImage(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	query := req.URL.Query()
-	image, err := r.session.ReadGitHubImage(req.Context(), int64(restParameters(req).DocumentID), query.Get("ref"), query.Get("src"))
+	image, err := r.service.Session.ReadGitHubImage(req.Context(), int64(restParameters(req).DocumentID), query.Get("ref"), query.Get("src"))
 	if err != nil {
 		respondError(w, err)
 		return

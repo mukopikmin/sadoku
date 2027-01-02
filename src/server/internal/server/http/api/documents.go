@@ -73,8 +73,13 @@ func documentSummaryResponse(doc model.Document, err error) (*connect.Response[p
 	return documentResponse(summary), nil
 }
 
+func (s *Service) PreviewDocuments(ctx context.Context, includeCommentProgress bool) ([]model.Document, error) {
+	docs, targets := s.Session.DocumentSnapshot(includeCommentProgress)
+	return s.Queries.PreviewDocuments(ctx, docs, targets)
+}
+
 func (s *Service) ListDocuments(ctx context.Context, req *connect.Request[pb.ListDocumentsRequest]) (*connect.Response[pb.ListDocumentsResponse], error) {
-	docs, err := s.Session.ListDocuments(ctx, req.Msg.GetIncludeCommentProgress())
+	docs, err := s.PreviewDocuments(ctx, req.Msg.GetIncludeCommentProgress())
 	if err != nil {
 		return nil, rpcError(err)
 	}
@@ -159,6 +164,34 @@ func (s *Service) ListDocumentRevisions(ctx context.Context, req *connect.Reques
 		summaries = append(summaries, &pb.DocumentRevisionSummary{Id: id, RecordedAt: rev.RecordedAt})
 	}
 	return documentResponse(&pb.ListDocumentRevisionsResponse{Revisions: summaries}), nil
+}
+
+func (s *Service) ListDocumentSyncHistory(ctx context.Context, req *connect.Request[pb.ListDocumentSyncHistoryRequest]) (*connect.Response[pb.ListDocumentSyncHistoryResponse], error) {
+	id, beforeID := req.Msg.GetDocumentId(), req.Msg.GetBeforeId()
+	if id == 0 || id > math.MaxInt64 || beforeID > math.MaxInt64 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("Document ID or sync history cursor is out of range."))
+	}
+	events, nextBeforeID, err := s.Session.ListDocumentSyncHistory(ctx, int64(id), int64(beforeID))
+	if err != nil {
+		return nil, rpcError(err)
+	}
+	nextID, err := documentWireID(nextBeforeID)
+	if err != nil {
+		return nil, err
+	}
+	response := &pb.ListDocumentSyncHistoryResponse{
+		Events: make([]*pb.DocumentSyncEvent, 0, len(events)), NextBeforeId: nextID,
+	}
+	for _, event := range events {
+		eventID, err := documentWireID(event.ID)
+		if err != nil {
+			return nil, err
+		}
+		response.Events = append(response.Events, &pb.DocumentSyncEvent{
+			Id: eventID, Url: event.URL, SyncedAt: event.SyncedAt,
+		})
+	}
+	return documentResponse(response), nil
 }
 
 func (s *Service) GetDocumentRevision(ctx context.Context, req *connect.Request[pb.GetDocumentRevisionRequest]) (*connect.Response[pb.DocumentRevision], error) {

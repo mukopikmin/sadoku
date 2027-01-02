@@ -12,13 +12,10 @@ import (
 )
 
 func (r *Repository) Tags(ctx context.Context, documentID int64) ([]model.Tag, error) {
-	query := `SELECT t.id,t.name,t.background_color,COUNT(l.document_id),t.created_at,t.updated_at FROM document_tag t LEFT JOIN document_tag_link l ON l.tag_id=t.id GROUP BY t.id ORDER BY t.name`
-	args := []any{}
-	if documentID != 0 {
-		query = `SELECT t.id,t.name,t.background_color,0,t.created_at,t.updated_at FROM document_tag t JOIN document_tag_link l ON l.tag_id=t.id WHERE l.document_id=? ORDER BY t.name`
-		args = append(args, documentID)
-	}
-	rows, err := r.DB.QueryContext(ctx, query, args...)
+	rows, err := r.DB.QueryContext(ctx, `
+		SELECT t.id,t.name,t.background_color,t.created_at,t.updated_at
+		FROM document_tag t JOIN document_tag_link l ON l.tag_id=t.id
+		WHERE l.document_id=? ORDER BY t.name`, documentID)
 	if err != nil {
 		return nil, err
 	}
@@ -26,7 +23,7 @@ func (r *Repository) Tags(ctx context.Context, documentID int64) ([]model.Tag, e
 	list := []model.Tag{}
 	for rows.Next() {
 		var t model.Tag
-		if err = rows.Scan(&t.ID, &t.Name, &t.BackgroundColor, &t.DocumentCount, &t.CreatedAt, &t.UpdatedAt); err != nil {
+		if err = rows.Scan(&t.ID, &t.Name, &t.BackgroundColor, &t.CreatedAt, &t.UpdatedAt); err != nil {
 			return nil, err
 		}
 		list = append(list, t)
@@ -93,7 +90,7 @@ func (r *Repository) ReplaceTagReferences(ctx context.Context, id int64, referen
 			err = tx.QueryRowContext(ctx, "SELECT id FROM document_tag WHERE name=?", reference.Name).Scan(&tagID)
 			if errors.Is(err, sql.ErrNoRows) {
 				now := db.Now()
-				result, e := tx.ExecContext(ctx, "INSERT INTO document_tag(name,background_color,created_at,updated_at) VALUES(?,'#718096',?,?)", reference.Name, now, now)
+				result, e := tx.ExecContext(ctx, "INSERT INTO document_tag(name,background_color,created_at,updated_at) VALUES(?,?,?,?)", reference.Name, model.DefaultTagBackgroundColor, now, now)
 				if e != nil {
 					return nil, e
 				}

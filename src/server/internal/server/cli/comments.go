@@ -10,23 +10,10 @@ import (
 
 	"github.com/mukopikmin/sadoku/internal/server/db"
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
-func commandError(command string, err error) error {
-	if command == "instruction" || command == "memory" {
-		kind := strings.ToUpper(command[:1]) + command[1:]
-		if err.Error() == "Note not found." {
-			return fmt.Errorf("%s not found.", kind)
-		}
-		if err.Error() == "Content must not be empty." {
-			return fmt.Errorf("%s content must not be empty.", kind)
-		}
-	}
-	return err
-}
 func commentError(err error, in model.CommentInput) error {
 	if err == nil {
 		return nil
@@ -44,28 +31,31 @@ func commentError(err error, in model.CommentInput) error {
 	}
 	return err
 }
-func readCLI(ctx context.Context, s *session.Session, id int64) (string, error) {
-	markdown, err := s.Read(ctx, id)
+func readCLI(ctx context.Context, source string) (string, error) {
+	markdown, err := usecase.ReadMarkdown(ctx, source)
 	if errors.Is(err, os.ErrNotExist) {
-		return "", fmt.Errorf("No such file or directory (os error 2): readfile '%s'", s.Sources[id])
+		return "", fmt.Errorf("No such file or directory (os error 2): readfile '%s'", source)
 	}
 	return markdown, err
 }
-func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *repository.Repository) error {
+func (c *commandLine) runComments(cmd *cobra.Command, _ []string, data commandDatabase) error {
 	ctx, out := cmd.Context(), cmd.OutOrStdout()
-	s, err := c.documentSession(ctx, repository, true)
+	doc, err := c.selectDocument(ctx, data, true)
 	if err != nil {
 		return err
 	}
-	repo := s.Repository
-	id := s.Documents[0].ID
-	comments, err := repo.ReadComments(ctx, id)
+	id := doc.ID
+	source := doc.FilePath
+	if c.has("source") {
+		_, source, _ = usecase.Source(c.value("source"))
+	}
+	comments, err := data.repo.ReadComments(ctx, id)
 	if err != nil {
 		return err
 	}
 	operation := cmd.Name()
 	if operation == "list" {
-		markdown, err := readCLI(ctx, s, id)
+		markdown, err := readCLI(ctx, source)
 		if err != nil {
 			return err
 		}
@@ -83,7 +73,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 		}
 		comments = model.ResolveComments(comments, markdown)
 		if changed && len(comments.Comments) > 0 {
-			if err = repo.SaveComments(ctx, id, comments); err != nil {
+			if err = data.repo.SaveComments(ctx, id, comments); err != nil {
 				return err
 			}
 		}
@@ -133,7 +123,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 				edits = append(edits, edit)
 			}
 		}
-		if err = repo.SaveCommentEdits(ctx, id, comments.Version, nil, edits); err != nil {
+		if err = data.repo.SaveCommentEdits(ctx, id, comments.Version, nil, edits); err != nil {
 			return err
 		}
 		list := []object{}
@@ -167,7 +157,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 		switch operation {
 		case "add":
 			op = "CreateComment"
-			markdown, err = readCLI(ctx, s, id)
+			markdown, err = readCLI(ctx, source)
 			if err != nil {
 				return err
 			}
@@ -193,9 +183,9 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 		snapshot = &markdown
 	}
 	if snapshot != nil && len(comments.Comments) > 0 && (comments.SourceSnapshot == nil || *comments.SourceSnapshot != markdown) {
-		err = repo.SaveComments(ctx, id, updated)
+		err = data.repo.SaveComments(ctx, id, updated)
 	} else {
-		err = repo.SaveCommentEdits(ctx, id, comments.Version, snapshot, []model.CommentEdit{edit})
+		err = data.repo.SaveCommentEdits(ctx, id, comments.Version, snapshot, []model.CommentEdit{edit})
 	}
 	if err != nil {
 		return err
@@ -213,7 +203,7 @@ func (c *commandLine) runComments(cmd *cobra.Command, _ []string, repository *re
 		comment.CurrentSourceText = model.RangeText(*comments.SourceSnapshot, comment.StartLine, comment.EndLine)
 	}
 	if op == "CreateReply" {
-		current, err := readCLI(ctx, s, id)
+		current, err := readCLI(ctx, source)
 		if err != nil {
 			return err
 		}

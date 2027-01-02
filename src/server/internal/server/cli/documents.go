@@ -6,8 +6,7 @@ import (
 	"strings"
 
 	"github.com/mukopikmin/sadoku/internal/server/model"
-	"github.com/mukopikmin/sadoku/internal/server/repository"
-	"github.com/mukopikmin/sadoku/internal/server/session"
+	"github.com/mukopikmin/sadoku/internal/server/usecase"
 	"github.com/spf13/cobra"
 )
 
@@ -47,10 +46,10 @@ func (c *commandLine) documentAttributes() (**string, *[]int64, error) {
 	return title, tags, nil
 }
 
-func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repository.Repository) error {
+func (c *commandLine) addDocument(cmd *cobra.Command, args []string, data commandDatabase) error {
 	ctx, source, out := cmd.Context(), args[0], cmd.OutOrStdout()
 	title, tags := c.title, c.tags
-	identity, path, remote := session.Source(source)
+	identity, path, remote := usecase.Source(source)
 	var doc model.Document
 	var err error
 	if c.on("create") {
@@ -59,7 +58,7 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repos
 		}
 		// Check tag references before creating a file that cannot be rolled back.
 		if tags != nil {
-			known, err := repo.Tags(ctx, 0)
+			known, err := data.queries.ListTags(ctx)
 			if err != nil {
 				return err
 			}
@@ -73,29 +72,31 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repos
 				}
 			}
 		}
-		// Creation adds the default extension before registering the document.
-		filename := filepath.Base(path)
-		if !strings.Contains(filename, ".") {
-			filename += ".md"
+		filename, _, err := model.NormalizeNewDocument("", filepath.Base(source), c.value("title"))
+		if err != nil {
+			return err
 		}
-		if existing, found, err := repo.FindDocument(ctx, filepath.Join(filepath.Dir(path), filename)); err != nil {
+		if existing, found, err := data.repo.FindDocument(ctx, filepath.Join(filepath.Dir(path), filename)); err != nil {
 			return err
 		} else if found {
 			return fmt.Errorf("Document is already registered: %d. Use `sadoku document update %d` to change its attributes.", existing.ID, existing.ID)
 		}
-		s := &session.Session{Root: filepath.Dir(path), CanCreate: true, Repository: repo, Sources: map[int64]string{}}
-		doc, err = s.CreateDocument(ctx, "", filepath.Base(source), c.value("title"))
+		file, err := usecase.CreateDocumentFile(filepath.Dir(path), "", filename, c.value("title"))
+		if err != nil {
+			return documentError(err)
+		}
+		doc, err = usecase.RegisterCreatedDocument(ctx, data.repo, data.repo, file)
 		if err != nil {
 			return documentError(err)
 		}
 		if tags != nil {
-			doc, err = repo.UpdateDocumentAttributes(ctx, doc.ID, nil, tags)
+			doc, err = data.repo.UpdateDocumentAttributes(ctx, doc.ID, nil, tags)
 			if err != nil {
 				return err
 			}
 		}
 	} else {
-		doc, err = repo.RegisterDocument(ctx, identity, title, tags)
+		doc, err = data.repo.RegisterDocument(ctx, identity, title, tags)
 		if err != nil {
 			return err
 		}
@@ -104,17 +105,11 @@ func (c *commandLine) addDocument(cmd *cobra.Command, args []string, repo *repos
 	return printJSON(out, documentOutput(doc, tags != nil))
 }
 
-func listDocuments(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
+func listDocuments(cmd *cobra.Command, _ []string, data commandDatabase) error {
 	ctx := cmd.Context()
-	docs, err := repo.Documents(ctx)
+	docs, err := data.queries.ListDocuments(ctx)
 	if err != nil {
 		return err
-	}
-	for i := range docs {
-		docs[i].Tags, err = repo.Tags(ctx, docs[i].ID)
-		if err != nil {
-			return err
-		}
 	}
 	result := []object{}
 	for _, doc := range docs {
@@ -123,32 +118,25 @@ func listDocuments(cmd *cobra.Command, _ []string, repo *repository.Repository) 
 	return printJSON(cmd.OutOrStdout(), result)
 }
 
-func (c *commandLine) updateDocument(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
-	doc, err := repo.UpdateDocumentAttributes(cmd.Context(), c.ids[0], c.title, c.tags)
+func (c *commandLine) updateDocument(cmd *cobra.Command, _ []string, data commandDatabase) error {
+	doc, err := data.repo.UpdateDocumentAttributes(cmd.Context(), c.ids[0], c.title, c.tags)
 	if err != nil {
 		return err
 	}
 	return printJSON(cmd.OutOrStdout(), documentOutput(doc, true))
 }
 
-func (c *commandLine) inspectDocument(cmd *cobra.Command, _ []string, repo *repository.Repository) error {
+func (c *commandLine) inspectDocument(cmd *cobra.Command, _ []string, data commandDatabase) error {
 	id := c.ids[0]
 	if id > maxSafeInteger {
 		return fmt.Errorf("document ID must be an integer >= 1")
 	}
-	ctx := cmd.Context()
-	docs, err := repo.Documents(ctx)
+	doc, found, err := data.queries.InspectDocument(cmd.Context(), id)
 	if err != nil {
 		return err
 	}
-	for _, doc := range docs {
-		if doc.ID == id {
-			doc.Tags, err = repo.Tags(ctx, id)
-			if err != nil {
-				return err
-			}
-			return printJSON(cmd.OutOrStdout(), documentOutput(doc, true))
-		}
+	if !found {
+		return fmt.Errorf("Document not found: %d", id)
 	}
-	return fmt.Errorf("Document not found: %d", id)
+	return printJSON(cmd.OutOrStdout(), documentOutput(doc, true))
 }
