@@ -77,6 +77,7 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 		Instructions:       usecase.NewDocumentInstructions(repo),
 		Memories:           usecase.NewMemories(repo),
 		GlobalInstructions: usecase.NewGlobalInstructions(repo),
+		DocumentFilters:    usecase.NewDocumentFilters(repo),
 		Queries:            query.New(database),
 	}
 	return startSession(ctx, options, out, service, settings)

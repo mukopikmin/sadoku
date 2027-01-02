@@ -43,6 +43,7 @@ func testService(s *usecase.Session, repo *repository.Repository) *api.Service {
 		Instructions:       usecase.NewDocumentInstructions(repo),
 		Memories:           usecase.NewMemories(repo),
 		GlobalInstructions: usecase.NewGlobalInstructions(repo),
+		DocumentFilters:    usecase.NewDocumentFilters(repo),
 		Queries:            query.New(repo.DB),
 	}
 }

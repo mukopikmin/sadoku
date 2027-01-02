@@ -70,14 +70,11 @@ export const DocumentMemoriesDialog = ({
                           gap="2"
                           justifyContent="space-between"
                         >
-                          <Text
-                            as="time"
-                            color="fg.muted"
-                            dateTime={memory.updatedAt}
-                            fontSize="xs"
-                          >
-                            Updated{" "}
-                            {new Date(memory.updatedAt).toLocaleString()}
+                          <Text asChild color="fg.muted" fontSize="xs">
+                            <time dateTime={memory.updatedAt}>
+                              Updated{" "}
+                              {new Date(memory.updatedAt).toLocaleString()}
+                            </time>
                           </Text>
                           <Button
                             colorPalette="red"

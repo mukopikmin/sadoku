@@ -20,6 +20,7 @@ type Service struct {
 	Instructions       usecase.DocumentNotes
 	Memories           usecase.DocumentNotes
 	GlobalInstructions usecase.GlobalInstructions
+	DocumentFilters    usecase.DocumentFilters
 	Queries            *query.Query
 }
 

@@ -10,9 +10,11 @@ import {
 import { Plus } from "lucide-react";
 import { useRef } from "react";
 import type { DocumentSummary } from "../models/document";
+import { useDocumentFilter } from "../hooks/useDocumentFilter";
 import { useDocumentTree } from "../hooks/useDocumentTree";
 import { DocumentTagFilter } from "./DocumentTagFilter";
 import { DocumentTreeView } from "./DocumentTreeView";
+import { SavedDocumentFilter } from "./SavedDocumentFilter";
 
 type DocumentTreeProps = {
   documents: DocumentSummary[];
@@ -25,21 +27,24 @@ export const DocumentTree = ({
   onSelectDocument,
   onCreateDocument,
 }: DocumentTreeProps) => {
-  const tree = useDocumentTree(documents);
+  const savedFilter = useDocumentFilter();
+  const tree = useDocumentTree(documents, savedFilter.data);
   const searchInput = useRef<HTMLInputElement>(null);
   const {
     documentSearch,
     tags,
     selectedTags,
+    activeTagIds,
     matchingTags,
     filteredDocuments,
     rootNode,
     searchQuery,
     tagSearch,
+    unavailableTags,
   } = tree.state;
-  const hasFilters = searchQuery !== "" || selectedTags.length > 0;
-  const canReset =
-    documentSearch !== "" || tagSearch !== "" || selectedTags.length > 0;
+  const hasFilters =
+    searchQuery !== "" || selectedTags.length > 0 || unavailableTags;
+  const canReset = documentSearch !== "" || tagSearch !== "" || hasFilters;
   let emptyMessage = "No Markdown documents found.";
   if (documents.length > 0) {
     emptyMessage = searchQuery
@@ -49,7 +54,7 @@ export const DocumentTree = ({
 
   return (
     <VStack align="stretch" gap="3">
-      {documents.length > 0 && (
+      {(documents.length > 0 || canReset) && (
         <VStack
           as="form"
           align="stretch"
@@ -107,8 +112,21 @@ export const DocumentTree = ({
               </Button>
             )}
           </HStack>
+          {unavailableTags && (
+            <Text color="fg.muted" fontSize="sm">
+              The applied filter’s tags are no longer available.
+            </Text>
+          )}
         </VStack>
       )}
+      <SavedDocumentFilter
+        criteria={{ query: documentSearch.trim(), tagIds: activeTagIds }}
+        savedFilter={savedFilter.data}
+        loadError={savedFilter.error?.message}
+        onApply={tree.applySavedFilter}
+        onRetry={() => void savedFilter.refetch()}
+        loading={savedFilter.isFetching}
+      />
       <VStack
         align="stretch"
         borderColor="border.muted"
