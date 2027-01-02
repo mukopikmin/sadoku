@@ -42,6 +42,19 @@ COPY src/server/internal/ ./src/server/internal/
 COPY --from=client /workspace/src/ui/dist/ ./src/server/internal/ui/dist/
 RUN make build-server
 
+FROM gcr.io/distroless/static-debian13:nonroot AS distroless
+
+ENV HOME=/tmp/sadoku-home \
+    SADOKU_COMMENTS_DIR=/tmp/sadoku-comments
+
+COPY --from=builder /workspace/sadoku /usr/local/bin/sadoku
+COPY src/server/test/integration/fixtures/ /app/documents/
+
+EXPOSE 8080
+
+ENTRYPOINT ["/usr/local/bin/sadoku"]
+CMD ["start", "/app/documents", "--host", "0.0.0.0", "--port", "8080", "--no-open"]
+
 # The Linux binary is statically linked, including SQLite. Alpine supplies the
 # shell and utilities used by the preview launcher without a Debian runtime.
 FROM alpine:3.25
