@@ -46,9 +46,13 @@ func startWithSettings(ctx context.Context, options cli.StartOptions, out io.Wri
 	if options.MaxFiles != nil {
 		settings.MaxFiles = *options.MaxFiles
 	}
-	directory, err := config.CommentsDirectory()
-	if err != nil {
-		return err
+	directory := options.CommentsDirectory
+	if directory == "" {
+		var err error
+		directory, err = config.CommentsDirectory()
+		if err != nil {
+			return err
+		}
 	}
 	path := filepath.Join(directory, "sadoku.sqlite3")
 	database, err := db.OpenContext(ctx, path)

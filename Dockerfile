@@ -53,7 +53,8 @@ RUN PATH="/workspace:${PATH}" HOME=/tmp/sadoku-home SADOKU_COMMENTS_DIR=/preview
 FROM gcr.io/distroless/static-debian13:nonroot
 
 ENV HOME=/tmp/sadoku-home \
-    SADOKU_COMMENTS_DIR=/tmp/sadoku-comments
+    SADOKU_COMMENTS_DIR=/tmp/sadoku-comments \
+    SADOKU_PREVIEW_ROOT=/preview
 
 WORKDIR /app
 
@@ -64,4 +65,4 @@ COPY --chown=65532:65532 . /app/
 EXPOSE 8080
 
 ENTRYPOINT ["/usr/local/bin/sadoku"]
-CMD ["start-container"]
+CMD ["start", "--host", "0.0.0.0", "--no-open", "--no-sync"]

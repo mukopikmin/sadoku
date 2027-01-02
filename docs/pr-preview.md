@@ -44,8 +44,9 @@ and includes a CA bundle. Node, Go, the shell, and compilers stay in build stage
 
 The build runs `scripts/preview_seed.sh` to bundle the
 [sample documents, comments, and revisions](preview.md). Each new container gets
-its own writable copy. Sadoku starts directly and reads `PORT` (default `8080`)
-and `SADOKU_TRUST_FORWARDED_PREFIX` from the environment.
+its own writable copy. The image runs `sadoku start` directly. When invoked
+without a source argument in this image, it reads `PORT` (default `8080`) and
+`SADOKU_TRUST_FORWARDED_PREFIX` from the environment.
 PR previews disable SSE with `--no-sync` to avoid idle open requests.
 Use **Reload preview** to fetch external changes; comment saving still works.
 The server stays running without `--keep-alive`.

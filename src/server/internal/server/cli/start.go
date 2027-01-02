@@ -2,10 +2,21 @@ package cli
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/mukopikmin/sadoku/internal/server/config"
 	"github.com/spf13/cobra"
 )
+
+const previewRootEnv = "SADOKU_PREVIEW_ROOT"
+
+func validateStartSource(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 && os.Getenv(previewRootEnv) != "" {
+		return nil
+	}
+	return cobra.ExactArgs(1)(cmd, args)
+}
 
 func (c *commandLine) runStart(cmd *cobra.Command, args []string) error {
 	settings, defaults, err := config.ReadForStart()
@@ -14,7 +25,6 @@ func (c *commandLine) runStart(cmd *cobra.Command, args []string) error {
 	}
 
 	options := StartOptions{
-		Source:               args[0],
 		Host:                 defaults.Host,
 		Port:                 defaults.Port,
 		Open:                 !defaults.NoOpen,
@@ -22,11 +32,36 @@ func (c *commandLine) runStart(cmd *cobra.Command, args []string) error {
 		NoSync:               defaults.NoSync,
 		TrustForwardedPrefix: defaults.TrustForwardedPrefix,
 	}
+	var port string
+	if len(args) == 0 {
+		options.Source = os.Getenv("SADOKU_SOURCE")
+		if options.Source == "" {
+			root := os.Getenv(previewRootEnv)
+			options.Source = filepath.Join(root, "documents")
+			options.CommentsDirectory = filepath.Join(root, "comments")
+		}
+		port = os.Getenv("PORT")
+		if port == "" {
+			port = "8080"
+		}
+		switch os.Getenv("SADOKU_TRUST_FORWARDED_PREFIX") {
+		case "true":
+			options.TrustForwardedPrefix = true
+		case "", "false":
+		default:
+			return fmt.Errorf("SADOKU_TRUST_FORWARDED_PREFIX must be true or false")
+		}
+	} else {
+		options.Source = args[0]
+	}
 	if host := c.value("host"); host != "" {
 		options.Host = host
 	}
-	if c.has("port") {
-		n, err := positive(c.value("port"), "Port")
+	if hasPortFlag := c.has("port"); hasPortFlag || port != "" {
+		if hasPortFlag {
+			port = c.value("port")
+		}
+		n, err := positive(port, "Port")
 		if err != nil {
 			return err
 		}
