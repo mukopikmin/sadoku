@@ -80,7 +80,45 @@ This paragraph stays unchanged when the preview samples are prepared.
 > 申請の受付時間は次のとおりです。
 > 平日は **17時** まで受け付けます。
 
+#### 表のセル内の変更
+
+| 設定項目 | 設定値 | 適用先 |
+| --- | --- | --- |
+| タイムアウト | **30秒** | すべての接続 |
+| 再試行回数 | `2` 回 | バックグラウンド処理 |
+| 完了通知 | メール | |
+
+#### コードの行内の変更
+
+```ts
+const options = {
+  timeout: 30,
+  retries: 2,
+};
+```
+
+#### コードの行の追加と削除
+
+```ts
+const client = createClient(options);
+client.debug();
+const result = await client.fetch();
+return result;
+```
+
 ### ブロック差分
+
+#### 表の列の追加
+
+| 通知先 |
+| --- |
+| メール |
+
+#### コードの言語変更
+
+```js
+const enabled = true;
+```
 
 #### 全面的な書き換え
 

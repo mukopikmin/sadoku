@@ -3,6 +3,7 @@ import { Code, FilePenLine } from "lucide-react";
 import { Children, isValidElement } from "react";
 import type React from "react";
 import { MermaidDiagram } from "../MermaidDiagram";
+import { RevisionCode } from "../RevisionCode";
 import { MarkdownCodeBlock } from "../MarkdownCodeBlock";
 import { SuggestionApplyAction } from "../SuggestionApplyAction";
 import type {
@@ -132,6 +133,11 @@ export const renderMarkdownPre = (
   const language = getCodeBlockLanguage(children);
   const label = getCodeBlockLabel(children, language);
   const code = getCodeBlockText(children).replace(/\n$/, "");
+  const text = isValidElement<MarkdownComponentProps<"code">>(children)
+    ? children.props.node?.children[0]
+    : undefined;
+  const lines = text?.type === "text" ? text.data?.revisionLines : undefined;
+  const codeClass = `markdown-code-block language-${language ?? "plaintext"}`;
   const replacement = isValidElement<{
     "data-suggestion-replacement"?: string;
   }>(children)
@@ -170,13 +176,23 @@ export const renderMarkdownPre = (
         )}
         <ChakraCodeBlock.Content>
           <ChakraCodeBlock.Code overflow="auto" {...elementProps}>
-            <ChakraCodeBlock.CodeText
-              className={`markdown-code-block language-${
-                language ?? "plaintext"
-              }`}
-              display="block"
-              lineHeight="1.5"
-            />
+            {lines ? (
+              <Box
+                as="code"
+                padding="var(--code-block-padding)"
+                className={codeClass}
+                display="block"
+                lineHeight="1.5"
+              >
+                <RevisionCode code={code} language={language} lines={lines} />
+              </Box>
+            ) : (
+              <ChakraCodeBlock.CodeText
+                className={codeClass}
+                display="block"
+                lineHeight="1.5"
+              />
+            )}
           </ChakraCodeBlock.Code>
         </ChakraCodeBlock.Content>
       </MarkdownCodeBlock>

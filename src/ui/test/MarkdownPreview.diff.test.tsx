@@ -206,7 +206,12 @@ describe("rendered document diff", () => {
 
   it.each([
     ["- New\n  - Nested", "- Old\n  - Nested", "list"],
-    ["| Name |\n| --- |\n| New |", "| Name |\n| --- |\n| Old |", "table"],
+    [
+      "| Name | Extra |\n| --- | --- |\n| New | 1 |",
+      "| Name |\n| --- |\n| Old |",
+      "table",
+    ],
+    ["| Name |\n| :---: |\n| New |", "| Name |\n| --- |\n| Old |", "table"],
   ])("keeps changed Markdown structures intact", (current, previous, role) => {
     render(preview(current, previous));
     expect(
@@ -307,6 +312,23 @@ describe("rendered document diff", () => {
     expect(screen.getByLabelText("Add comment on line 2")).not.toBeNull();
   });
 
+  it("highlights formatted cells, empty cells and headers in one commentable table", () => {
+    const { container } = render(
+      preview(
+        "| Job | Delay 2 | Note |\n| --- | --- | --- |\n| Sync | **45 sec** | Ready |\n| Retry | 10 | |",
+        "| Job | Delay 1 | Note |\n| --- | --- | --- |\n| Sync | **30 sec** | |\n| Retry | 10 | Old |",
+      ),
+    );
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(container.querySelector("th ins")?.textContent).toBe("2");
+    expect(container.querySelector("td strong del")?.textContent).toBe("30");
+    expect(container.querySelector("td strong ins")?.textContent).toBe("45");
+    expect(screen.getByText("Ready").tagName).toBe("INS");
+    expect(screen.getByText("Old").tagName).toBe("DEL");
+    fireEvent.click(screen.getByText("45"));
+    expect(screen.getByLabelText("Add comment on line 3")).not.toBeNull();
+  });
+
   it("comments on individual rows of an added table", async () => {
     const onCreateComment = vi.fn(async () => {});
     render(
@@ -314,7 +336,7 @@ describe("rendered document diff", () => {
         actions={createCommentActions({ onCreateComment })}
         comments={[]}
         markdown={"| Name |\n| --- |\n| New |\n| Kept |"}
-        previousMarkdown={"| Name |\n| --- |\n| Old |\n| Kept |"}
+        previousMarkdown={"| Name |\n| --- |\n| Kept |"}
         showHtmlComments
         theme="default"
       />,
@@ -398,7 +420,61 @@ describe("rendered document diff", () => {
     ).toBe("https://new.example");
   });
 
-  it("renders changed fenced code and Mermaid as complete old and new blocks", async () => {
+  it("highlights two code edits in one block and preserves the current source range", async () => {
+    const previous = "```js\nconst a = 30;\nconst b = 40;\n```";
+    const current = "```js\nconst a = 45;\nconst b = 60;\n```";
+    const { container, rerender } = render(preview(current, previous));
+    const code = container.querySelector("pre code");
+    expect(container.querySelectorAll("pre")).toHaveLength(1);
+    expect(
+      [...container.querySelectorAll("pre del")].map((n) => n.textContent),
+    ).toEqual(["30", "40"]);
+    expect(
+      [...container.querySelectorAll("pre ins")].map((n) => n.textContent),
+    ).toEqual(["45", "60"]);
+    await waitFor(() =>
+      expect(code?.querySelector("span[style]")).not.toBeNull(),
+    );
+    expect(
+      code?.closest("[data-source-line]")?.getAttribute("data-source-end-line"),
+    ).toBe("4");
+    rerender(preview(current));
+    expect(container.querySelector("pre")?.textContent).toContain(
+      "const a = 45;",
+    );
+    expect(container.querySelector("pre del, pre ins")).toBeNull();
+  });
+
+  it("preserves literal text for added and removed lines in unsupported languages", () => {
+    const { container } = render(
+      preview(
+        "```custom\nunchanged first line\nkeep this line\n<added>\n```",
+        "```custom\nunchanged first line\n<removed>\nkeep this line\n```",
+      ),
+    );
+    expect(container.querySelector("pre del")?.textContent).toBe("<removed>");
+    expect(container.querySelector("pre ins")?.textContent).toBe("<added>");
+    expect(container.querySelector("pre")?.textContent).toBe(
+      "unchanged first line\n<removed>\nkeep this line\n<added>",
+    );
+  });
+
+  it.each([
+    ["js", "ts"],
+    ["mermaid", "mermaid"],
+    ["diff", "diff"],
+  ])("keeps %s to %s changes in separate blocks", (previous, current) => {
+    render(
+      preview(
+        "```" + current + "\nvalue = 2\n```",
+        "```" + previous + "\nvalue = 1\n```",
+      ),
+    );
+    expect(screen.getByRole("group", { name: "Removed content" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Added content" })).toBeTruthy();
+  });
+
+  it("renders adjacent changed fenced code and Mermaid as complete old and new blocks", async () => {
     const current =
       "```js\nconst value = 2;\n```\n\n```mermaid\ngraph TD; A-->C;\n```";
     const previous =

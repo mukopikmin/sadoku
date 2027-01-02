@@ -34,7 +34,10 @@ Run `sadoku --help` to list commands and `sadoku start --help` for preview optio
   to browse history and restore a local file. **Changes** highlights small edits
   inline in paragraphs, headings, simple list items, and quotes. This includes
   bold and italic text, link labels, and inline code when the formatting stays
-  the same. Larger rewrites, changes to link destinations or structure, and edits
+  the same. Tables with matching rows, columns, and alignment show edits within
+  cells. Code blocks in the same language highlight added and removed lines
+  and edits within matching lines. Mermaid diagrams and diff blocks stay separate.
+  Larger rewrites, changes to link destinations or structure, and edits
   with comments on removed content show both versions as separate blocks.
   Remote documents are read-only.
 - Open **Sync history** in the document toolbar to see saved sync times and

@@ -17,7 +17,7 @@ const languages = [
   "yaml",
 ] as const;
 
-const themes = {
+export const themes = {
   dark: "github-dark",
   light: "github-light",
 } as const;
@@ -47,14 +47,17 @@ let highlighterPromise:
   | ReturnType<(typeof import("shiki"))["createHighlighter"]>
   | undefined;
 
-const adapter = createShikiAdapter({
-  load: async () => {
-    const { createHighlighter } = await import("shiki");
-    highlighterPromise ??= createHighlighter({
+export const loadHighlighter = () =>
+  (highlighterPromise ??= import("shiki").then(({ createHighlighter }) =>
+    createHighlighter({
       langs: [...languages],
       themes: Object.values(themes),
-    });
-    const highlighter = await highlighterPromise;
+    }),
+  ));
+
+const adapter = createShikiAdapter({
+  load: async () => {
+    const highlighter = await loadHighlighter();
     return {
       codeToHtml: (
         code: string,
